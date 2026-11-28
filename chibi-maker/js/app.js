@@ -68,13 +68,38 @@ var DEFAULT = {
 // dx/dy geser, rot miring badan (derajat, poros kaki), sx/sy squash-stretch, hrot/hdx kepala,
 // face (-1..1) kepala menoleh, turn (0..1) badan menyamping, side: sepatu menghadap depan, lk:0 kaki bebas
 var IDLE = { aL: [98, 188, 92, 214, 86, 238], aR: [142, 188, 148, 214, 154, 238], lL: [108, 244, 107, 266, 105, 286], lR: [132, 244, 133, 266, 135, 286],
-  dx: 0, dy: 0, rot: 0, sc: 1, sx: 1, sy: 1, hrot: 0, hdx: 0, face: 0, turn: 0, side: 0, fistL: 0, fistR: 0, lk: 1, fx: [], prop: '', mo: '', ey: '', br: '' };
+  dx: 0, dy: 0, rot: 0, sc: 1, sx: 1, sy: 1, tx: 0, tl: 0, hrot: 0, hdx: 0, face: 0, turn: 0, side: 0, fistL: 0, fistR: 0, lk: 1, fx: [], prop: '', mo: '', ey: '', br: '' };
 function K(o, w) {
   var p = {}, k;
   for (k in IDLE) p[k] = IDLE[k];
   for (k in o) p[k] = o[k];
   ['aL', 'aR', 'lL', 'lR'].forEach(function (q) { var a = p[q]; if (a.length === 4) p[q] = [a[0], a[1], f1((a[0] + a[2]) / 2), f1((a[1] + a[3]) / 2), a[2], a[3]]; });
+  if (!o.px) {
+    var sh = { aL: [-14, -9, -5], aR: [14, 9, 5] };
+    ['aL', 'aR', 'lL', 'lR'].forEach(function (q) {
+      var a = p[q].slice(), i;
+      for (i = 0; i < a.length; i += 2) { a[i + 1] = f1(legacyY(a[i + 1])); if (sh[q]) a[i] = f1(a[i] + sh[q][i / 2]); }
+      p[q] = a;
+    });
+  }
   p.w = w || 1; return p;
+}
+function legacyY(y) { return y <= 244 ? 183 + (y - 176) * 0.72 : 232 + (y - 244) * 0.95; }
+/* koordinat piksel referensi (sel 176px, tanah y=167) -> unit dunia */
+function RX(x) { return f1(120 + (x - 88) * 1.88); }
+function RY(y) { return f1(286 - (167 - y) * 1.88); }
+function PX(a) { var o = [], i; for (i = 0; i < a.length; i += 2) o.push(RX(a[i]), RY(a[i + 1])); return o; }
+/* key diukur dari referensi: semua titik dalam piksel referensi */
+var SP = { aL: [64, 116, 58, 126, 58, 134], aR: [112, 116, 118, 126, 118, 134], lL: [76, 140, 74, 150, 72, 158], lR: [100, 140, 102, 150, 102, 158] };
+function KR(o, w) {
+  var p = {}, k;
+  for (k in SP) p[k] = SP[k];
+  for (k in o) p[k] = o[k];
+  ['aL', 'aR', 'lL', 'lR'].forEach(function (q) { if (p[q]) p[q] = PX(p[q]); });
+  p.px = 1;
+  if (p.tx) p.tx = f1(p.tx * 1.88);
+  p.fx = p.fx || [];
+  return K(p, w);
 }
 var STAR = function (x, y, s) { return { k: 'star', x: x, y: y, s: s }; };
 var DUST = function (x, y, a) { return { k: 'dust', x: x, y: y, a: a }; };
@@ -88,29 +113,29 @@ function WK(o) { var p = {}, k; for (k in WALK) p[k] = WALK[k]; for (k in o) p[k
 
 var ANIMS = {
   idle: { n: 'Berdiri', dur: 1800, thumb: 0, fl: ['Napas 1', 'Napas 2', 'Napas 3', 'Napas 4'], keys: [
-    K({}), K({ dy: 1.5, sy: 1.01, hrot: 1 }), K({ dy: 3, sy: 1.02 }), K({ dy: 1.5, sy: 1.01, hrot: -1 })] },
+    KR({}), KR({ dy: 1.2, hrot: 1 }), KR({ dy: 2.4 }), KR({ dy: 1.2, hrot: -1 })] },
   walk: { n: 'Jalan', dur: 800, thumb: 0, fl: ['Jalan 1', 'Jalan 2', 'Jalan 3', 'Jalan 4'], keys: [
-    K(WK({ aL: [102, 190, 92, 214, 100, 232], aR: [140, 190, 154, 212, 148, 194], fistR: 1, lL: [108, 244, 98, 266, 82, 282], lR: [132, 244, 148, 264, 160, 286], dy: 0 })),
-    K(WK({ aL: [102, 190, 98, 214, 112, 226], aR: [140, 190, 146, 214, 150, 202], fistR: 1, lL: [108, 244, 120, 266, 104, 278], lR: [132, 244, 128, 266, 128, 286], dy: -5 })),
-    K(WK({ aL: [102, 190, 118, 212, 114, 194], fistL: 1, aR: [140, 190, 128, 214, 138, 232], lL: [108, 244, 142, 264, 160, 286], lR: [132, 244, 122, 266, 92, 282], dy: 0 })),
-    K(WK({ aL: [102, 190, 112, 212, 120, 200], fistL: 1, aR: [140, 190, 136, 214, 130, 230], lL: [108, 244, 110, 266, 114, 286], lR: [132, 244, 144, 264, 128, 278], dy: -5 }))] },
+    KR(WK({ aR: [90, 114, 80, 124, 95, 131], aL: [90, 114, 80, 124, 95, 131], fistR: 1, lL: [84, 138, 72, 147, 57, 150], lR: [92, 138, 100, 148, 104, 157] })),
+    KR(WK({ aR: [90, 114, 82, 124, 96, 130], aL: [90, 114, 82, 124, 96, 130], fistR: 1, lL: [84, 138, 76, 148, 68, 154], lR: [92, 138, 96, 150, 98, 159] })),
+    KR(WK({ aR: [90, 114, 84, 123, 106, 129], aL: [90, 114, 84, 123, 106, 129], fistR: 1, lL: [84, 138, 70, 146, 55, 148], lR: [92, 138, 104, 148, 106, 156] })),
+    KR(WK({ aR: [90, 114, 84, 124, 100, 130], aL: [90, 114, 84, 124, 100, 130], fistR: 1, lL: [84, 138, 74, 148, 62, 153], lR: [92, 138, 96, 150, 94, 159] }))] },
   run: { n: 'Lari', dur: 620, thumb: 0, fl: ['Lari 1', 'Lari 2', 'Lari 3', 'Lari 4'], keys: [
     K(WK({ face: 0.9, turn: 0.7, rot: 11, aL: [102, 190, 120, 204, 138, 190], fistL: 1, aR: [140, 190, 128, 212, 112, 226], fistR: 1, lL: [108, 244, 90, 262, 70, 258], lR: [132, 244, 160, 262, 168, 284], dy: -8, lk: 0, fx: [DUST(64, 288, 0.2)] })),
     K(WK({ face: 0.9, turn: 0.7, rot: 10, aL: [102, 190, 108, 214, 118, 224], aR: [140, 190, 140, 214, 132, 224], lL: [108, 244, 112, 268, 104, 284], lR: [132, 244, 134, 268, 132, 284], dy: 0, lk: 0 })),
     K(WK({ face: 0.9, turn: 0.7, rot: 11, aR: [140, 190, 158, 204, 168, 190], fistR: 1, aL: [102, 190, 90, 212, 106, 226], fistL: 1, lR: [132, 244, 114, 262, 92, 258], lL: [108, 244, 136, 262, 148, 284], dy: -8, lk: 0, fx: [DUST(64, 288, 0.2)] })),
     K(WK({ face: 0.9, turn: 0.7, rot: 10, aL: [102, 190, 108, 214, 118, 224], aR: [140, 190, 140, 214, 132, 224], lL: [108, 244, 114, 268, 110, 284], lR: [132, 244, 132, 268, 128, 284], dy: 0, lk: 0 }))] },
   punch: { n: 'Pukul', dur: 740, thumb: 2, fl: ['Siap', 'Tarik', 'Pukul', 'Kembali'], keys: [
-    K(G({}), 1.3),
-    K(G({ aL: [98, 188, 104, 210, 134, 198], aR: [142, 188, 168, 214, 144, 202], rot: -4, dx: -3, hrot: -4, face: -0.2 }), 1.1),
-    K(G({ aL: [98, 188, 84, 214, 116, 208], aR: [142, 188, 176, 192, 208, 196], fistL: 1, fistR: 1, rot: 5, dx: 10, hrot: 3, face: 0.35, lR: [132, 244, 154, 262, 162, 286], lL: [108, 244, 100, 268, 90, 286], sy: 1, sx: 1.02, fx: [CRES(228, 190, 20, 0), LINES(150, 198, 40, 0)] }), 0.7),
-    K(G({ aR: [142, 188, 154, 214, 130, 208], rot: 1, dx: 2 }), 1.1)] },
+    KR({ aL: [64, 116, 57, 124, 67, 127], aR: [112, 116, 122, 126, 117, 122], lL: [76, 140, 73, 150, 72, 158], lR: [100, 140, 103, 150, 102, 158], fistL: 1, fistR: 1 }, 1.3),
+    KR({ aL: [64, 116, 57, 124, 67, 127], aR: [112, 116, 122, 126, 117, 122], lL: [76, 140, 73, 150, 72, 158], lR: [100, 140, 103, 150, 102, 158], fistL: 1, fistR: 1, aL: [64, 116, 54, 122, 59, 123], aR: [112, 116, 118, 113, 127, 111], hrot: -2 }, 1.1),
+    KR({ aL: [58, 116, 60, 128, 74, 127], aR: [92, 116, 104, 115, 116, 115], lL: [64, 140, 50, 150, 46, 158], lR: [84, 140, 86, 150, 86, 158], fistL: 1, fistR: 1, tx: -16, face: 0.4, hrot: 2, mo: 'open', fx: [CRES(218, 190, 30, 0)] }, 0.7),
+    KR({ aL: [64, 116, 57, 124, 67, 127], aR: [112, 116, 122, 126, 117, 122], lL: [76, 140, 73, 150, 72, 158], lR: [100, 140, 103, 150, 102, 158], fistL: 1, fistR: 1, aR: [112, 116, 121, 126, 116, 123] }, 1.1)] },
   kick: { n: 'Tendang', dur: 820, thumb: 2, fl: ['Siap', 'Angkat', 'Tendang', 'Kembali'], keys: [
-    K(G({}), 1.3),
-    K(G({ lL: [108, 244, 106, 266, 104, 286], lR: [132, 246, 164, 252, 166, 276], aL: [98, 188, 82, 214, 114, 208], aR: [142, 188, 154, 210, 126, 204], rot: -5, hrot: -3, dy: 0 }), 1.1),
-    K(G({ lL: [108, 244, 104, 266, 102, 286], lR: [132, 246, 166, 238, 202, 206], aL: [98, 188, 80, 214, 106, 210], aR: [142, 188, 158, 204, 130, 200], rot: -11, hrot: -5, dx: -2, fistL: 1, fistR: 1, sy: 1, fx: [CRES(216, 196, 24, -60), LINES(184, 226, 36, -40)] }), 0.8),
-    K(G({ lR: [132, 244, 150, 262, 150, 282], rot: -2 }), 1.1)] },
+    KR({ aL: [64, 116, 57, 124, 67, 127], aR: [112, 116, 122, 126, 117, 122], lL: [76, 140, 73, 150, 72, 158], lR: [100, 140, 103, 150, 102, 158], fistL: 1, fistR: 1 }, 1.3),
+    KR({ aL: [64, 116, 54, 126, 69, 126], aR: [106, 118, 104, 127, 90, 126], fistL: 1, fistR: 1, lL: [76, 140, 76, 150, 75, 158], lR: [96, 138, 118, 132, 116, 147], tx: -10, tl: -4 }, 1.1),
+    KR({ aL: [60, 118, 54, 126, 70, 127], aR: [100, 120, 104, 128, 92, 126], fistL: 1, fistR: 1, lL: [76, 140, 80, 150, 85, 158], lR: [92, 138, 108, 124, 128, 107], tx: -16, tl: -8, mo: 'open', fx: [CRES(218, 194, 30, 0)] }, 0.8),
+    KR({ aL: [64, 116, 57, 124, 67, 127], aR: [112, 116, 122, 126, 117, 122], lL: [76, 140, 73, 150, 72, 158], lR: [100, 140, 103, 150, 102, 158], fistL: 1, fistR: 1 }, 1.1)] },
   def: { n: 'Bertahan', dur: 900, thumb: 0, fl: ['Siap', 'Rendah 1', 'Rendah 2', 'Rendah 3'], keys: [
-    K(G({})), K(G({ dy: 3, sy: 0.97 })), K(G({ dy: 6, sy: 0.95 })), K(G({ dy: 3, sy: 0.97 }))] },
+    KR({ aL: [64, 116, 57, 124, 67, 127], aR: [112, 116, 122, 126, 117, 122], lL: [76, 140, 73, 150, 72, 158], lR: [100, 140, 103, 150, 102, 158], fistL: 1, fistR: 1 }), KR({ aL: [64, 116, 57, 124, 67, 127], aR: [112, 116, 122, 126, 117, 122], lL: [76, 140, 73, 150, 72, 158], lR: [100, 140, 103, 150, 102, 158], fistL: 1, fistR: 1, dy: 3 }), KR({ aL: [64, 116, 57, 124, 67, 127], aR: [112, 116, 122, 126, 117, 122], lL: [76, 140, 73, 150, 72, 158], lR: [100, 140, 103, 150, 102, 158], fistL: 1, fistR: 1, dy: 6 }), KR({ aL: [64, 116, 57, 124, 67, 127], aR: [112, 116, 122, 126, 117, 122], lL: [76, 140, 73, 150, 72, 158], lR: [100, 140, 103, 150, 102, 158], fistL: 1, fistR: 1, dy: 3 })] },
   wave: { n: 'Melambai', dur: 900, thumb: 0, fl: ['Angkat', 'Lambai 1', 'Lambai 2', 'Lambai 3'], keys: [
     K({ aR: [142, 188, 172, 176, 170, 148], hrot: 2, mo: 'open' }),
     K({ aR: [142, 188, 176, 174, 190, 148], hrot: 3, mo: 'open' }),
@@ -157,15 +182,15 @@ var ANIMS = {
     K({ dy: 23, lk: 0, aL: [98, 188, 90, 214, 100, 246], aR: [142, 188, 150, 214, 140, 246], lL: [112, 246, 62, 258, 104, 270], lR: [128, 246, 178, 258, 136, 270], sy: 0.98 }),
     K({ dy: 21.5, lk: 0, aL: [98, 188, 90, 214, 100, 246], aR: [142, 188, 150, 214, 140, 246], lL: [112, 246, 62, 258, 104, 270], lR: [128, 246, 178, 258, 136, 270], sy: 0.98, hrot: -2 })] },
   hit: { n: 'Kena Hit', dur: 760, thumb: 0, fl: ['Kena', 'Terpental', 'Goyah', 'Pulih'], keys: [
-    K({ aL: [98, 188, 92, 208, 114, 204], aR: [142, 188, 172, 190, 198, 182], fistL: 1, rot: -10, dx: 10, hrot: -14, hdx: -4, sx: 0.96, sy: 1.03, ey: 'sleepy', mo: 'o', br: 'sad', lL: [108, 244, 98, 266, 90, 286], lR: [132, 244, 144, 268, 152, 286], fx: [STAR(200, 84, 24)] }, 0.9),
-    K({ aL: [98, 188, 90, 204, 112, 198], aR: [142, 188, 176, 186, 204, 174], fistL: 1, rot: -13, dx: 14, hrot: -17, hdx: -4, sx: 0.95, sy: 1.04, ey: 'sleepy', mo: 'o', br: 'sad', lL: [108, 244, 96, 266, 88, 286], lR: [132, 244, 146, 268, 156, 286], fx: [STAR(204, 80, 18)] }, 1.2),
-    K({ aL: [98, 188, 92, 210, 116, 210], aR: [142, 188, 166, 202, 184, 198], rot: -8, dx: 8, hrot: -8, mo: 'sad', br: 'sad' }),
-    K({ aL: [98, 188, 92, 214, 100, 232], aR: [142, 188, 150, 214, 154, 234], rot: -3, dx: 3, hrot: -2, br: 'sad' })] },
+    KR({ aL: [64, 118, 70, 130, 82, 127], aR: [112, 116, 126, 110, 118, 106], fistL: 1, fistR: 1, lL: [76, 140, 82, 150, 92, 159], lR: [100, 140, 114, 150, 124, 159], tl: -7, tx: -3, hrot: -13, face: -0.2, ey: 'sleepy', mo: 'o', br: 'sad', fx: [STAR(226, 112, 22)] }, 0.9),
+    KR({ aL: [64, 118, 66, 130, 80, 126], aR: [112, 116, 128, 108, 122, 102], fistL: 1, fistR: 1, lL: [76, 140, 84, 150, 96, 159], lR: [100, 140, 116, 150, 128, 159], tl: -10, tx: -4, hrot: -17, face: -0.2, ey: 'sleepy', mo: 'o', br: 'sad', fx: [STAR(230, 100, 14)] }, 1.2),
+    KR({ aL: [64, 118, 66, 130, 78, 128], aR: [112, 116, 124, 124, 126, 118], fistL: 1, lL: [76, 140, 80, 150, 90, 159], lR: [100, 140, 110, 150, 118, 159], tl: -5, hrot: -7, mo: 'sad', br: 'sad' }),
+    KR({ aL: [64, 118, 60, 128, 62, 135], aR: [112, 116, 118, 126, 120, 134], tl: -2, hrot: -2, br: 'sad' })] },
   back: { n: 'Mundur', dur: 900, thumb: 0, fl: ['Mundur 1', 'Mundur 2', 'Mundur 3', 'Mundur 4'], keys: [
-    K({ aL: [98, 188, 92, 212, 122, 204], fistL: 1, aR: [142, 188, 164, 170, 172, 148], rot: -12, dx: 10, hrot: -8, face: -0.2, lL: [108, 244, 92, 264, 72, 280], lR: [132, 244, 136, 266, 140, 286], mo: 'o', br: 'sad', fx: [DUST(56, 286, 0.3)] }),
-    K({ aL: [98, 188, 94, 212, 120, 206], fistL: 1, aR: [142, 188, 166, 172, 176, 152], rot: -12, dx: 10, hrot: -8, face: -0.2, dy: -4, lL: [108, 244, 112, 262, 100, 274], lR: [132, 244, 136, 266, 138, 286], mo: 'o', br: 'sad' }),
-    K({ aL: [98, 188, 92, 212, 122, 204], fistL: 1, aR: [142, 188, 164, 170, 172, 148], rot: -12, dx: 10, hrot: -8, face: -0.2, lL: [108, 244, 104, 266, 100, 286], lR: [132, 244, 122, 264, 112, 282], mo: 'o', br: 'sad', fx: [DUST(56, 286, 0.3)] }),
-    K({ aL: [98, 188, 94, 212, 120, 206], fistL: 1, aR: [142, 188, 166, 172, 176, 152], rot: -12, dx: 10, hrot: -8, face: -0.2, dy: -4, lL: [108, 244, 104, 266, 102, 286], lR: [132, 244, 130, 262, 118, 274], mo: 'o', br: 'sad' })] },
+    KR({ aL: [64, 118, 72, 128, 86, 124], aR: [112, 116, 126, 104, 134, 97], fistL: 1, lL: [76, 140, 82, 150, 92, 159], lR: [100, 140, 114, 148, 124, 153], tl: -6, hrot: -10, mo: 'o', br: 'sad', fx: [DUST(34, 234, 0.3)] }),
+    KR({ aL: [64, 118, 72, 128, 86, 124], aR: [112, 116, 126, 106, 133, 100], fistL: 1, lL: [76, 140, 80, 150, 88, 159], lR: [100, 140, 106, 150, 106, 158], tl: -6, hrot: -10, mo: 'o', br: 'sad' }),
+    KR({ aL: [64, 118, 72, 128, 86, 124], aR: [112, 116, 126, 104, 134, 97], fistL: 1, lL: [76, 140, 86, 148, 96, 154], lR: [100, 140, 106, 150, 112, 158], tl: -6, hrot: -10, mo: 'o', br: 'sad', fx: [DUST(34, 234, 0.3)] }),
+    KR({ aL: [64, 118, 72, 128, 86, 124], aR: [112, 116, 126, 106, 133, 100], fistL: 1, lL: [76, 140, 80, 150, 88, 159], lR: [100, 140, 106, 150, 106, 158], tl: -6, hrot: -10, mo: 'o', br: 'sad' })] },
   fall: { n: 'Jatuh', dur: 1100, once: 1, thumb: 3, fl: ['Kena', 'Oleng', 'Jatuh', 'Rebah'], keys: [
     K({ aL: [98, 188, 90, 204, 112, 198], aR: [142, 188, 172, 188, 198, 180], rot: -10, dx: 10, hrot: -14, ey: 'sleepy', mo: 'o', br: 'sad', fx: [STAR(200, 84, 18)] }),
     K({ aL: [98, 188, 84, 170, 72, 150], aR: [142, 188, 170, 176, 184, 156], rot: -28, dx: 40, dy: -8, sc: 0.96, hrot: -12, lk: 0, ey: 'sleepy', mo: 'o', br: 'sad' }),
@@ -227,7 +252,7 @@ function sample(name, u) {
   f = smooth(f);
   var P = {}, near = f < 0.5 ? A : B;
   ['aL', 'aR', 'lL', 'lR'].forEach(function (q) { P[q] = lerpArr(A[q], B[q], f); });
-  ['dx', 'dy', 'rot', 'sc', 'sx', 'sy', 'hrot', 'hdx', 'face', 'turn'].forEach(function (q) { P[q] = lerp(A[q], B[q], f); });
+  ['dx', 'dy', 'rot', 'sc', 'sx', 'sy', 'tx', 'tl', 'hrot', 'hdx', 'face', 'turn'].forEach(function (q) { P[q] = lerp(A[q], B[q], f); });
   ['fistL', 'fistR', 'lk', 'side', 'prop', 'mo', 'ey', 'br'].forEach(function (q) { P[q] = near[q]; });
   P.fx = mixFx(A.fx, B.fx, f, wrap);
   return P;
@@ -272,15 +297,15 @@ function shoe(a, color, side) {
   var g = lastSeg(a), x2 = g[2], y2 = g[3], dx = x2 - g[0], dy = y2 - g[1];
   if (y2 < 268 && Math.abs(dx) + Math.abs(dy) > 8) {
     var ang = Math.atan2(dy, dx) * 180 / Math.PI;
-    return '<ellipse cx="' + f1(x2 + dx * 0.12) + '" cy="' + f1(y2 + dy * 0.12) + '" rx="15" ry="10" transform="rotate(' + f1(ang) + ' ' + f1(x2 + dx * 0.12) + ' ' + f1(y2 + dy * 0.12) + ')" fill="' + color + '" ' + ST + '/>';
+    return '<ellipse cx="' + f1(x2 + dx * 0.12) + '" cy="' + f1(y2 + dy * 0.12) + '" rx="20" ry="13" transform="rotate(' + f1(ang) + ' ' + f1(x2 + dx * 0.12) + ' ' + f1(y2 + dy * 0.12) + ')" fill="' + color + '" ' + ST + '/>';
   }
-  if (side) return '<ellipse cx="' + (x2 + 9) + '" cy="' + (y2 + 3) + '" rx="17" ry="9" fill="' + color + '" ' + ST + '/>';
-  if (Math.abs(dx) > Math.abs(dy)) return '<ellipse cx="' + (x2 + 8) + '" cy="' + y2 + '" rx="11" ry="15" fill="' + color + '" ' + ST + '/>';
-  return '<ellipse cx="' + (x2 + (x2 > 120 ? 3 : -3)) + '" cy="' + (y2 + 3) + '" rx="16" ry="9" fill="' + color + '" ' + ST + '/>';
+  if (side) return '<ellipse cx="' + (x2 + 10) + '" cy="' + (y2 + 2) + '" rx="24" ry="13" fill="' + color + '" ' + ST + '/>';
+  if (Math.abs(dx) > Math.abs(dy)) return '<ellipse cx="' + (x2 + 8) + '" cy="' + y2 + '" rx="14" ry="19" fill="' + color + '" ' + ST + '/>';
+  return '<ellipse cx="' + (x2 + (x2 > 120 ? 4 : -4)) + '" cy="' + (y2 + 2) + '" rx="22" ry="13" fill="' + color + '" ' + ST + '/>';
 }
 function hand(a, skin, big) {
   var n = a.length;
-  return '<circle cx="' + a[n - 2] + '" cy="' + a[n - 1] + '" r="' + (big ? 11 : 9) + '" fill="' + skin + '" ' + ST + '/>';
+  return '<circle cx="' + a[n - 2] + '" cy="' + a[n - 1] + '" r="' + (big ? 21 : 16) + '" fill="' + skin + '" ' + ST + '/>';
 }
 
 /* ---------- rambut ---------- */
@@ -417,19 +442,19 @@ function beardSvg(s, my, mc) {
 
 /* ---------- badan ---------- */
 function torsoSvg(s, uid) {
-  var c = s.shirtColor, t = s.shirt, x0 = t === 'tank' ? 98 : 94, x1 = t === 'tank' ? 142 : 146;
+  var c = s.shirtColor, t = s.shirt, x0 = t === 'tank' ? 88 : 72, x1 = t === 'tank' ? 152 : 168;
   var d = 'M' + x0 + ',176 Q120,182 ' + x1 + ',176 L' + (x1 + 3) + ',248 Q120,254 ' + (x0 - 3) + ',248 Z';
   var o = '';
-  if (t === 'hoodie') o += '<path d="M90,178 Q120,160 150,178 L148,190 Q120,176 92,190 Z" fill="' + shade(c, -0.2) + '" ' + ST + '/>';
+  if (t === 'hoodie') o += '<path d="M72,178 Q120,156 168,178 L166,192 Q120,176 74,192 Z" fill="' + shade(c, -0.2) + '" ' + ST + '/>';
   o += '<path d="' + d + '" fill="' + c + '" ' + ST + '/>';
   if (t === 'stripe') {
     o += '<clipPath id="tc' + uid + '"><path d="' + d + '"/></clipPath><g clip-path="url(#tc' + uid + ')">';
-    for (var y = 186; y < 250; y += 14) o += '<rect x="80" y="' + y + '" width="80" height="7" fill="' + s.stripeColor + '"/>';
+    for (var y = 186; y < 250; y += 14) o += '<rect x="60" y="' + y + '" width="120" height="7" fill="' + s.stripeColor + '"/>';
     o += '</g><path d="' + d + '" fill="none" ' + ST + '/>';
   }
   if (t === 'hoodie') {
-    o += '<path d="M104,224 L136,224 L141,242 L99,242 Z" fill="' + shade(c, -0.12) + '" ' + ST + '/>';
-    o += '<path d="M112,186 L110,206 M128,186 L130,206" stroke="' + shade(c, 0.5) + '" stroke-width="2.5" stroke-linecap="round"/>';
+    o += '<path d="M96,224 L144,224 L152,244 L88,244 Z" fill="' + shade(c, -0.12) + '" ' + ST + '/>';
+    o += '<path d="M108,188 L106,208 M132,188 L134,208" stroke="' + shade(c, 0.5) + '" stroke-width="2.5" stroke-linecap="round"/>';
   } else {
     o += '<path d="M106,177 Q120,194 134,177" fill="' + s.skin + '" ' + ST + '/>';
   }
@@ -508,10 +533,11 @@ function limbsOf(pose) {
   if (typeof pose === 'string') { var a = ANIMS[pose] || ANIMS.idle; return a.keys[a.thumb || 0]; }
   return pose;
 }
+function upper(P) { return 'translate(' + f1(P.tx || 0) + ' 0) rotate(' + f1(P.tl || 0) + ' 120 238)'; }
 function lockLeg(a, dy) { var b = a.slice(); b[b.length - 1] -= dy; if (b.length === 6) b[3] -= dy / 2; return b; }
 function body(s, P, uid) {
   var o = '', skin = s.skin, shirtArm;
-  var legW = 24, armW = 17;
+  var legW = 40, armW = 28;
   var legBase = s.pants === 'shorts' ? skin : s.pantsColor;
   var legOver = s.pants === 'shorts' ? [0.6, s.pantsColor] : null;
   if (s.shirt === 'hoodie') shirtArm = [s.shirtColor, null];
@@ -521,7 +547,7 @@ function body(s, P, uid) {
   if (P.lk !== 0 && P.dy) { lL = lockLeg(lL, P.dy); lR = lockLeg(lR, P.dy); }
   o += limb(lL, legW, legBase, legOver) + shoe(lL, s.shoeColor, P.side);
   o += limb(lR, legW, legBase, legOver) + shoe(lR, s.shoeColor, P.side);
-  o += '<g transform="translate(120 ' + BODY_Y0 + ') scale(' + f1(1 - 0.3 * (P.turn || 0)) + ' ' + BODY_K + ') translate(-120 -176)">' + torsoSvg(s, uid) + '</g>';
+  o += '<g transform="' + upper(P) + '"><g transform="translate(120 ' + BODY_Y0 + ') scale(' + f1(1 - 0.3 * (P.turn || 0)) + ' ' + BODY_K + ') translate(-120 -176)">' + torsoSvg(s, uid) + '</g></g>';
   o += limb(P.aL, armW, shirtArm[0], shirtArm[1]) + hand(P.aL, skin, P.fistL);
   o += limb(P.aR, armW, shirtArm[0], shirtArm[1]) + hand(P.aR, skin, P.fistR);
   return o;
@@ -549,18 +575,17 @@ function head(s, uid, face) {
 }
 /* inner: isi tanpa tag <svg> */
 /* proporsi "chibi gempal" seperti referensi: kepala turun, badan dipendekkan */
-var HEAD_DROP = 30, BODY_Y0 = 206, BODY_K = 0.7;
-function my(y) { return BODY_Y0 + (y - 176) * BODY_K; }
+var HEAD_DROP = 23, BODY_Y0 = 183, BODY_K = 0.72;
+function my(y) { return y <= 244 ? BODY_Y0 + (y - 176) * BODY_K : BODY_Y0 + 68 * BODY_K + (y - 244) * 0.95; }
 function mapArr(a) { return a.map(function (v, i) { return i % 2 ? f1(my(v)) : v; }); }
 function inner(s, pose, flip) {
   var uid = 'u' + (++uidN), P0 = limbsOf(pose), fx = P0.fx || [], P = {}, k;
   for (k in P0) P[k] = P0[k];
-  ['aL', 'aR', 'lL', 'lR'].forEach(function (q) { P[q] = mapArr(P0[q]); });
   var s2 = s;
   if (P.mo || P.ey || P.br) { s2 = {}; for (k in s) s2[k] = s[k]; if (P.mo) s2.mouth = P.mo; if (P.ey) s2.eyeStyle = P.ey; if (P.br && s.brows !== 'none') s2.brows = P.br; }
   var tr = 'translate(' + f1(P.dx || 0) + ' ' + f1(P.dy || 0) + ')';
   if (P.rot || (P.sc && P.sc !== 1) || (P.sx && P.sx !== 1) || (P.sy && P.sy !== 1)) tr += ' translate(120 286) rotate(' + f1(P.rot || 0) + ') scale(' + f1((P.sc || 1) * (P.sx || 1)) + ' ' + f1((P.sc || 1) * (P.sy || 1)) + ') translate(-120 -286)';
-  var hd = '<g transform="translate(' + f1(P.hdx || 0) + ' ' + HEAD_DROP + ') rotate(' + f1(P.hrot || 0) + ' 120 172)">' + head(s2, uid, P.face) + '</g>';
+  var hd = '<g transform="' + upper(P) + '"><g transform="translate(' + f1(P.hdx || 0) + ' ' + HEAD_DROP + ') rotate(' + f1(P.hrot || 0) + ' 120 172)">' + head(s2, uid, P.face) + '</g></g>';
   var o = '<g transform="' + tr + '">' + body(s2, P, uid) + propSvg(P) + hd;
   fx.forEach(function (e) { if (e.k === 'steam') o += steamSvg(P, e); else if (e.k === 'dizzy') o += fxSvg(e); });
   o += '</g>';
@@ -999,5 +1024,6 @@ $('#exAtlas').onclick = function () {
   });
 };
 
+window.ChibiMaker = { svgDoc: svgDoc, ANIMS: ANIMS, state: state, sample: sample };
 buildTabs(); draw(); showTab(0); startLoop();
 })();
