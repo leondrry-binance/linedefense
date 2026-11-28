@@ -20,6 +20,11 @@
 <main class="layout">
   <section class="stage-card" aria-label="Pratinjau karakter">
     <div id="stage" class="stage" role="img" aria-label="Pratinjau karakter chibi"></div>
+    <div class="player">
+      <button id="btnPlay" class="btn" type="button" aria-pressed="true">⏸ Jeda</button>
+      <input id="scrub" type="range" min="0" max="1000" value="0" aria-label="Posisi frame">
+      <div id="spdChips" class="chips" aria-label="Kecepatan"></div>
+    </div>
     <div id="poseThumbs" class="thumbs" aria-label="Pilih pose"></div>
   </section>
 
@@ -38,10 +43,31 @@
         <label class="row">Warna latar <input type="color" id="bgColor" value="#ffffff"></label>
       </div>
       <div class="field">
-        <div class="label">Ekspor</div>
+        <div class="label">Animasi bergerak (pose yang sedang dipilih)</div>
+        <div class="chips" id="fpsChips"></div>
+        <div class="btn-grid" style="margin-top:8px">
+          <button class="btn primary" id="exGif" type="button">GIF animasi</button>
+          <button class="btn" id="exApng" type="button">APNG animasi</button>
+        </div>
+      </div>
+      <div class="field">
+        <div class="label">Sprite sheet berurutan (pilih pose)</div>
+        <div class="chips" id="poseSel"></div>
+        <div class="row" style="gap:8px;flex-wrap:wrap">
+          <button class="btn sm" id="selAll" type="button">Semua</button>
+          <button class="btn sm" id="selNone" type="button">Kosongkan</button>
+          <button class="btn sm" id="selCur" type="button">Pose ini</button>
+          <label class="row"><input type="checkbox" id="sheetLabels" checked> Label</label>
+        </div>
+        <div class="btn-grid" style="margin-top:8px">
+          <button class="btn primary" id="exSheet" type="button">Sprite sheet (pose terpilih)</button>
+          <button class="btn" id="exAtlas" type="button">Atlas game (atk/def/walk/run)</button>
+        </div>
+      </div>
+      <div class="field">
+        <div class="label">Gambar diam</div>
         <div class="btn-grid">
-          <button class="btn primary" id="exPng" type="button">PNG (pose ini)</button>
-          <button class="btn" id="exSheet" type="button">Sprite sheet (semua pose)</button>
+          <button class="btn" id="exPng" type="button">PNG (pose ini)</button>
           <button class="btn" id="exSvg" type="button">SVG</button>
         </div>
       </div>

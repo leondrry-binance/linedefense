@@ -48,7 +48,6 @@ var FIELDS = [
     ch('glasses', 'Kacamata', [['none', 'Tanpa'], ['pixel', 'Pixel'], ['round', 'Bulat'], ['square', 'Kotak']]),
     co('glassColor', 'Warna kacamata', GLASS)] },
   { tab: 'Pose', items: [
-    ch('pose', 'Pose', [['idle', 'Berdiri'], ['walk', 'Jalan'], ['punch', 'Pukul'], ['kick', 'Tendang'], ['wave', 'Sapa']]),
     ch('flip', 'Menghadap', [['right', 'Kanan'], ['left', 'Kiri']])] }
 ];
 
@@ -64,43 +63,145 @@ var DEFAULT = {
   pose: 'idle', flip: 'right'
 };
 
-/* ---------- pose ---------- */
-// aL/aR = lengan, lL/lR = kaki: [x1,y1,x2,y2]
-var POSES = {
-  idle:  { aL: [94, 186, 82, 236], aR: [146, 186, 158, 236], lL: [107, 242, 105, 286], lR: [133, 242, 135, 286] },
-  walk:  { aL: [94, 186, 106, 230], aR: [146, 186, 140, 234], lL: [107, 242, 102, 276], lR: [133, 242, 138, 286] },
-  punch: { aL: [94, 186, 106, 226], aR: [146, 188, 210, 196], lL: [107, 242, 94, 286], lR: [133, 242, 150, 286], fistR: 1 },
-  kick:  { aL: [94, 186, 74, 222], aR: [146, 186, 168, 214], lL: [107, 242, 105, 286], lR: [133, 244, 196, 262] },
-  wave:  { aL: [94, 186, 82, 236], aR: [146, 186, 178, 148], lL: [107, 242, 105, 286], lR: [133, 242, 135, 286] }
+/* ---------- pose & animasi ---------- */
+// aL/aR = lengan, lL/lR = kaki: [x1,y1,x2,y2]. dx/dy geser badan, rot miring badan (derajat, poros di kaki),
+// sc skala, hrot/hdx kepala, lk:0 = kaki tidak dikunci ke tanah, fx = efek, prop = benda, mo/ey/br = ekspresi
+var IDLE = { aL: [94, 186, 82, 236], aR: [146, 186, 158, 236], lL: [107, 242, 105, 286], lR: [133, 242, 135, 286],
+  dx: 0, dy: 0, rot: 0, sc: 1, hrot: 0, hdx: 0, fistL: 0, fistR: 0, lk: 1, fx: [], prop: '', mo: '', ey: '', br: '' };
+function K(o, w) { var p = {}, k; for (k in IDLE) p[k] = IDLE[k]; for (k in o) p[k] = o[k]; p.w = w || 1; return p; }
+var STAR = function (x, y, s) { return { k: 'star', x: x, y: y, s: s }; };
+var DUST = function (x, y, a) { return { k: 'dust', x: x, y: y, a: a }; };
+var ARC = function (x, y, s, r) { return { k: 'arc', x: x, y: y, s: s, r: r }; };
+
+var ANIMS = {
+  idle: { n: 'Berdiri', dur: 1800, thumb: 0, fl: ['Napas 1', 'Napas 2', 'Napas 3', 'Napas 4'], keys: [
+    K({ dy: 0 }), K({ dy: 1.5, aL: [94, 186, 83, 237], aR: [146, 186, 157, 237], hrot: 1 }), K({ dy: 3, aL: [94, 186, 84, 238], aR: [146, 186, 156, 238] }), K({ dy: 1.5, aL: [94, 186, 83, 237], aR: [146, 186, 157, 237], hrot: -1 })] },
+  walk: { n: 'Jalan', dur: 880, thumb: 0, fl: ['Jalan 1', 'Jalan 2', 'Jalan 3', 'Jalan 4'], keys: [
+    K({ aL: [94, 186, 114, 226], aR: [146, 186, 130, 228], lL: [107, 242, 90, 286], lR: [133, 242, 152, 286], rot: 2 }),
+    K({ aL: [94, 186, 100, 232], aR: [146, 186, 142, 232], lL: [107, 242, 110, 276], lR: [133, 242, 128, 286], dy: -4 }),
+    K({ aL: [94, 186, 78, 228], aR: [146, 186, 170, 222], lL: [107, 242, 142, 286], lR: [133, 242, 98, 286], rot: 2 }),
+    K({ aL: [94, 186, 100, 232], aR: [146, 186, 142, 232], lL: [107, 242, 112, 286], lR: [133, 242, 130, 276], dy: -4 })] },
+  run: { n: 'Lari', dur: 640, thumb: 0, fl: ['Lari 1', 'Lari 2', 'Lari 3', 'Lari 4'], keys: [
+    K({ aL: [94, 186, 130, 206], aR: [146, 186, 114, 224], lL: [107, 242, 84, 266], lR: [133, 242, 164, 282], rot: 9, dy: -6, lk: 0, fx: [DUST(76, 288, 0.2)] }),
+    K({ aL: [94, 186, 108, 222], aR: [146, 186, 138, 222], lL: [107, 242, 102, 284], lR: [133, 242, 134, 284], rot: 8, dy: 0, lk: 0 }),
+    K({ aL: [94, 186, 114, 224], aR: [146, 186, 130, 206], lL: [107, 242, 164, 282], lR: [133, 242, 94, 266], rot: 9, dy: -6, lk: 0, fx: [DUST(76, 288, 0.2)] }),
+    K({ aL: [94, 186, 108, 222], aR: [146, 186, 138, 222], lL: [107, 242, 134, 284], lR: [133, 242, 102, 284], rot: 8, dy: 0, lk: 0 })] },
+  punch: { n: 'Pukul', dur: 760, thumb: 2, fl: ['Siap', 'Tarik', 'Pukul', 'Kembali'], keys: [
+    K({ aL: [94, 186, 124, 204], aR: [146, 188, 152, 212], lL: [107, 242, 92, 286], lR: [133, 242, 152, 286], fistL: 1, fistR: 1, br: 'angry' }, 1.4),
+    K({ aL: [94, 186, 134, 198], aR: [146, 188, 108, 214], lL: [107, 242, 88, 286], lR: [133, 242, 150, 286], fistL: 1, fistR: 1, rot: -6, hrot: -4, br: 'angry' }, 1.1),
+    K({ aL: [94, 186, 108, 220], aR: [146, 188, 202, 192], lL: [107, 242, 94, 286], lR: [133, 242, 164, 286], fistR: 1, rot: 8, dx: 6, hrot: 4, mo: 'open', br: 'angry', fx: [STAR(224, 190, 13), ARC(150, 194, 54, -8)] }, 0.7),
+    K({ aL: [94, 186, 118, 208], aR: [146, 188, 174, 206], lL: [107, 242, 92, 286], lR: [133, 242, 154, 286], fistL: 1, fistR: 1, rot: 2, dx: 2, br: 'angry' }, 1.1)] },
+  kick: { n: 'Tendang', dur: 840, thumb: 2, fl: ['Siap', 'Angkat', 'Tendang', 'Kembali'], keys: [
+    K({ aL: [94, 186, 116, 210], aR: [146, 186, 132, 206], lL: [107, 242, 96, 286], lR: [133, 242, 144, 286], fistL: 1, fistR: 1, br: 'angry' }, 1.3),
+    K({ aL: [94, 186, 76, 214], aR: [146, 186, 160, 206], lL: [107, 242, 104, 286], lR: [133, 242, 164, 262], rot: -6, br: 'angry' }, 1.1),
+    K({ aL: [94, 186, 70, 224], aR: [146, 186, 168, 212], lL: [107, 242, 100, 286], lR: [133, 246, 204, 246], rot: -12, mo: 'open', br: 'angry', fx: [STAR(226, 244, 11), ARC(168, 228, 58, -28)] }, 0.8),
+    K({ aL: [94, 186, 88, 222], aR: [146, 186, 148, 214], lL: [107, 242, 100, 286], lR: [133, 242, 170, 266], rot: -4, br: 'angry' }, 1.1)] },
+  def: { n: 'Bertahan', dur: 900, thumb: 1, fl: ['Siap', 'Rendah 1', 'Rendah 2', 'Rendah 3'], keys: [
+    K({ aL: [94, 186, 118, 204], aR: [146, 186, 124, 204], lL: [107, 242, 98, 286], lR: [133, 242, 142, 286], fistL: 1, fistR: 1, br: 'angry' }),
+    K({ aL: [94, 186, 118, 204], aR: [146, 186, 124, 204], lL: [107, 242, 98, 286], lR: [133, 242, 142, 286], fistL: 1, fistR: 1, dy: 3, br: 'angry' }),
+    K({ aL: [94, 186, 118, 206], aR: [146, 186, 124, 206], lL: [107, 242, 96, 286], lR: [133, 242, 144, 286], fistL: 1, fistR: 1, dy: 6, br: 'angry' }),
+    K({ aL: [94, 186, 118, 204], aR: [146, 186, 124, 204], lL: [107, 242, 98, 286], lR: [133, 242, 142, 286], fistL: 1, fistR: 1, dy: 3, br: 'angry' })] },
+  wave: { n: 'Sapa', dur: 900, thumb: 0, fl: ['Angkat', 'Lambai 1', 'Lambai 2', 'Lambai 3'], keys: [
+    K({ aR: [146, 186, 172, 150], hrot: 2, mo: 'open' }),
+    K({ aR: [146, 186, 190, 144], hrot: 3, mo: 'open' }),
+    K({ aR: [146, 186, 170, 148], hrot: 2, mo: 'open' }),
+    K({ aR: [146, 186, 188, 142], hrot: 3, mo: 'open' })] },
+  point: { n: 'Menunjuk', dur: 1100, thumb: 1, fl: ['Angkat', 'Tunjuk', 'Tahan', 'Tunjuk'], keys: [
+    K({ aL: [94, 186, 114, 216], aR: [146, 186, 190, 196], hrot: 2 }),
+    K({ aL: [94, 186, 114, 216], aR: [146, 186, 224, 168], hrot: 3, dx: 2, mo: 'open' }),
+    K({ aL: [94, 186, 114, 216], aR: [146, 186, 218, 172], hrot: 3, dx: 2, mo: 'open' }),
+    K({ aL: [94, 186, 114, 216], aR: [146, 186, 224, 168], hrot: 3, dx: 2, mo: 'open' })] },
+  explain: { n: 'Menjelaskan', dur: 1500, thumb: 1, fl: ['Buka', 'Gerak 1', 'Tutup', 'Gerak 2'], keys: [
+    K({ aL: [94, 186, 80, 214], aR: [146, 186, 162, 206], hrot: 0, mo: 'open' }),
+    K({ aL: [94, 186, 70, 198], aR: [146, 186, 178, 190], hrot: -2, mo: 'smile' }),
+    K({ aL: [94, 186, 84, 216], aR: [146, 186, 160, 210], hrot: 0, mo: 'open' }),
+    K({ aL: [94, 186, 72, 200], aR: [146, 186, 182, 194], hrot: 2, mo: 'smile' })] },
+  coffee: { n: 'Ngopi', dur: 2200, thumb: 2, fl: ['Pegang', 'Angkat', 'Minum', 'Turun'], keys: [
+    K({ aL: [94, 186, 108, 220], aR: [146, 186, 174, 214], prop: 'cup', fx: [{ k: 'steam', a: 0 }] }, 1.2),
+    K({ aL: [94, 186, 108, 220], aR: [146, 186, 174, 178], prop: 'cup', fx: [{ k: 'steam', a: 2 }] }),
+    K({ aL: [94, 186, 108, 220], aR: [146, 186, 154, 150], prop: 'cup', hrot: -5, ey: 'happy', fx: [{ k: 'steam', a: 4 }] }, 1.6),
+    K({ aL: [94, 186, 108, 220], aR: [146, 186, 172, 196], prop: 'cup', fx: [{ k: 'steam', a: 6 }] })] },
+  sit: { n: 'Duduk', dur: 2400, thumb: 0, fl: ['Duduk 1', 'Duduk 2', 'Duduk 3', 'Duduk 4'], keys: [
+    K({ dy: 30, lk: 0, aL: [94, 186, 112, 236], aR: [146, 186, 166, 238], lL: [107, 242, 168, 246], lR: [133, 242, 190, 254] }),
+    K({ dy: 31.5, lk: 0, aL: [94, 186, 112, 237], aR: [146, 186, 166, 239], lL: [107, 242, 168, 246], lR: [133, 242, 190, 254], hrot: 2 }),
+    K({ dy: 33, lk: 0, aL: [94, 186, 112, 238], aR: [146, 186, 166, 240], lL: [107, 242, 168, 246], lR: [133, 242, 190, 254] }),
+    K({ dy: 31.5, lk: 0, aL: [94, 186, 112, 237], aR: [146, 186, 166, 239], lL: [107, 242, 168, 246], lR: [133, 242, 190, 254], hrot: -2 })] },
+  hit: { n: 'Kena Hit', dur: 760, thumb: 1, fl: ['Kena', 'Terpental', 'Goyah', 'Pulih'], keys: [
+    K({ aL: [94, 186, 70, 208], aR: [146, 186, 168, 200], rot: -6, dx: 6, hrot: -10, hdx: -4, ey: 'sleepy', mo: 'o', br: 'sad', fx: [STAR(178, 96, 16)] }, 0.8),
+    K({ aL: [94, 186, 64, 196], aR: [146, 186, 172, 188], rot: -10, dx: 12, hrot: -14, hdx: -6, ey: 'sleepy', mo: 'o', br: 'sad', fx: [STAR(170, 84, 10)] }, 1.2),
+    K({ aL: [94, 186, 78, 214], aR: [146, 186, 160, 214], rot: -7, dx: 7, hrot: -6, mo: 'sad', br: 'sad' }),
+    K({ aL: [94, 186, 84, 228], aR: [146, 186, 156, 228], rot: -3, dx: 3, hrot: -2, br: 'sad' })] },
+  back: { n: 'Mundur', dur: 900, thumb: 0, fl: ['Mundur 1', 'Mundur 2', 'Mundur 3', 'Mundur 4'], keys: [
+    K({ aL: [94, 186, 124, 204], aR: [146, 186, 130, 206], lL: [107, 242, 124, 286], lR: [133, 242, 112, 286], fistL: 1, fistR: 1, rot: -3, br: 'angry', fx: [DUST(150, 290, 0.3)] }),
+    K({ aL: [94, 186, 122, 206], aR: [146, 186, 128, 208], lL: [107, 242, 112, 276], lR: [133, 242, 122, 286], fistL: 1, fistR: 1, rot: -3, dy: -3, br: 'angry' }),
+    K({ aL: [94, 186, 124, 204], aR: [146, 186, 130, 206], lL: [107, 242, 98, 286], lR: [133, 242, 128, 286], fistL: 1, fistR: 1, rot: -3, br: 'angry', fx: [DUST(150, 290, 0.3)] }),
+    K({ aL: [94, 186, 122, 206], aR: [146, 186, 128, 208], lL: [107, 242, 104, 286], lR: [133, 242, 122, 276], fistL: 1, fistR: 1, rot: -3, dy: -3, br: 'angry' })] },
+  fall: { n: 'Jatuh', dur: 1100, once: 1, thumb: 3, fl: ['Kena', 'Oleng', 'Jatuh', 'Rebah'], keys: [
+    K({ aL: [94, 186, 72, 206], aR: [146, 186, 166, 200], rot: -8, hrot: -10, ey: 'sleepy', mo: 'o', br: 'sad', fx: [STAR(176, 98, 12)] }),
+    K({ aL: [94, 186, 66, 160], aR: [146, 186, 176, 168], rot: -28, dx: 46, dy: -8, sc: 0.92, hrot: -10, lk: 0, ey: 'sleepy', mo: 'o', br: 'sad' }),
+    K({ aL: [94, 186, 66, 190], aR: [146, 186, 170, 192], lL: [107, 242, 102, 280], lR: [133, 242, 142, 270], rot: -62, dx: 52, dy: -22, sc: 0.8, lk: 0, ey: 'sleepy', mo: 'o', br: 'sad' }),
+    K({ aL: [94, 186, 74, 226], aR: [146, 186, 168, 226], lL: [107, 242, 104, 286], lR: [133, 242, 140, 286], rot: -90, dx: 54, dy: -38, sc: 0.64, lk: 0, ey: 'sleepy', mo: 'o', br: 'sad', fx: [DUST(14, 292, 0.5), DUST(206, 292, 0.5)] })] },
+  lie: { n: 'Terbaring', dur: 2600, thumb: 0, fl: ['Napas 1', 'Napas 2', 'Napas 3', 'Napas 4'], keys: [
+    K({ aL: [94, 186, 74, 226], aR: [146, 186, 168, 226], rot: -90, dx: 54, dy: -38, sc: 0.64, lk: 0, ey: 'sleepy', mo: 'flat', fx: [{ k: 'zzz', x: 34, y: 196, a: 0 }] }),
+    K({ aL: [94, 186, 74, 226], aR: [146, 186, 168, 226], rot: -90, dx: 54, dy: -36.5, sc: 0.64, lk: 0, ey: 'sleepy', mo: 'flat', fx: [{ k: 'zzz', x: 36, y: 186, a: 1 }] }),
+    K({ aL: [94, 186, 74, 226], aR: [146, 186, 168, 226], rot: -90, dx: 54, dy: -35, sc: 0.64, lk: 0, ey: 'sleepy', mo: 'flat', fx: [{ k: 'zzz', x: 38, y: 176, a: 2 }] }),
+    K({ aL: [94, 186, 74, 226], aR: [146, 186, 168, 226], rot: -90, dx: 54, dy: -36.5, sc: 0.64, lk: 0, ey: 'sleepy', mo: 'flat', fx: [{ k: 'zzz', x: 36, y: 186, a: 3 }] })] },
+  ko: { n: 'KO', dur: 1400, thumb: 0, fl: ['Pusing 1', 'Pusing 2', 'Pusing 3', 'Pusing 4'], keys: [
+    K({ aL: [94, 186, 80, 240], aR: [146, 186, 160, 240], rot: -7, hrot: -9, ey: 'sleepy', mo: 'o', br: 'sad', fx: [{ k: 'dizzy', a: 0 }] }),
+    K({ aL: [94, 186, 82, 242], aR: [146, 186, 158, 242], rot: 0, hrot: 0, ey: 'sleepy', mo: 'o', br: 'sad', dy: 2, fx: [{ k: 'dizzy', a: 90 }] }),
+    K({ aL: [94, 186, 84, 240], aR: [146, 186, 156, 240], rot: 7, hrot: 9, ey: 'sleepy', mo: 'o', br: 'sad', fx: [{ k: 'dizzy', a: 180 }] }),
+    K({ aL: [94, 186, 82, 242], aR: [146, 186, 158, 242], rot: 0, hrot: 0, ey: 'sleepy', mo: 'o', br: 'sad', dy: 2, fx: [{ k: 'dizzy', a: 270 }] })] }
 };
-// frame animasi untuk atlas game
-var ATLAS_ROWS = {
-  atk: [
-    { aL: [94, 186, 106, 226], aR: [146, 188, 160, 214], lL: [107, 242, 94, 286], lR: [133, 242, 150, 286], fistR: 1 },
-    { aL: [94, 186, 106, 226], aR: [146, 188, 186, 198], lL: [107, 242, 94, 286], lR: [133, 242, 150, 286], fistR: 1 },
-    { aL: [94, 186, 106, 226], aR: [146, 188, 212, 196], lL: [107, 242, 94, 286], lR: [133, 242, 152, 286], fistR: 1 },
-    { aL: [94, 186, 106, 226], aR: [146, 188, 176, 206], lL: [107, 242, 94, 286], lR: [133, 242, 150, 286], fistR: 1 }
-  ],
-  def: [
-    { aL: [94, 186, 118, 204], aR: [146, 186, 124, 204], lL: [107, 242, 98, 286], lR: [133, 242, 142, 286], fistL: 1, fistR: 1 },
-    { aL: [94, 186, 118, 206], aR: [146, 186, 124, 206], lL: [107, 242, 98, 286], lR: [133, 242, 142, 286], fistL: 1, fistR: 1, dy: 2 },
-    { aL: [94, 186, 118, 208], aR: [146, 186, 124, 208], lL: [107, 242, 98, 286], lR: [133, 242, 142, 286], fistL: 1, fistR: 1, dy: 4 },
-    { aL: [94, 186, 118, 206], aR: [146, 186, 124, 206], lL: [107, 242, 98, 286], lR: [133, 242, 142, 286], fistL: 1, fistR: 1, dy: 2 }
-  ],
-  walk: [
-    { aL: [94, 186, 104, 228], aR: [146, 186, 142, 234], lL: [107, 242, 102, 276], lR: [133, 242, 138, 286] },
-    { aL: [94, 186, 88, 232], aR: [146, 186, 152, 232], lL: [107, 242, 110, 286], lR: [133, 242, 130, 286], dy: -2 },
-    { aL: [94, 186, 80, 234], aR: [146, 186, 158, 228], lL: [107, 242, 102, 286], lR: [133, 242, 138, 276] },
-    { aL: [94, 186, 88, 232], aR: [146, 186, 152, 232], lL: [107, 242, 110, 286], lR: [133, 242, 130, 286], dy: -2 }
-  ],
-  run: [
-    { aL: [94, 186, 116, 214], aR: [146, 186, 128, 226], lL: [107, 242, 94, 270], lR: [133, 242, 140, 286], dy: -4 },
-    { aL: [94, 186, 100, 224], aR: [146, 186, 142, 224], lL: [107, 242, 108, 284], lR: [133, 242, 132, 284], dy: 0 },
-    { aL: [94, 186, 112, 226], aR: [146, 186, 124, 214], lL: [107, 242, 100, 286], lR: [133, 242, 146, 270], dy: -4 },
-    { aL: [94, 186, 100, 224], aR: [146, 186, 142, 224], lL: [107, 242, 108, 284], lR: [133, 242, 132, 284], dy: 0 }
-  ]
-};
-var POSE_LABEL = { idle: 'Berdiri', walk: 'Jalan', punch: 'Pukul', kick: 'Tendang', wave: 'Sapa' };
+var ANIM_ORDER = ['idle', 'walk', 'run', 'punch', 'kick', 'def', 'wave', 'point', 'explain', 'coffee', 'sit', 'hit', 'back', 'fall', 'lie', 'ko'];
+var ATLAS_MAP = { atk: 'punch', def: 'def', walk: 'walk', run: 'run' };
+var POSE_LABEL = {}; ANIM_ORDER.forEach(function (n) { POSE_LABEL[n] = ANIMS[n].n; });
+var POSES = ANIMS; // kompatibilitas
+
+/* waktu tiap key: bobot -> fraksi kumulatif */
+ANIM_ORDER.forEach(function (n) {
+  var a = ANIMS[n], tot = 0, c = 0, m = a.keys.length;
+  a.keys.forEach(function (k) { tot += k.w; });
+  a.tk = a.keys.map(function (k) { var t = c / tot; c += k.w; return t; });
+  a.tot = tot;
+});
+function smooth(f) { return f * f * (3 - 2 * f); }
+function lerp(a, b, f) { return a + (b - a) * f; }
+function lerpArr(a, b, f) { return a.map(function (v, i) { return lerp(v, b[i], f); }); }
+function mixFx(A, B, f, wrap) {
+  var src = f < 0.5 ? A : B, out = [];
+  src.forEach(function (e, i) {
+    var o = {}, k, other = (f < 0.5 ? B : A)[i];
+    for (k in e) o[k] = e[k];
+    if (A[i] && B[i] && A[i].k === B[i].k) {
+      for (k in e) if (typeof e[k] === 'number') {
+        var u = A[i][k], v = B[i][k];
+        if (k === 'a' && wrap && v < u && (e.k === 'dizzy')) v += 360;
+        o[k] = lerp(u, v, f);
+      }
+    }
+    out.push(o);
+  });
+  return out;
+}
+/* sampel pose pada fase u (0..1) */
+function sample(name, u) {
+  var a = ANIMS[name] || ANIMS.idle, n = a.keys.length, i, A, B, f, wrap = false, t0, t1;
+  u = a.once ? Math.max(0, Math.min(1, u)) : ((u % 1) + 1) % 1;
+  if (a.once) {
+    var x = u * (n - 1); i = Math.min(Math.floor(x), n - 2); f = x - i; A = a.keys[i]; B = a.keys[i + 1];
+  } else {
+    for (i = n - 1; i > 0; i--) if (u >= a.tk[i]) break;
+    t0 = a.tk[i]; t1 = i + 1 < n ? a.tk[i + 1] : 1; f = (u - t0) / (t1 - t0);
+    A = a.keys[i]; B = a.keys[(i + 1) % n]; wrap = i + 1 >= n;
+  }
+  f = smooth(f);
+  var P = {}, k, near = f < 0.5 ? A : B;
+  ['aL', 'aR', 'lL', 'lR'].forEach(function (q) { P[q] = lerpArr(A[q], B[q], f); });
+  ['dx', 'dy', 'rot', 'sc', 'hrot', 'hdx'].forEach(function (q) { P[q] = lerp(A[q], B[q], f); });
+  ['fistL', 'fistR', 'lk', 'prop', 'mo', 'ey', 'br'].forEach(function (q) { P[q] = near[q]; });
+  P.fx = mixFx(A.fx, B.fx, f, wrap);
+  return P;
+}
 
 /* ---------- util ---------- */
 function shade(hex, f) {
@@ -297,10 +398,64 @@ function torsoSvg(s, uid) {
   return o;
 }
 
+/* ---------- efek & benda ---------- */
+function starSvg(x, y, s, fill) {
+  var p = [], i, r, a;
+  for (i = 0; i < 16; i++) { r = i % 2 ? s * 0.5 : s; a = (i * 22.5 - 90) * Math.PI / 180; p.push(f1(x + Math.cos(a) * r) + ',' + f1(y + Math.sin(a) * r)); }
+  return '<polygon points="' + p.join(' ') + '" fill="' + (fill || '#ffd84a') + '" stroke="' + OL + '" stroke-width="3" stroke-linejoin="round"/>';
+}
+function fxSvg(e) {
+  var o = '', i;
+  switch (e.k) {
+    case 'star':
+      return starSvg(e.x, e.y, e.s) + '<circle cx="' + e.x + '" cy="' + e.y + '" r="' + f1(e.s * 0.28) + '" fill="#fff"/>';
+    case 'arc':
+      for (i = -1; i <= 1; i++) o += '<path d="M0,' + i * 11 + ' Q' + f1(e.s * 0.5) + ',' + f1(i * 11 - e.s * 0.3) + ' ' + e.s + ',' + i * 11 + '" fill="none" stroke="#7f93d6" stroke-width="4" stroke-linecap="round" opacity=".85"/>';
+      return '<g transform="translate(' + e.x + ' ' + e.y + ') rotate(' + e.r + ')">' + o + '</g>';
+    case 'dust':
+      var g = Math.max(0, Math.min(1, e.a)), r = 5 + g * 9;
+      [[0, 0, 1], [-14 - g * 10, 3, 0.75], [12 + g * 8, 4, 0.6]].forEach(function (c) {
+        o += '<circle cx="' + f1(e.x + c[0]) + '" cy="' + f1(e.y + c[1] - g * 6) + '" r="' + f1(r * c[2]) + '" fill="#efe6d8" stroke="#a89a86" stroke-width="2.5" opacity="' + f1(1 - g * 0.5) + '"/>';
+      });
+      return o;
+    case 'zzz':
+      [[0, 0, 24], [14, -22, 18], [24, -38, 13]].forEach(function (c, j) {
+        o += '<text x="' + f1(e.x + c[0]) + '" y="' + f1(e.y + c[1] - Math.sin((e.a + j) * 0.9) * 3) + '" font-family="Arial,sans-serif" font-weight="800" font-size="' + c[2] + '" fill="#8fa5ee" stroke="' + OL + '" stroke-width="1.2" paint-order="stroke">Z</text>';
+      });
+      return o;
+    case 'dizzy':
+      for (i = 0; i < 3; i++) {
+        var a = (e.a + i * 120) * Math.PI / 180;
+        o += starSvg(f1(120 + Math.cos(a) * 62), f1(26 + Math.sin(a) * 11), 9);
+      }
+      return o;
+    case 'steam':
+      return '';
+  }
+  return '';
+}
+function steamSvg(P, e) {
+  var x = P.aR[2], y = P.aR[3] - 26, o = '';
+  [-5, 5].forEach(function (d, j) {
+    var s = Math.sin(e.a + j * 1.7) * 3;
+    o += '<path d="M' + f1(x + d + s) + ',' + y + ' q-6,-8 0,-15 t0,-15" fill="none" stroke="#d6dbe8" stroke-width="3.5" stroke-linecap="round" opacity=".9"/>';
+  });
+  return o;
+}
+function propSvg(P) {
+  if (P.prop !== 'cup') return '';
+  var x = P.aR[2], y = P.aR[3];
+  return '<path d="M' + (x + 8) + ',' + (y - 7) + ' q13,2 3,13 q-3,3 -6,2" fill="none" stroke="' + OL + '" stroke-width="5" stroke-linecap="round"/>' +
+    '<path d="M' + (x - 10) + ',' + (y - 14) + ' L' + (x + 10) + ',' + (y - 14) + ' L' + (x + 7) + ',' + (y + 8) + ' Q' + x + ',' + (y + 12) + ' ' + (x - 7) + ',' + (y + 8) + ' Z" fill="#fff6e6" ' + ST + '/>' +
+    '<path d="M' + (x - 9) + ',' + (y - 12) + ' L' + (x + 9) + ',' + (y - 12)  + '" stroke="#6b3f22" stroke-width="5" stroke-linecap="round"/>' +
+    '';
+}
+
 /* ---------- render utama ---------- */
 var uidN = 0;
 function limbsOf(pose) {
-  return typeof pose === 'string' ? (POSES[pose] || POSES.idle) : pose;
+  if (typeof pose === 'string') { var a = ANIMS[pose] || ANIMS.idle; return a.keys[a.thumb || 0]; }
+  return pose;
 }
 function body(s, P, uid) {
   var o = '', skin = s.skin, shirtArm;
@@ -310,8 +465,10 @@ function body(s, P, uid) {
   if (s.shirt === 'hoodie') shirtArm = [s.shirtColor, null];
   else if (s.shirt === 'tank') shirtArm = [skin, null];
   else shirtArm = [skin, [0.4, s.shirtColor]];
-  o += limb(P.lL, legW, legBase, legOver) + shoe(P.lL, s.shoeColor);
-  o += limb(P.lR, legW, legBase, legOver) + shoe(P.lR, s.shoeColor);
+  var lL = P.lL, lR = P.lR;
+  if (P.lk !== 0 && P.dy) { lL = [lL[0], lL[1], lL[2], lL[3] - P.dy]; lR = [lR[0], lR[1], lR[2], lR[3] - P.dy]; }
+  o += limb(lL, legW, legBase, legOver) + shoe(lL, s.shoeColor);
+  o += limb(lR, legW, legBase, legOver) + shoe(lR, s.shoeColor);
   o += torsoSvg(s, uid);
   o += limb(P.aL, armW, shirtArm[0], shirtArm[1]) + hand(P.aL, skin, P.fistL);
   o += limb(P.aR, armW, shirtArm[0], shirtArm[1]) + hand(P.aR, skin, P.fistR);
@@ -340,8 +497,16 @@ function head(s, uid) {
 }
 /* inner: isi tanpa tag <svg> */
 function inner(s, pose, flip) {
-  var uid = 'u' + (++uidN), P = limbsOf(pose);
-  var o = '<g transform="translate(0 ' + (P.dy || 0) + ')">' + body(s, P, uid) + head(s, uid) + '</g>';
+  var uid = 'u' + (++uidN), P = limbsOf(pose), fx = P.fx || [];
+  var s2 = s;
+  if (P.mo || P.ey || P.br) { s2 = {}; for (var k in s) s2[k] = s[k]; if (P.mo) s2.mouth = P.mo; if (P.ey) s2.eyeStyle = P.ey; if (P.br && s.brows !== 'none') s2.brows = P.br; }
+  var tr = 'translate(' + f1(P.dx || 0) + ' ' + f1(P.dy || 0) + ')';
+  if (P.rot || (P.sc && P.sc !== 1)) tr += ' translate(120 286) rotate(' + f1(P.rot || 0) + ') scale(' + f1(P.sc || 1) + ') translate(-120 -286)';
+  var hd = '<g transform="translate(' + f1(P.hdx || 0) + ' 0) rotate(' + f1(P.hrot || 0) + ' 120 172)">' + head(s2, uid) + '</g>';
+  var o = '<g transform="' + tr + '">' + body(s2, P, uid) + propSvg(P) + hd;
+  fx.forEach(function (e) { if (e.k === 'steam') o += steamSvg(P, e); else if (e.k === 'dizzy') o += fxSvg(e); });
+  o += '</g>';
+  fx.forEach(function (e) { if (e.k !== 'steam' && e.k !== 'dizzy') o += fxSvg(e); });
   if (flip) o = '<g transform="translate(240 0) scale(-1 1)">' + o + '</g>';
   return o;
 }
@@ -367,7 +532,7 @@ var state = {};
     try {
       var o = JSON.parse(decodeURIComponent(m[1]));
       for (k in DEFAULT) if (typeof o[k] === typeof DEFAULT[k]) state[k] = o[k];
-      document.documentElement.className = 'render-only';
+      document.documentElement.className = 'render-only'; if (typeof o.pose === 'string') state.pose = o.pose;
     } catch (e) {}
   }
 })();
@@ -375,15 +540,57 @@ function save() { try { localStorage.setItem('chibimaker.v1', JSON.stringify(sta
 
 var stage = $('#stage'), thumbs = $('#poseThumbs'), tabsEl = $('#tabs'), ctr = $('#controls'), exPane = $('#exportPane');
 var curTab = 0, EXPORT_TAB = FIELDS.length;
+if (!ANIMS[state.pose]) state.pose = 'idle';
+
+/* ---------- pemutar animasi ---------- */
+var renderOnly = document.documentElement.className === 'render-only';
+var playing = !renderOnly && !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+var spd = 1, tAnim = 0, PAUSE_END = 700;
+var btnPlay = $('#btnPlay'), scrub = $('#scrub'), lblFrame = $('#lblFrame');
+function cycleMs() { var a = ANIMS[state.pose]; return a.dur + (a.once ? PAUSE_END : 0); }
+function phase() { var a = ANIMS[state.pose]; var m = ((tAnim % cycleMs()) + cycleMs()) % cycleMs(); return Math.min(1, m / a.dur); }
+function renderStage() {
+  stage.innerHTML = svgDoc(state, renderOnly ? state.pose : sample(state.pose, phase()));
+  if (scrub) scrub.value = Math.round(phase() * 1000);
+}
+function setPlaying(v) { playing = v; btnPlay.textContent = v ? '⏸ Jeda' : '▶ Putar'; btnPlay.setAttribute('aria-pressed', v ? 'true' : 'false'); }
+function startLoop() {
+  if (renderOnly) return;
+  var last = 0, lastR = 0;
+  function tick(ts) {
+    if (!last) last = ts;
+    var dt = Math.min(100, ts - last); last = ts;
+    if (playing) { tAnim += dt * spd; if (ts - lastR >= 28) { lastR = ts; renderStage(); } }
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+}
+btnPlay.onclick = function () { setPlaying(!playing); };
+scrub.oninput = function () { setPlaying(false); tAnim = (scrub.value / 1000) * ANIMS[state.pose].dur; renderStage(); };
+(function () {
+  var host = $('#spdChips');
+  function build() {
+    chipRow2(host, [[0.5, '0.5×'], [1, '1×'], [2, '2×']], function (v) { return v === spd; }, function (v) { spd = v; });
+  }
+  function chipRow2(h, items, isOn, pick) {
+    h.innerHTML = '';
+    items.forEach(function (it) {
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'chip sm' + (isOn(it[0]) ? ' on' : ''); b.textContent = it[1];
+      b.onclick = function () { pick(it[0]); build(); }; h.appendChild(b);
+    });
+  }
+  build();
+})();
+setPlaying(playing);
 
 function draw() {
-  stage.innerHTML = svgDoc(state, state.pose);
+  renderStage();
   thumbs.innerHTML = '';
-  Object.keys(POSES).forEach(function (p) {
+  ANIM_ORDER.forEach(function (p) {
     var b = document.createElement('button');
     b.type = 'button'; b.title = POSE_LABEL[p]; b.className = p === state.pose ? 'on' : '';
     b.innerHTML = svgDoc(state, p) + '<span>' + POSE_LABEL[p] + '</span>';
-    b.onclick = function () { state.pose = p; save(); draw(); if (FIELDS[curTab] && FIELDS[curTab].tab === 'Pose') showTab(curTab); };
+    b.onclick = function () { state.pose = p; tAnim = 0; save(); draw(); };
     thumbs.appendChild(b);
   });
 }
@@ -447,15 +654,27 @@ $('#btnRandom').onclick = randomize;
 $('#btnReset').onclick = function () { for (var k in DEFAULT) state[k] = DEFAULT[k]; save(); draw(); showTab(curTab); toast('Kembali ke Kang Bewok'); };
 
 /* ---------- ekspor ---------- */
-var scale = 2;
-(function buildScale() {
-  var w = $('#scaleChips');
-  [1, 2, 4].forEach(function (n) {
-    var b = document.createElement('button'); b.type = 'button'; b.className = 'chip' + (n === scale ? ' on' : '');
-    b.textContent = n + '× (' + 240 * n + '×' + 320 * n + ')';
-    b.onclick = function () { scale = n; Array.prototype.forEach.call(w.children, function (c) { c.className = 'chip'; }); b.className = 'chip on'; };
-    w.appendChild(b);
+var scale = 2, fpsCs = 6, sel = {};
+sel[state.pose] = true;
+function chipRow(host, items, isOn, onPick) {
+  host.innerHTML = '';
+  items.forEach(function (it) {
+    var b = document.createElement('button'); b.type = 'button'; b.className = 'chip' + (isOn(it[0]) ? ' on' : ''); b.textContent = it[1];
+    b.onclick = function () { onPick(it[0]); chipRow(host, items, isOn, onPick); };
+    host.appendChild(b);
   });
+}
+(function buildExportUi() {
+  chipRow($('#scaleChips'), [[1, '1× (240×320)'], [2, '2× (480×640)'], [4, '4× (960×1280)']], function (v) { return v === scale; }, function (v) { scale = v; });
+  chipRow($('#fpsChips'), [[10, '10 fps'], [6, '17 fps'], [4, '25 fps']], function (v) { return v === fpsCs; }, function (v) { fpsCs = v; });
+  var host = $('#poseSel');
+  function rebuild() {
+    chipRow(host, ANIM_ORDER.map(function (n) { return [n, ANIMS[n].n]; }), function (v) { return !!sel[v]; }, function (v) { sel[v] = !sel[v]; });
+  }
+  rebuild();
+  $('#selAll').onclick = function () { ANIM_ORDER.forEach(function (n) { sel[n] = true; }); rebuild(); };
+  $('#selNone').onclick = function () { sel = {}; rebuild(); };
+  $('#selCur').onclick = function () { sel = {}; sel[state.pose] = true; rebuild(); };
 })();
 
 function download(blob, name) {
@@ -474,26 +693,216 @@ function bgFill(c, w, h) {
 }
 function canvasBlob(c) { return new Promise(function (r) { c.toBlob(r, 'image/png'); }); }
 function nameBase() { return 'chibi-' + state.pose; }
-
-$('#exPng').onclick = function () {
-  var w = 240 * scale, h = 320 * scale;
-  svgToImage(svgDoc(state, state.pose, { w: w, h: h })).then(function (im) {
+function shownPose() { return playing ? limbsOf(state.pose) : sample(state.pose, phase()); }
+function frameCanvas(pose, w, h, opt) {
+  return svgToImage(svgDoc(state, pose, { w: w, h: h, viewBox: opt && opt.viewBox, flip: opt && opt.flip })).then(function (im) {
     var c = document.createElement('canvas'); c.width = w; c.height = h; bgFill(c, w, h);
     c.getContext('2d').drawImage(im, 0, 0, w, h);
-    return canvasBlob(c);
-  }).then(function (b) { download(b, nameBase() + '.png'); toast('PNG diekspor'); }).catch(function () { toast('Gagal ekspor PNG'); });
+    return c;
+  });
+}
+
+/* daftar frame untuk animasi: fase merata sesuai fps */
+function frameList(name, cs) {
+  var a = ANIMS[name], n = Math.max(4, Math.round(a.dur / (cs * 10))), L = [], i;
+  if (a.once) {
+    for (i = 0; i < n; i++) L.push({ p: sample(name, i / (n - 1)), d: cs });
+    L[n - 1].d = Math.max(cs, Math.round(500 / 10)); // tahan di akhir
+  } else {
+    for (i = 0; i < n; i++) L.push({ p: sample(name, i / n), d: cs });
+  }
+  return L;
+}
+function renderFrames(name, cs) {
+  var L = frameList(name, cs), w = 240 * scale, h = 320 * scale;
+  return Promise.all(L.map(function (f) { return frameCanvas(f.p, w, h); })).then(function (cv) {
+    return { cv: cv, L: L, w: w, h: h };
+  });
+}
+
+/* --- GIF89a --- */
+function medianCut(hist, nCol) {
+  var bins = [], k;
+  for (k = 0; k < hist.n.length; k++) if (hist.n[k]) bins.push(k);
+  var boxes = [bins];
+  function range(b) {
+    var mn = [255, 255, 255], mx = [0, 0, 0];
+    b.forEach(function (k) { var c = [(k >> 10) & 31, (k >> 5) & 31, k & 31]; for (var i = 0; i < 3; i++) { if (c[i] < mn[i]) mn[i] = c[i]; if (c[i] > mx[i]) mx[i] = c[i]; } });
+    return [mx[0] - mn[0], mx[1] - mn[1], mx[2] - mn[2]];
+  }
+  while (boxes.length < nCol) {
+    var bi = -1, best = 0, bi2 = 0;
+    boxes.forEach(function (b, i) { if (b.length > 1) { var r = range(b), m = Math.max(r[0], r[1], r[2]) * Math.sqrt(b.length); if (m > best) { best = m; bi = i; bi2 = r.indexOf(Math.max(r[0], r[1], r[2])); } } });
+    if (bi < 0) break;
+    var b = boxes[bi], sh = [10, 5, 0][bi2];
+    b.sort(function (x, y) { return ((x >> sh) & 31) - ((y >> sh) & 31); });
+    var tot = 0; b.forEach(function (k) { tot += hist.n[k]; });
+    var acc = 0, cut = 1;
+    for (var j = 0; j < b.length - 1; j++) { acc += hist.n[b[j]]; if (acc >= tot / 2) { cut = j + 1; break; } cut = j + 1; }
+    boxes.splice(bi, 1, b.slice(0, cut), b.slice(cut));
+  }
+  return boxes.map(function (b) {
+    var n = 0, r = 0, g = 0, bl = 0;
+    b.forEach(function (k) { n += hist.n[k]; r += hist.r[k]; g += hist.g[k]; bl += hist.b[k]; });
+    return [Math.round(r / n), Math.round(g / n), Math.round(bl / n)];
+  });
+}
+function lzw(idx, minCode) {
+  var out = [], clear = 1 << minCode, eoi = clear + 1, next = eoi + 1, size = minCode + 1, dict = new Map(), cur = 0, nb = 0, buf = [];
+  function put(code) {
+    cur |= code << nb; nb += size;
+    while (nb >= 8) { buf.push(cur & 255); cur >>>= 8; nb -= 8; }
+  }
+  put(clear);
+  var pre = idx[0], i, k, key, v;
+  for (i = 1; i < idx.length; i++) {
+    k = idx[i]; key = pre * 256 + k; v = dict.get(key);
+    if (v !== undefined) { pre = v; continue; }
+    put(pre);
+    if (next < 4096) { dict.set(key, next++); if (next > (1 << size) && size < 12) size++; }
+    else { put(clear); dict.clear(); next = eoi + 1; size = minCode + 1; }
+    pre = k;
+  }
+  put(pre); put(eoi);
+  if (nb > 0) buf.push(cur & 255);
+  return buf;
+}
+function encodeGif(cv, L, w, h, transparent) {
+  var hist = { n: new Uint32Array(32768), r: new Float64Array(32768), g: new Float64Array(32768), b: new Float64Array(32768) };
+  var datas = cv.map(function (c) { return c.getContext('2d').getImageData(0, 0, w, h).data; });
+  datas.forEach(function (d) {
+    for (var p = 0; p < d.length; p += 12) {
+      if (transparent && d[p + 3] < 128) continue;
+      var k = ((d[p] >> 3) << 10) | ((d[p + 1] >> 3) << 5) | (d[p + 2] >> 3);
+      hist.n[k]++; hist.r[k] += d[p]; hist.g[k] += d[p + 1]; hist.b[k] += d[p + 2];
+    }
+  });
+  var pal = medianCut(hist, transparent ? 255 : 256);
+  if (transparent) pal.unshift([0, 0, 0]);
+  while (pal.length < 256) pal.push([0, 0, 0]);
+  var off = transparent ? 1 : 0, cache = new Int16Array(32768).fill(-1);
+  function nearest(r, g, b) {
+    var k = ((r >> 3) << 10) | ((g >> 3) << 5) | (b >> 3), c = cache[k];
+    if (c >= 0) return c;
+    var best = 1e9, bi = off, i, dr, dg, db, d;
+    for (i = off; i < 256; i++) { dr = pal[i][0] - r; dg = pal[i][1] - g; db = pal[i][2] - b; d = dr * dr + dg * dg + db * db; if (d < best) { best = d; bi = i; } }
+    return (cache[k] = bi);
+  }
+  var o = [71, 73, 70, 56, 57, 97, w & 255, w >> 8, h & 255, h >> 8, 0xF7, 0, 0];
+  pal.forEach(function (c) { o.push(c[0], c[1], c[2]); });
+  o.push(0x21, 0xFF, 11, 78, 69, 84, 83, 67, 65, 80, 69, 50, 46, 48, 3, 1, 0, 0, 0);
+  datas.forEach(function (d, fi) {
+    var idx = new Uint8Array(w * h), q = 0;
+    for (var p = 0; p < d.length; p += 4) idx[q++] = (transparent && d[p + 3] < 128) ? 0 : nearest(d[p], d[p + 1], d[p + 2]);
+    var dl = L[fi].d;
+    o.push(0x21, 0xF9, 4, transparent ? 0x09 : 0x05, dl & 255, dl >> 8, 0, 0);
+    o.push(0x2C, 0, 0, 0, 0, w & 255, w >> 8, h & 255, h >> 8, 0, 8);
+    var data = lzw(idx, 8);
+    for (var s = 0; s < data.length; s += 255) { var n = Math.min(255, data.length - s); o.push(n); for (var t = 0; t < n; t++) o.push(data[s + t]); }
+    o.push(0);
+  });
+  o.push(0x3B);
+  return new Blob([new Uint8Array(o)], { type: 'image/gif' });
+}
+
+/* --- APNG --- */
+var CRC_T = (function () { var t = [], n, c, k; for (n = 0; n < 256; n++) { c = n; for (k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+function crc32(u8) { var c = 0xFFFFFFFF; for (var i = 0; i < u8.length; i++) c = CRC_T[(c ^ u8[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+function chunk(type, data) {
+  var out = new Uint8Array(12 + data.length), dv = new DataView(out.buffer), i;
+  dv.setUint32(0, data.length);
+  for (i = 0; i < 4; i++) out[4 + i] = type.charCodeAt(i);
+  out.set(data, 8);
+  dv.setUint32(8 + data.length, crc32(out.subarray(4, 8 + data.length)));
+  return out;
+}
+function u32(a) { var b = new Uint8Array(a.length * 4), dv = new DataView(b.buffer); a.forEach(function (v, i) { dv.setUint32(i * 4, v); }); return b; }
+function parsePng(buf) {
+  var u = new Uint8Array(buf), dv = new DataView(buf), p = 8, idat = [], ihdr = null;
+  while (p < u.length) {
+    var len = dv.getUint32(p), t = String.fromCharCode(u[p + 4], u[p + 5], u[p + 6], u[p + 7]), d = u.subarray(p + 8, p + 8 + len);
+    if (t === 'IHDR') ihdr = d; else if (t === 'IDAT') idat.push(d);
+    p += 12 + len;
+  }
+  var n = 0; idat.forEach(function (d) { n += d.length; });
+  var all = new Uint8Array(n), q = 0; idat.forEach(function (d) { all.set(d, q); q += d.length; });
+  return { ihdr: ihdr, idat: all };
+}
+function encodeApng(blobs, L, w, h) {
+  return Promise.all(blobs.map(function (b) { return b.arrayBuffer(); })).then(function (bufs) {
+    var parts = [new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10])], seq = 0;
+    var pngs = bufs.map(parsePng);
+    parts.push(chunk('IHDR', pngs[0].ihdr));
+    parts.push(chunk('acTL', u32([pngs.length, 0])));
+    pngs.forEach(function (p, i) {
+      var f = new Uint8Array(26), dv = new DataView(f.buffer);
+      dv.setUint32(0, seq++); dv.setUint32(4, w); dv.setUint32(8, h); dv.setUint32(12, 0); dv.setUint32(16, 0);
+      dv.setUint16(20, L[i].d * 10); dv.setUint16(22, 1000); f[24] = 0; f[25] = 0;
+      parts.push(chunk('fcTL', f));
+      if (i === 0) parts.push(chunk('IDAT', p.idat));
+      else { var d = new Uint8Array(4 + p.idat.length); new DataView(d.buffer).setUint32(0, seq++); d.set(p.idat, 4); parts.push(chunk('fdAT', d)); }
+    });
+    parts.push(chunk('IEND', new Uint8Array(0)));
+    return new Blob(parts, { type: 'image/png' });
+  });
+}
+
+function busy(btn, msg, job) {
+  var t = btn.textContent; btn.disabled = true; btn.textContent = msg; toast(msg);
+  return new Promise(function (r) { setTimeout(r, 30); }).then(job).catch(function (e) { toast('Gagal ekspor'); if (window.console) console.error(e); })
+    .then(function () { btn.disabled = false; btn.textContent = t; });
+}
+$('#exPng').onclick = function () {
+  var w = 240 * scale, h = 320 * scale;
+  frameCanvas(shownPose(), w, h).then(canvasBlob).then(function (b) { download(b, nameBase() + '.png'); toast('PNG diekspor'); }).catch(function () { toast('Gagal ekspor PNG'); });
 };
 $('#exSvg').onclick = function () {
-  download(new Blob([svgDoc(state, state.pose, { w: 240 * scale, h: 320 * scale })], { type: 'image/svg+xml' }), nameBase() + '.svg');
+  download(new Blob([svgDoc(state, shownPose(), { w: 240 * scale, h: 320 * scale })], { type: 'image/svg+xml' }), nameBase() + '.svg');
   toast('SVG diekspor');
 };
+$('#exGif').onclick = function () {
+  var tr = $('#bgTransparent').checked;
+  busy(this, 'Membuat GIF…', function () {
+    return renderFrames(state.pose, fpsCs).then(function (r) {
+      var b = encodeGif(r.cv, r.L, r.w, r.h, tr); download(b, nameBase() + '.gif'); toast('GIF diekspor (' + r.L.length + ' frame)');
+    });
+  });
+};
+$('#exApng').onclick = function () {
+  busy(this, 'Membuat APNG…', function () {
+    return renderFrames(state.pose, fpsCs).then(function (r) {
+      return Promise.all(r.cv.map(canvasBlob)).then(function (bl) { return encodeApng(bl, r.L, r.w, r.h); });
+    }).then(function (b) { download(b, nameBase() + '.apng.png'); toast('APNG diekspor'); });
+  });
+};
+
+/* sprite sheet animasi: tiap pose satu baris berisi 4 frame bergambar urut + label */
 $('#exSheet').onclick = function () {
-  var names = Object.keys(POSES), w = 240 * scale, h = 320 * scale;
-  Promise.all(names.map(function (p) { return svgToImage(svgDoc(state, p, { w: w, h: h })); })).then(function (ims) {
-    var c = document.createElement('canvas'); c.width = w * names.length; c.height = h; bgFill(c, c.width, h);
-    var x = c.getContext('2d'); ims.forEach(function (im, i) { x.drawImage(im, i * w, 0, w, h); });
-    return canvasBlob(c);
-  }).then(function (b) { download(b, 'chibi-spritesheet.png'); toast('Sprite sheet diekspor (' + names.join(', ') + ')'); }).catch(function () { toast('Gagal ekspor'); });
+  var names = ANIM_ORDER.filter(function (n) { return sel[n]; });
+  if (!names.length) { toast('Pilih minimal satu pose'); return; }
+  var w = 240 * scale, h = 320 * scale, th = 38 * scale, cap = 26 * scale, rowH = th + h + cap, cols = 4;
+  var showLab = $('#sheetLabels').checked, tr = $('#bgTransparent').checked;
+  busy(this, 'Menyusun sprite sheet…', function () {
+    var jobs = [];
+    names.forEach(function (n, ri) {
+      ANIMS[n].keys.forEach(function (k, ci) { jobs.push(frameCanvas(k, w, h).then(function (c) { return { c: c, x: ci * w, y: ri * rowH + (showLab ? th : 0) }; })); });
+    });
+    return Promise.all(jobs).then(function (cells) {
+      var rh = showLab ? rowH : h, c = document.createElement('canvas'); c.width = w * cols; c.height = rh * names.length; bgFill(c, c.width, c.height);
+      var x = c.getContext('2d');
+      cells.forEach(function (o) { x.drawImage(o.c, o.x, o.y - (showLab ? 0 : 0) + (showLab ? 0 : 0)); });
+      if (showLab) {
+        x.fillStyle = tr ? '#444' : '#222'; x.textBaseline = 'middle';
+        names.forEach(function (n, ri) {
+          x.font = '700 ' + 20 * scale + 'px system-ui,Arial,sans-serif'; x.textAlign = 'left';
+          x.fillText(ANIMS[n].n.toUpperCase(), 10 * scale, ri * rowH + th / 2);
+          x.font = '600 ' + 14 * scale + 'px system-ui,Arial,sans-serif'; x.textAlign = 'center';
+          ANIMS[n].fl.forEach(function (l, ci) { x.fillText((ci + 1) + '. ' + l, ci * w + w / 2, ri * rowH + th + h + cap / 2); });
+        });
+      }
+      return canvasBlob(c);
+    }).then(function (b) { download(b, 'chibi-spritesheet.png'); toast('Sprite sheet: ' + names.length + ' pose × 4 frame'); });
+  });
 };
 $('#exJson').onclick = function () {
   download(new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' }), 'karakter-chibi.json');
@@ -506,34 +915,31 @@ $('#inJson').onchange = function (e) {
     try {
       var d = JSON.parse(r.result), n = 0;
       for (var k in DEFAULT) if (typeof d[k] === typeof DEFAULT[k]) { state[k] = d[k]; n++; }
+      if (!ANIMS[state.pose]) state.pose = 'idle';
       save(); draw(); showTab(curTab); toast('Karakter dimuat');
     } catch (err) { toast('File tidak valid'); }
   };
   r.readAsText(f); e.target.value = '';
 };
 
-/* atlas untuk game (format "claude game": sel 195×150, baris atk/def/walk/run × 4 frame, menghadap kanan) */
-(function addAtlasButton() {
-  var grid = $('#exSheet').parentNode, b = document.createElement('button');
-  b.type = 'button'; b.className = 'btn'; b.id = 'exAtlas'; b.textContent = 'Atlas game (atk/def/walk/run)';
-  grid.appendChild(b);
-  b.onclick = function () {
-    var rows = ['atk', 'def', 'walk', 'run'], m = scale, cw = 195 * m, chh = 150 * m, k = 0.47;
-    var vb = f1(120 - 90 / k) + ' ' + f1(300 - 150 / k) + ' ' + f1(195 / k) + ' ' + f1(150 / k);
+/* atlas untuk game (format "claude game": sel 195×150, baris atk/def/walk/run × 4 frame animasi asli, menghadap kanan) */
+$('#exAtlas').onclick = function () {
+  var rows = ['atk', 'def', 'walk', 'run'], m = scale, cw = 195 * m, chh = 150 * m, k = 0.47;
+  var vb = f1(120 - 90 / k) + ' ' + f1(306 - 150 / k) + ' ' + f1(195 / k) + ' ' + f1(150 / k);
+  busy(this, 'Membuat atlas…', function () {
     var jobs = [];
     rows.forEach(function (r, ri) {
-      ATLAS_ROWS[r].forEach(function (fr, ci) {
-        jobs.push(svgToImage(svgDoc(state, fr, { viewBox: vb, w: cw, h: chh, flip: false })).then(function (im) { return { im: im, x: ci * cw, y: ri * chh }; }));
+      ANIMS[ATLAS_MAP[r]].keys.forEach(function (fr, ci) {
+        jobs.push(frameCanvas(fr, cw, chh, { viewBox: vb, flip: false }).then(function (c) { return { c: c, x: ci * cw, y: ri * chh }; }));
       });
     });
-    Promise.all(jobs).then(function (cells) {
+    return Promise.all(jobs).then(function (cells) {
       var c = document.createElement('canvas'); c.width = cw * 4; c.height = chh * 4; bgFill(c, c.width, c.height);
-      var x = c.getContext('2d'); cells.forEach(function (o) { x.drawImage(o.im, o.x, o.y, cw, chh); });
+      var x = c.getContext('2d'); cells.forEach(function (o) { x.drawImage(o.c, o.x, o.y); });
       return canvasBlob(c);
-    }).then(function (bl) { download(bl, 'chibi-atlas-' + 195 * m + 'x' + 150 * m + '.png'); toast('Atlas: sel ' + 195 * m + '×' + 150 * m + ', baris atk, def, walk, run'); })
-      .catch(function () { toast('Gagal ekspor atlas'); });
-  };
-})();
+    }).then(function (bl) { download(bl, 'chibi-atlas-' + 195 * m + 'x' + 150 * m + '.png'); toast('Atlas: sel ' + 195 * m + '×' + 150 * m + ', baris atk, def, walk, run'); });
+  });
+};
 
-buildTabs(); draw(); showTab(0);
+buildTabs(); draw(); showTab(0); startLoop();
 })();
