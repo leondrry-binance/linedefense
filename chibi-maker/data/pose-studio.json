@@ -1,0 +1,96 @@
+{
+  "format": "digital-tools-pose-editor",
+  "version": 1,
+  "title": "Pose manual",
+  "character": {
+    "headShape": "round",
+    "skin": "#e8b48a",
+    "blush": "off",
+    "hairStyle": "short",
+    "hairColor": "#2b1d14",
+    "brows": "normal",
+    "eyeStyle": "dot",
+    "eyeColor": "#4a6fa5",
+    "mouth": "smile",
+    "beard": "full",
+    "beardColor": "#17191f",
+    "shirt": "tee",
+    "shirtColor": "#1f2d5c",
+    "stripeColor": "#f2f2f2",
+    "pants": "long",
+    "pantsColor": "#292c32",
+    "shoeColor": "#24262c",
+    "hat": "beanie",
+    "hatColor": "#161616",
+    "glasses": "pixel",
+    "glassColor": "#111111",
+    "pose": "idle",
+    "flip": "right"
+  },
+  "frames": [
+    {
+      "name": "Berdiri 1 · Napas 1",
+      "duration": 140,
+      "approved": false,
+      "pose": {
+        "aL": [
+          75.2,
+          189.79999999999998,
+          69,
+          210.5,
+          54.7,
+          205.6
+        ],
+        "aR": [
+          165.4,
+          189.79999999999998,
+          182.9,
+          203.7,
+          169.20000000000002,
+          209.89999999999998
+        ],
+        "lL": [
+          97.7,
+          234.89999999999998,
+          97.7,
+          254.25,
+          88.3,
+          266.8
+        ],
+        "lR": [
+          142.9,
+          234.89999999999998,
+          142.9,
+          254.25,
+          149.3,
+          267.6
+        ],
+        "editor": {
+          "layers": [
+            "farArm",
+            "farLeg",
+            "nearLeg",
+            "torso",
+            "nearArm",
+            "head"
+          ],
+          "headX": 0.3,
+          "headY": -0.3,
+          "bodyX": 0.3,
+          "bodyY": -0.3,
+          "profile": false,
+          "headScale": 1,
+          "headAngle": 0,
+          "bodyWidth": 1,
+          "bodyHeight": 0.72,
+          "armWidth": 22,
+          "legWidth": 29,
+          "handScale": 0.9,
+          "shoeL": 0,
+          "shoeR": 0,
+          "shoeScale": 1.3
+        }
+      }
+    }
+  ]
+}
