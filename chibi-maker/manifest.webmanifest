@@ -1,0 +1,8 @@
+{
+  "name": "Chibi Maker",
+  "short_name": "ChibiMaker",
+  "start_url": "index.html",
+  "display": "standalone",
+  "background_color": "#1b1628",
+  "theme_color": "#1b1628"
+}
