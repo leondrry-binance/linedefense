@@ -436,10 +436,19 @@ function limb(a, w, base, over) {
   return o;
 }
 function lastSeg(a) { var n = a.length; return [a[n - 4], a[n - 3], a[n - 2], a[n - 1]]; }
-var SHOE_SCALE = 1.3;
-function shoe(a, color, side) {
-  var g = lastSeg(a), cx = g[2], cy = g[3];
-  return '<g transform="translate(' + cx + ' ' + cy + ') scale(' + (SHOE_SCALE * 0.92) + ') translate(' + (-cx) + ' ' + (-cy - 2) + ')">' + shoeShape(a, color, side) + '</g>';
+/* Sepatu besar untuk SEMUA karakter & pose: bentuk sepatu bertali + kerah yang menutup ujung kaki/celana
+   (engsel pergelangan tidak terlihat). Skala bisa diatur per pose di Studio (shoeScale). */
+var SHOE_SCALE = 1.55;
+function bootSvg(x, y, color, k, angle) {
+  var ink = '#17191f';
+  return '<g transform="translate(' + f1(x) + ' ' + f1(y) + ') rotate(' + f1(angle || 0) + ') scale(' + k + ') translate(0 -3)">' +
+    '<ellipse cx="-1" cy="-6" rx="16" ry="12" fill="' + color + '" stroke="' + ink + '" stroke-width="2.6"/>' +
+    '<path d="M-14 -11 Q-3 -14 8 -9 L14 -3 Q28 -2 28 8 Q10 16 -17 10 L-18 3Z" fill="' + color + '" stroke="' + ink + '" stroke-width="2.6"/>' +
+    '<path d="M-15 7 Q8 12 25 6 L25 11 Q6 17 -16 12Z" fill="#898d92" stroke="' + ink + '" stroke-width="1.8"/>' +
+    '<path d="M-1 -5 l9 1 M0 -1 l10 1" stroke="' + shade(color, 0.45) + '" stroke-width="1.5"/></g>';
+}
+function shoe(a, color, side, k, angle) {
+  return bootSvg(a[a.length - 2], a[a.length - 1], color, k === undefined ? SHOE_SCALE : k, angle);
 }
 function shoeShape(a, color, side) {
   var g = lastSeg(a), x2 = g[2], y2 = g[3], dx = x2 - g[0], dy = y2 - g[1];
@@ -730,7 +739,7 @@ function bewokPieces(s,uid,E) {
   function fist(a){var x=a[4],y=a[5];return '<g transform="translate('+x+' '+y+') scale('+(E.handScale===undefined?1:E.handScale)+')"><path d="M-10 -6 Q-11 -13 -3 -13 L7 -11 Q14 -8 12 2 Q10 12 0 12 Q-10 10 -11 3Z" fill="'+s.skin+'" stroke="'+ink+'" stroke-width="3"/><path d="M-6 -5 l5 1 M0 -6 l5 1 M5 0 q-6 -3 -6 3" fill="none" stroke="'+shade(s.skin,-.25)+'" stroke-width="1.4"/></g>';}
   function arm(a){return limb(a,E.armWidth===undefined?22:E.armWidth,s.skin,[.42,sc])+fist(a);}
   /* Sepatu diperbesar (default 1.3x) dan diberi kerah agar ujung celana/sendi pergelangan tertutup. */
-  function boot(a,angle){var x=a[4],y=a[5],k=E.shoeScale===undefined?SHOE_SCALE:E.shoeScale;return '<g transform="translate('+x+' '+y+') rotate('+(angle||0)+') scale('+k+') translate(0 -3)"><ellipse cx="-1" cy="-5" rx="14.5" ry="11" fill="'+s.shoeColor+'" stroke="'+ink+'" stroke-width="3"/><path d="M-13 -10 Q-3 -13 7 -8 L13 -2 Q27 -1 27 8 Q10 16 -16 10 L-17 3Z" fill="'+s.shoeColor+'" stroke="'+ink+'" stroke-width="3"/><path d="M-14 7 Q8 12 24 6 L24 11 Q6 17 -15 12Z" fill="#898d92" stroke="'+ink+'" stroke-width="2"/><path d="M-1 -4 l9 1 M0 0 l10 1" stroke="#b8bcc0" stroke-width="1.6"/></g>';}
+  function boot(a,angle){return shoe(a,s.shoeColor,1,E.shoeScale===undefined?SHOE_SCALE:E.shoeScale,angle);}
   shirt+='<path d="M80 180 Q92 172 103 177 Q120 186 137 177 Q148 173 160 182 L158 239 Q121 251 82 241Z" fill="'+sc+'" stroke="'+ink+'" stroke-width="4"/>';
   shirt+='<path d="M84 209 L85 238 Q121 246 155 237 L157 217 Q146 231 127 234 L99 231Z" fill="'+shade(sc,-.2)+'"/><path d="M102 180 Q120 195 139 180" fill="none" stroke="'+shade(sc,.3)+'" stroke-width="3"/>';
   shirt+='<path d="M87 238 Q120 245 155 237" fill="none" stroke="'+ink+'" stroke-width="3"/><path d="M131 204 l4 -7 l4 7Z M139 204 l4 -9 l5 9Z M150 204 l4 -6 l4 6Z" fill="#e9edf3"/>';
@@ -847,7 +856,7 @@ function editorSvg(s,P,opt) {
   function val(k,d){return typeof E[k]==='number'?E[k]:d;}
   var refined=isBewok(s),R=refined?bewokPieces(s,uid,E):null;
   function arm(a){if(refined)return R.arm(a);var x=a[4],y=a[5],sc=val('handScale',1),hood=s.shirt==='hoodie',tank=s.shirt==='tank';return limb(a,val('armWidth',24),hood?s.shirtColor:s.skin,hood||tank?null:[.4,s.shirtColor])+'<g transform="translate('+x+' '+y+') scale('+sc+') translate('+(-x)+' '+(-y)+')">'+hand(a,s.skin,1)+'</g>';}
-  function leg(a,far){var angle=val(far?'shoeL':'shoeR',0),w=val('legWidth',refined?29:40)+(refined&&!far?1:0),c=refined&&far?shade(s.pantsColor,-.12):s.pantsColor;var garment=s.pants==='shorts'?[.6,s.pantsColor]:null;return limb(a,w,s.pants==='shorts'?s.skin:c,garment)+(refined?R.boot(a,angle):'<g transform="translate('+a[4]+' '+a[5]+') rotate('+angle+') translate('+(-a[4])+' '+(-a[5])+')">'+shoe(a,s.shoeColor,1)+'</g>');}
+  function leg(a,far){var angle=val(far?'shoeL':'shoeR',0),w=val('legWidth',refined?29:40)+(refined&&!far?1:0),c=refined&&far?shade(s.pantsColor,-.12):s.pantsColor;var garment=s.pants==='shorts'?[.6,s.pantsColor]:null;return limb(a,w,s.pants==='shorts'?s.skin:c,garment)+(refined?R.boot(a,angle):shoe(a,s.shoeColor,1,val('shoeScale',SHOE_SCALE),angle));}
   var hs=val('headScale',1),hx=val('headX',0),hy=val('headY',0);
   var parts={farArm:arm(P.aL),nearArm:arm(P.aR),farLeg:leg(P.lL,true),nearLeg:leg(P.lR,false),
     torso:'<g transform="translate('+val('bodyX',0)+' '+val('bodyY',0)+') translate(120 183) scale('+val('bodyWidth',1)+' '+val('bodyHeight',.72)+') translate(-120 -176)">'+(refined?R.shirt:torsoSvg(s,uid))+'</g>',
