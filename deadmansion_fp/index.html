@@ -53,6 +53,7 @@ tr.me td{color:var(--gold)}
 #bE{right:calc(122px + env(safe-area-inset-right));bottom:calc(30px + env(safe-area-inset-bottom));width:62px;height:62px;border-color:rgba(255,230,150,.6)}
 #bR{right:calc(24px + env(safe-area-inset-right));bottom:calc(140px + env(safe-area-inset-bottom));width:54px;height:54px}
 #bH{right:calc(88px + env(safe-area-inset-right));bottom:calc(104px + env(safe-area-inset-bottom));width:48px;height:48px;border-color:rgba(120,255,120,.55)}
+#bT{left:calc(34px + env(safe-area-inset-left));bottom:calc(158px + env(safe-area-inset-bottom));width:56px;height:56px;font-size:11px;border-color:rgba(150,200,255,.6);background:rgba(20,40,90,.45)}
 #bM{right:calc(146px + env(safe-area-inset-right));bottom:calc(100px + env(safe-area-inset-bottom));width:48px;height:48px}
 #tbtn{position:absolute;right:calc(10px + env(safe-area-inset-right));top:calc(48px + env(safe-area-inset-top));display:flex;gap:8px;pointer-events:auto}
 #tbtn span{padding:6px 10px;border:2px solid rgba(217,208,189,.4);background:rgba(0,0,0,.45);font-size:13px}
@@ -68,7 +69,7 @@ tr.me td{color:var(--gold)}
 <div id="msg"></div><div id="hint"></div><div id="room"></div>
 <div id="dlg"><div class="who" id="dw"></div><div id="dt"></div><span class="nx">&#9660;</span></div>
 <div id="touch"><div id="joy"><div id="knob"></div></div>
- <div class="tb" id="bF">TEMBAK</div><div class="tb" id="bE">AKSI</div><div class="tb" id="bR">ISI</div><div class="tb" id="bH">RAMUAN</div><div class="tb" id="bM">PUKUL</div>
+ <div class="tb" id="bF">TEMBAK</div><div class="tb" id="bE">AKSI</div><div class="tb" id="bR">ISI</div><div class="tb" id="bH">RAMUAN</div><div class="tb" id="bM">PUKUL</div><div class="tb" id="bT">PUTAR<br>180°</div>
  <div id="tbtn"><span id="tp">II</span><span id="tm2">&#128266;</span></div></div>
 
 <div class="scr on" id="title"><div class="card">
@@ -79,8 +80,8 @@ tr.me td{color:var(--gold)}
   <button class="b" id="go">MULAI MODE PERINGKAT</button>
   <div class="help"><b style="color:var(--gold)">Cerita:</b> Hujan badai, 23:40. Kamu, Raka dari Tim Garuda, masuk Mansion Wirasena mencari 17 warga hilang. Pintu depan terkunci sendiri. Sinta, partnermu, menghilang ke atap.<br><br>
   Kamu hanya punya pistol dan senter. Peluru terbatas. <b style="color:var(--gold)">Musuh tidak menunggu di depan mata</b>: mereka muncul tiba-tiba dari belakang, lemari, atau kegelapan. Kumpulkan <b style="color:var(--gold)">3 lencana</b>, buka pintu besi, ambil kartu akses di lab, naik lift. Pak Jagal tidak bisa dibunuh.<br><br>
-  <b>PC:</b> WASD gerak &middot; mouse bidik (klik untuk mengunci kursor) &middot; klik kiri tembak &middot; klik kanan bidik &middot; R isi peluru &middot; E buka/aksi &middot; F pukul &middot; H ramuan &middot; Shift lari &middot; M suara &middot; P jeda<br>
-  <b>HP:</b> joystick kiri gerak &middot; geser layar kanan untuk melihat &middot; tombol TEMBAK, ISI, AKSI, RAMUAN, PUKUL</div>
+  <b>PC:</b> WASD gerak &middot; mouse bidik (klik untuk mengunci kursor) &middot; klik kiri tembak &middot; klik kanan bidik &middot; R isi peluru &middot; E buka/aksi &middot; F pukul &middot; Q putar 180° &middot; H ramuan &middot; Shift lari &middot; M suara &middot; P jeda<br>
+  <b>HP:</b> joystick kiri gerak &middot; geser layar kanan untuk melihat &middot; tombol TEMBAK, ISI, AKSI, RAMUAN, PUKUL, PUTAR 180°</div>
   <div id="rkT"></div>
 </div></div>
 <div class="scr" id="pause"><div class="card"><h2>JEDA</h2><button class="b" id="resume">LANJUT</button><button class="b alt" id="notesb">CATATAN (<span id="nc">0</span>)</button><div id="nlist"></div><button class="b alt" id="quit">MENYERAH (selesai)</button></div></div>
@@ -274,7 +275,7 @@ const locked=()=>document.pointerLockElement===cv;
 addEventListener('keydown',e=>{
   const k=e.key.toLowerCase();K[k]=true;if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k))e.preventDefault();
   if(e.repeat)return;
-  if(G.state==='play'){if(k==='e')actL=true;else if(k==='r')rlL=true;else if(k==='h')herbL=true;else if(k==='f')melL=true;else if(k==='p'||k==='escape')pause();}
+  if(G.state==='play'){if(k==='e')actL=true;else if(k==='r')rlL=true;else if(k==='h')herbL=true;else if(k==='f')melL=true;else if(k==='q'||k==='x')G.turnLeft=Math.PI;else if(k==='p'||k==='escape')pause();}
   else if(G.state==='dialog'&&(k===' '||k==='enter'||k==='e'))advLatch=true;
   else if(G.state==='pause'&&(k==='p'||k==='escape'))resume();
   if(k==='m')toggleMute();
@@ -296,7 +297,7 @@ const tl={joy:null,look:null,f:null};
 if(TOUCH){
   const joy=$('joy'),knob=$('knob');
   const btn=(id,on,off)=>{const b=$(id);b.addEventListener('touchstart',e=>{e.preventDefault();e.stopPropagation();b.classList.add('on');on();},{passive:false});const u=e=>{b.classList.remove('on');if(off)off();};b.addEventListener('touchend',u);b.addEventListener('touchcancel',u);};
-  btn('bF',()=>{mDown=true;fireLatch=true;},()=>{mDown=false;});btn('bE',()=>{actL=true;});btn('bR',()=>{rlL=true;});btn('bH',()=>{herbL=true;});btn('bM',()=>{melL=true;});
+  btn('bF',()=>{mDown=true;fireLatch=true;},()=>{mDown=false;});btn('bE',()=>{actL=true;});btn('bR',()=>{rlL=true;});btn('bH',()=>{herbL=true;});btn('bM',()=>{melL=true;});btn('bT',()=>{if(G.state==='play')G.turnLeft=Math.PI;});
   addEventListener('touchstart',e=>{
     for(const t of e.changedTouches){
       if(G.state==='dialog'){advLatch=true;continue;}
@@ -337,7 +338,7 @@ function dialogTick(dt){
 }
 function reset(){
   buildMap();
-  Object.assign(G,{t:0,time:0,px:14.3,py:20.5,pa:-Math.PI/2,hp:100,st:100,exh:false,mag:12,res:12,herbs:0,keys:{},notes:[],kills:0,shots:0,hits:0,scares:0,en:[],gunT:0,hurtT:0,bob:0,shake:0,msgT:0,over:false,rl:0,ads:0,mel:0,melT:0,flashT:0,dark:0,afterDark:null,roomT:0,lastRoom:-1,ambT:22,card:false,jgWait:0,dlg:null,flick:0,alarm:0,win:false,inv:0,wanderT:70,steps:0,regN:0});
+  Object.assign(G,{turnLeft:0,t:0,time:0,px:14.3,py:20.5,pa:-Math.PI/2,hp:100,st:100,exh:false,mag:12,res:12,herbs:0,keys:{},notes:[],kills:0,shots:0,hits:0,scares:0,en:[],gunT:0,hurtT:0,bob:0,shake:0,msgT:0,over:false,rl:0,ads:0,mel:0,melT:0,flashT:0,dark:0,afterDark:null,roomT:0,lastRoom:-1,ambT:22,card:false,jgWait:0,dlg:null,flick:0,alarm:0,win:false,inv:0,wanderT:70,steps:0,regN:0});
   G.items=ISPAWN.map(([k,x,y,n])=>({k,x,y,n,got:false}));
   G.ev=makeEvents();
 }
@@ -491,6 +492,7 @@ function update(dt){
   if(G.dark>0){G.dark-=dt;if(G.dark<=0){G.dark=0;sndClick();G.flick=.5;const f=G.afterDark;G.afterDark=null;if(f)f();}}
   G.flick=Math.max(0,G.flick-dt);
   if(G.jgWait>0){G.jgWait-=dt;if(((G.jgWait*3)|0)!==(((G.jgWait+dt)*3)|0))sndHeavyV(clamp(1-G.jgWait/4,.2,.9));if(G.jgWait<=0){const e=spawn('j',2.5,13.5);e.rise=.5;G.scares++;sndStinger();G.shake=.4;}}
+  if(G.turnLeft>0){const st=Math.min(G.turnLeft,Math.PI*dt/.3);G.pa+=st;G.turnLeft-=st;}
   // gerak
   let fx=0,fy=0;if(K['w']||K['arrowup'])fy+=1;if(K['s']||K['arrowdown'])fy-=1;if(K['d'])fx+=1;if(K['a'])fx-=1;
   if(K['arrowleft'])G.pa-=1.9*dt;if(K['arrowright'])G.pa+=1.9*dt;
