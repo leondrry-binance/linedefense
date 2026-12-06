@@ -57,3 +57,4 @@ input[type=color]{width:42px;height:34px;border:1px solid var(--line);background
 .render-only .stage-card{position:static;background:#fff;border:0;padding:0;box-shadow:none}
 .render-only .stage{max-height:none;background:#fff;border-radius:0}
 .render-only .player{display:none!important}
+.ground-info{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:.8rem;color:var(--mute);margin-top:6px;min-height:20px}.ground-info .gdot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px;vertical-align:middle}.ground-info .glegend{margin-left:auto;display:inline-flex;align-items:center;gap:4px}
