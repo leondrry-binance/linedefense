@@ -25,6 +25,7 @@ var FIELDS = [
   { tab: 'Rambut', items: [
     ch('hairStyle', 'Gaya rambut', [['bald', 'Botak'], ['short', 'Pendek'], ['spiky', 'Jabrik'], ['bangs', 'Poni'], ['long', 'Panjang'], ['ponytail', 'Kuncir'], ['mohawk', 'Mohawk'], ['afro', 'Afro']]),
     co('hairColor', 'Warna rambut', HAIR),
+    ch('backHair', 'Rambut belakang', [['none', 'Tanpa'], ['short', 'Pendek'], ['medium', 'Sedang'], ['long', 'Panjang']]),
     ch('brows', 'Alis', [['none', 'Tanpa'], ['normal', 'Biasa'], ['angry', 'Marah'], ['sad', 'Sedih']])] },
   { tab: 'Mata', items: [
     ch('eyeStyle', 'Gaya mata', [['dot', 'Titik'], ['big', 'Besar'], ['happy', 'Senang'], ['sleepy', 'Ngantuk'], ['wink', 'Kedip']]),
@@ -51,7 +52,7 @@ var FIELDS = [
     ch('glasses', 'Kacamata', [['none', 'Tanpa'], ['pixel', 'Pixel'], ['round', 'Bulat'], ['square', 'Kotak']]),
     co('glassColor', 'Warna kacamata', GLASS)] },
   { tab: 'Pose', items: [
-    ch('flip', 'Menghadap', [['right', 'Kanan'], ['left', 'Kiri']])] }
+    ch('flip', 'Menghadap (berlaku untuk semua pose & gerakan)', [['left', 'Kiri'], ['right', 'Kanan']])] }
 ];
 
 /* karakter bawaan: Kang Bewok */
@@ -63,7 +64,8 @@ var DEFAULT = {
   shirt: 'tee', shirtColor: '#1f2d5c', stripeColor: '#f2f2f2',
   pants: 'long', pantsColor: '#292c32', shoeColor: '#24262c', shoeStyle: 'boot', shoeSize: 'l',
   hat: 'beanie', hatColor: '#161616', glasses: 'pixel', glassColor: '#111111',
-  pose: 'idle', flip: 'right'
+  backHair: 'none',
+  pose: 'idle', flip: 'left', faceV: 2
 };
 
 /* ---------- pose & animasi (diukur dari sprite sheet referensi) ---------- */
@@ -99,7 +101,7 @@ function KR(o, w) {
   for (k in SP) p[k] = SP[k];
   for (k in o) p[k] = o[k];
   ['aL', 'aR', 'lL', 'lR'].forEach(function (q) { if (p[q]) p[q] = PX(p[q]); });
-  p.px = 1;
+  p.px = 1; p.nl = 1;   /* nl: pose dari sprite sheet referensi, aslinya menghadap KIRI */
   if (p.tx) p.tx = f1(p.tx * 1.88);
   p.fx = p.fx || [];
   return K(p, w);
@@ -399,7 +401,7 @@ function sample(name, u) {
   var P = {}, near = f < 0.5 ? A : B;
   ['aL', 'aR', 'lL', 'lR'].forEach(function (q) { P[q] = lerpArr(A[q], B[q], f); });
   ['dx', 'dy', 'rot', 'sc', 'sx', 'sy', 'tx', 'tl', 'hrot', 'hdx', 'face', 'turn'].forEach(function (q) { P[q] = lerp(A[q], B[q], f); });
-  ['fistL', 'fistR', 'lk', 'side', 'prop', 'mo', 'ey', 'br'].forEach(function (q) { P[q] = near[q]; });
+  ['fistL', 'fistR', 'lk', 'side', 'prop', 'mo', 'ey', 'br', 'nl'].forEach(function (q) { P[q] = near[q]; });
   P.fx = mixFx(A.fx, B.fx, f, wrap);
   return P;
 }
@@ -443,7 +445,15 @@ function lastSeg(a) { var n = a.length; return [a[n - 4], a[n - 3], a[n - 2], a[
    (engsel pergelangan tidak terlihat). Skala bisa diatur per pose di Studio (shoeScale). */
 var SHOE_SCALE = 1.55;
 var SHOE_SIZE = { m: 0.85, l: 1, xl: 1.2 };
-function bootSvg(x, y, s, k, angle) {
+/* Arah ujung sepatu mengikuti hadap karakter: profil/menoleh kanan -> kanan, menoleh kiri -> kiri,
+   menghadap depan -> kedua ujung mengarah keluar (kaki jauh/kiri ke kiri, kaki dekat/kanan ke kanan). */
+function shoeDirs(P) {
+  /* Arah hadap global (pengguna): semua pose menghadap arah yang sama. Pose digambar menghadap kanan,
+     pilihan "Menghadap: Kiri" mencerminkan seluruh karakter (termasuk sepatu) di semua pose & thumbnail.
+     Saat rebah (Jatuh/Terbaring/KO) arah kanan berputar menjadi ujung sepatu ke atas. */
+  return P.nl ? [-1, -1] : [1, 1];   /* ujung sepatu = arah asli pose; flip global membalik keduanya bersama */
+}
+function bootSvg(x, y, s, k, angle, dir) {
   var ink = '#17191f', color = s.shoeColor || '#24262c', st = s.shoeStyle || 'boot', fill = '" fill="' + color + '" stroke="' + ink + '" stroke-width="2.6"/>';
   k = f1((k === undefined ? SHOE_SCALE : k) * (SHOE_SIZE[s.shoeSize] || 1) * 100) / 100;
   /* semua model punya kerah (elips) yang menutup ujung kaki/celana = engsel tidak terlihat */
@@ -462,10 +472,11 @@ function bootSvg(x, y, s, k, angle) {
     o += '<path d="M-15 7 Q8 12 25 6 L25 11 Q6 17 -16 12Z" fill="#898d92" stroke="' + ink + '" stroke-width="1.8"/>';
     o += '<path d="M-1 -5 l9 1 M0 -1 l10 1" stroke="' + shade(color, 0.45) + '" stroke-width="1.5"/>';
   }
-  return '<g data-shoe="' + st + '" transform="translate(' + f1(x) + ' ' + f1(y) + ') rotate(' + f1(angle || 0) + ') scale(' + k + ') translate(0 -3)">' + o + '</g>';
+  dir = dir < 0 ? -1 : 1;
+  return '<g data-shoe="' + st + '" data-dir="' + (dir < 0 ? 'left' : 'right') + '" transform="translate(' + f1(x) + ' ' + f1(y) + ') rotate(' + f1((angle || 0) * dir) + ') scale(' + (dir * k) + ' ' + k + ') translate(0 -3)">' + o + '</g>';
 }
-function shoe(a, s, side, k, angle) {
-  return bootSvg(a[a.length - 2], a[a.length - 1], s, k, angle);
+function shoe(a, s, dir, k, angle) {
+  return bootSvg(a[a.length - 2], a[a.length - 1], s, k, angle, dir);
 }
 function shoeShape(a, color, side) {
   var g = lastSeg(a), x2 = g[2], y2 = g[3], dx = x2 - g[0], dy = y2 - g[1];
@@ -483,6 +494,16 @@ function hand(a, skin, big) {
 }
 
 /* ---------- rambut ---------- */
+/* Rambut belakang (di belakang kepala/tengkuk). side = kepala hadap samping (3/4 ke kanan): rambut menumpuk di sisi belakang (kiri).
+   Digambar paling belakang di grup kepala, jadi ikut gerak/miring kepala, cermin arah hadap, dan tidak menimpa topi. */
+function backHairSvg(s, side) {
+  var k = s.backHair; if (!k || k === 'none') return '';
+  var F = side ? { short: 'M80,68 Q50,90 54,128 Q58,152 82,158 L94,118 Z', medium: 'M78,68 Q44,98 48,152 Q54,182 88,180 L98,118 Z', long: 'M76,68 Q36,108 40,196 Q50,222 88,212 L100,118 Z' }
+               : { short: 'M64,108 Q56,146 80,160 L160,160 Q184,146 176,108 Z', medium: 'M60,98 Q48,162 80,184 L160,184 Q192,162 180,98 Z', long: 'M56,94 Q38,192 70,228 Q120,214 170,228 Q202,192 184,94 Z' };
+  var d = F[k]; if (!d) return '';
+  return '<path data-backhair="' + k + '" d="' + d + '" fill="' + s.hairColor + '" stroke="' + OL + '" stroke-width="' + OW + '" stroke-linejoin="round"/>' +
+    '<path d="' + d + '" fill="none" stroke="' + shade(s.hairColor, 0.25) + '" stroke-width="1.5" opacity=".35" transform="translate(' + (side ? 4 : 0) + ' -3) scale(1 .98)"/>';
+}
 function hatCovers(s) { return s.hat === 'beanie' || s.hat === 'cap'; }
 function hairBack(s) {
   var f = 'fill="' + s.hairColor + '" ' + ST;
@@ -716,7 +737,11 @@ function bewokHead(s, uid, profile) {
   var id = 'bewok-' + uid, ink = '#17191f', skin = s.skin;
   var path = function(d,fill,extra) { return '<path d="'+d+'" fill="'+fill+'" stroke="'+ink+'" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" '+(extra||'')+'/>'; };
   var o='<defs><linearGradient id="'+id+'skin" x2=".35" y2="1"><stop stop-color="'+shade(skin,.18)+'"/><stop offset="1" stop-color="'+shade(skin,-.12)+'"/></linearGradient><linearGradient id="'+id+'hat" x2=".7" y2="1"><stop stop-color="'+shade(s.hatColor,.18)+'"/><stop offset=".55" stop-color="'+shade(s.hatColor,.08)+'"/><stop offset="1" stop-color="'+shade(s.hatColor,-.12)+'"/></linearGradient><linearGradient id="'+id+'beard" x2=".2" y2="1"><stop stop-color="'+shade(s.beardColor,.12)+'"/><stop offset="1" stop-color="'+shade(s.beardColor,-.12)+'"/></linearGradient></defs>';
-  if(profile) {
+  /* Hadap samping memakai kepala 3/4 berukuran PENUH (lebar & tinggi sama dengan tampak depan, seperti referensi):
+     bentuk kepala tetap, hanya wajah (janggut, kumis, kacamata) digeser ke arah hadap. Profil sempit lama = 'flat'. */
+  var q = profile && profile !== 'flat';
+  o += backHairSvg(s, q);
+  if(profile === 'flat') {
     o+=path('M96 66 C123 55 148 69 151 95 L151 110 Q155 117 163 120 Q166 125 154 127 L151 145 Q144 164 120 166 C95 165 79 147 77 120 L79 91Z','url(#'+id+'skin)');
     o+=path('M83 118 Q91 129 112 131 Q127 135 153 127 L151 145 Q148 162 130 170 L120 168 L113 170 L105 165 L99 165 Q80 153 80 134Z','url(#'+id+'beard)');
     o+=path('M87 125 Q105 130 118 136 Q133 131 153 128 L149 138 Q130 146 118 141 Q102 139 91 134Z','#131519');
@@ -732,7 +757,10 @@ function bewokHead(s, uid, profile) {
     o+='<path d="M101 147 q11 11 23 11 M132 147 l-3 10" fill="none" stroke="#48494a" stroke-width="1.5" opacity=".65"/>';
   } else {
     o+=path('M67 96 Q64 66 92 60 L148 60 Q174 71 173 108 L166 142 Q150 165 120 168 Q87 166 73 142Z','url(#'+id+'skin)');
-    o+=path('M70 111 Q59 103 58 116 Q58 129 71 129 M171 112 Q183 106 182 118 Q182 130 170 129',skin);
+    /* hadap samping: telinga belakang digambar lebih maju (masuk ke sisi kepala) agar rapi; telinga depan tersembunyi */
+    if(q)o+='<g data-ear="maju" transform="translate(12 1)">'+path('M70 108 Q57 101 56 116 Q57 131 71 131 Q75 120 70 108Z',skin)+'<path d="M64 112 q-4 4 0 10" fill="none" stroke="'+shade(skin,-.28)+'" stroke-width="2" stroke-linecap="round"/></g>';
+    else o+=path('M70 111 Q59 103 58 116 Q58 129 71 129 M171 112 Q183 106 182 118 Q182 130 170 129',skin);
+    if(q)o+='<g data-face="3/4" transform="translate(126 0) scale(.92 1) translate(-120 0)">';
     o+=path('M72 123 Q86 133 102 129 L120 135 L138 129 Q154 133 169 122 L167 145 Q160 162 144 169 L136 168 L127 173 L120 170 L112 173 L103 168 L94 169 Q76 159 73 145Z','url(#'+id+'beard)');
     o+=path('M94 133 Q105 126 120 134 Q135 126 146 133 L153 143 Q137 148 121 141 Q104 149 88 142Z','#121418');
     o+=path('M113 133 Q120 127 126 133 L124 137 L116 137Z',skin);
@@ -740,6 +768,7 @@ function bewokHead(s, uid, profile) {
     o+=path('M77 101 h34 v23 H77Z M130 101 h34 v23 h-34Z','#111317');
     o+='<path d="M111 107 h19 M65 107 h12 M164 107 h10" stroke="#14161b" stroke-width="6"/>';
     o+='<path d="M82 105 h6 v6 h-6Z M88 111 h6 v6 h-6Z M135 105 h6 v6 h-6Z M141 111 h6 v6 h-6Z" fill="#d5dcdf"/>';
+    if(q)o+='</g>';
     o+=path('M65 88 Q66 51 99 45 Q127 37 151 51 Q174 62 176 88Z','url(#'+id+'hat)');
     o+=path('M66 81 Q120 71 174 82 L177 98 Q122 93 64 99 Q58 91 66 81Z','url(#'+id+'hat)');
     for(var j=0;j<14;j++){var xx=69+j*7.5;o+='<path d="M'+xx+' 84 l-1 11" stroke="#55585f" stroke-width="1.7" opacity=".65"/>';}
@@ -756,7 +785,7 @@ function bewokPieces(s,uid,E) {
   function fist(a){var x=a[4],y=a[5];return '<g transform="translate('+x+' '+y+') scale('+(E.handScale===undefined?1:E.handScale)+')"><path d="M-10 -6 Q-11 -13 -3 -13 L7 -11 Q14 -8 12 2 Q10 12 0 12 Q-10 10 -11 3Z" fill="'+s.skin+'" stroke="'+ink+'" stroke-width="3"/><path d="M-6 -5 l5 1 M0 -6 l5 1 M5 0 q-6 -3 -6 3" fill="none" stroke="'+shade(s.skin,-.25)+'" stroke-width="1.4"/></g>';}
   function arm(a){return limb(a,E.armWidth===undefined?22:E.armWidth,s.skin,[.42,sc])+fist(a);}
   /* Sepatu diperbesar (default 1.3x) dan diberi kerah agar ujung celana/sendi pergelangan tertutup. */
-  function boot(a,angle){return shoe(a,s,1,E.shoeScale===undefined?SHOE_SCALE:E.shoeScale,angle);}
+  function boot(a,angle,dir){return shoe(a,s,dir===undefined?1:dir,E.shoeScale===undefined?SHOE_SCALE:E.shoeScale,angle);}
   shirt+='<path d="M80 180 Q92 172 103 177 Q120 186 137 177 Q148 173 160 182 L158 239 Q121 251 82 241Z" fill="'+sc+'" stroke="'+ink+'" stroke-width="4"/>';
   shirt+='<path d="M84 209 L85 238 Q121 246 155 237 L157 217 Q146 231 127 234 L99 231Z" fill="'+shade(sc,-.2)+'"/><path d="M102 180 Q120 195 139 180" fill="none" stroke="'+shade(sc,.3)+'" stroke-width="3"/>';
   shirt+='<path d="M87 238 Q120 245 155 237" fill="none" stroke="'+ink+'" stroke-width="3"/><path d="M131 204 l4 -7 l4 7Z M139 204 l4 -9 l5 9Z M150 204 l4 -6 l4 6Z" fill="#e9edf3"/>';
@@ -766,7 +795,8 @@ function bewokBody(s,P,uid) {
   var R=bewokPieces(s,uid,{}),l=P.lL,r=P.lR;
   if(P.lk!==0&&P.dy){l=lockLeg(l,P.dy);r=lockLeg(r,P.dy);}
   var o='<g data-layer="far-arm" transform="'+upper(P)+'">'+R.arm(P.aL)+'</g>';
-  o+='<g data-layer="legs">'+limb(l,29,shade(s.pantsColor,-.12),null)+R.boot(l)+limb(r,30,s.pantsColor,null)+R.boot(r)+'</g>';
+  var sd=shoeDirs(P);
+  o+='<g data-layer="legs">'+limb(l,29,shade(s.pantsColor,-.12),null)+R.boot(l,0,sd[0])+limb(r,30,s.pantsColor,null)+R.boot(r,0,sd[1])+'</g>';
   o+='<g transform="'+upper(P)+'"><g transform="translate(120 '+BODY_Y0+') scale('+f1(1-.3*(P.turn||0))+' '+BODY_K+') translate(-120 -176)">'+R.shirt+'</g>'+R.arm(P.aR)+'</g>';
   return o;
 }
@@ -787,15 +817,21 @@ function body(s, P, uid) {
   var armR = limb(P.aR, armW, shirtArm[0], shirtArm[1]) + hand(P.aR, skin, P.fistR);
   if (P.gait) o += '<g data-layer="far-arm" transform="' + upper(P) + '">' + armL + '</g>';
   var farBase = s.pants === 'shorts' ? shade(skin, -0.08) : shade(s.pantsColor, -0.12), farOver = legOver ? [legOver[0], shade(s.pantsColor, -0.12)] : null;
-  o += '<g data-layer="legs">' + limb(lL, legW - 1, farBase, farOver) + shoe(lL, s, P.side);
-  o += limb(lR, legW, legBase, legOver) + shoe(lR, s, P.side) + '</g>';
+  var sd = shoeDirs(P);
+  o += '<g data-layer="legs">' + limb(lL, legW - 1, farBase, farOver) + shoe(lL, s, sd[0]);
+  o += limb(lR, legW, legBase, legOver) + shoe(lR, s, sd[1]) + '</g>';
   o += '<g transform="' + upper(P) + '"><g transform="translate(120 ' + BODY_Y0 + ') scale(' + f1(1 - 0.3 * (P.turn || 0)) + ' ' + BODY_K + ') translate(-120 -176)">' + torsoSvg(s, uid) + '</g></g>';
   o += '<g transform="' + upper(P) + '">' + (P.gait ? '' : armL) + armR + '</g>';
   return o;
 }
 /* Explicit right profile: one visible eye, nose pointing right, ear behind face. */
 function headProfile(s, uid) {
+  /* kepala hadap samping = ukuran penuh seperti tampak depan (referensi MOV/SWF: kepala 3/4, tidak gepeng) */
   if (isBewok(s)) return bewokHead(s,uid,true);
+  return head(s, uid, 0.8);
+}
+function headProfileFlat(s, uid) {   /* profil sempit lama, tidak dipakai lagi */
+  if (isBewok(s)) return bewokHead(s,uid,'flat');
   var compressed = function (v) { return '<g transform="translate(110 0) scale(.82 1) translate(-120 0)">' + v + '</g>'; };
   var o = compressed(hairBack(s));
   o += '<path data-facing="right" d="M105,48 C144,46 160,67 160,95 L172,113 Q174,117 160,120 L159,138 Q155,165 123,170 C90,174 65,146 65,108 C65,72 79,49 105,48Z" fill="' + s.skin + '" ' + ST + '/>';
@@ -820,10 +856,14 @@ function head(s, uid, face) {
   var H = HEAD[s.headShape] || HEAD.round, ey = H.ey, my = H.my, mc = my + 6;
   var sx = (H.hw / 70).toFixed(3), skin = s.skin;
   var wrap = function (c) { return c ? '<g transform="translate(120 0) scale(' + sx + ' 1) translate(-120 0)">' + c + '</g>' : ''; };
-  var o = wrap(hairBack(s));
-  o += '<circle cx="' + H.ear + '" cy="' + (ey + 2) + '" r="10" fill="' + skin + '" ' + ST + '/>';
-  o += '<circle cx="' + (240 - H.ear) + '" cy="' + (ey + 2) + '" r="10" fill="' + skin + '" ' + ST + '/>';
+  var side = (face || 0) >= 0.5;
+  var o = backHairSvg(s, side) + wrap(hairBack(s));   /* hadap samping (3/4): satu telinga, digambar lebih maju di sisi kepala */
+  if (!side) {
+    o += '<circle cx="' + H.ear + '" cy="' + (ey + 2) + '" r="10" fill="' + skin + '" ' + ST + '/>';
+    o += '<circle cx="' + (240 - H.ear) + '" cy="' + (ey + 2) + '" r="10" fill="' + skin + '" ' + ST + '/>';
+  }
   o += H.el('fill="' + skin + '" ' + ST);
+  if (side) o += '<g data-ear="maju"><ellipse cx="' + (H.ear + 13) + '" cy="' + (ey + 3) + '" rx="9" ry="11" fill="' + skin + '" ' + ST + '/><path d="M' + (H.ear + 11) + ',' + (ey - 2) + ' q-4 5 0 10" fill="none" stroke="' + shade(skin, -0.3) + '" stroke-width="2" stroke-linecap="round"/></g>';
   if (s.blush === 'on') o += '<ellipse cx="80" cy="' + (ey + 18) + '" rx="10" ry="6" fill="#ff7a8a" opacity=".5"/><ellipse cx="160" cy="' + (ey + 18) + '" rx="10" ry="6" fill="#ff7a8a" opacity=".5"/>';
   var bd = beardSvg(s, my, mc);
   if (bd) o += '<clipPath id="hc' + uid + '">' + H.el('') + '</clipPath><g clip-path="url(#hc' + uid + ')">' + bd + '</g>';
@@ -861,8 +901,11 @@ function svgDoc(s, pose, opt) {
   opt = opt || {};
   var vb = opt.viewBox || '0 -8 240 320';
   var size = opt.w ? ' width="' + opt.w + '" height="' + opt.h + '"' : '';
-  var flip = opt.flip !== undefined ? opt.flip : s.flip === 'left';
+  /* Arah hadap global: opt.flip / s.flip = karakter menghadap KIRI. Pose referensi (nl) aslinya menghadap kiri,
+     pose lain (jalan, lari, pukul, studio...) menghadap kanan, jadi dicerminkan seperlunya agar semuanya searah. */
+  var wantLeft = opt.flip !== undefined ? !!opt.flip : s.flip === 'left';
   var lp = limbsOf(pose);
+  var flip = wantLeft !== !!(lp && lp.nl);
   if (lp && lp.editor) return editorSvg(s, lp, { w: opt.w, h: opt.h, viewBox: vb, flip: flip, fx: true });
   return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="' + vb + '"' + size + '>' + inner(s, pose, flip) + '</svg>';
 }
@@ -874,7 +917,7 @@ function editorSvg(s,P,opt) {
   function val(k,d){return typeof E[k]==='number'?E[k]:d;}
   var refined=isBewok(s),R=refined?bewokPieces(s,uid,E):null;
   function arm(a){if(refined)return R.arm(a);var x=a[4],y=a[5],sc=val('handScale',1),hood=s.shirt==='hoodie',tank=s.shirt==='tank';return limb(a,val('armWidth',24),hood?s.shirtColor:s.skin,hood||tank?null:[.4,s.shirtColor])+'<g transform="translate('+x+' '+y+') scale('+sc+') translate('+(-x)+' '+(-y)+')">'+hand(a,s.skin,1)+'</g>';}
-  function leg(a,far){var angle=val(far?'shoeL':'shoeR',0),w=val('legWidth',refined?29:31)+(refined&&!far?1:0),c=refined&&far?shade(s.pantsColor,-.12):s.pantsColor;var garment=s.pants==='shorts'?[.6,s.pantsColor]:null;return limb(a,w,s.pants==='shorts'?s.skin:c,garment)+(refined?R.boot(a,angle):shoe(a,s,1,val('shoeScale',SHOE_SCALE),angle));}
+  function leg(a,far){var angle=val(far?'shoeL':'shoeR',0),w=val('legWidth',refined?29:31)+(refined&&!far?1:0),c=refined&&far?shade(s.pantsColor,-.12):s.pantsColor;var garment=s.pants==='shorts'?[.6,s.pantsColor]:null;var dir=1;return limb(a,w,s.pants==='shorts'?s.skin:c,garment)+(refined?R.boot(a,angle,dir):shoe(a,s,dir,val('shoeScale',SHOE_SCALE),angle));}
   var hs=val('headScale',1),hx=val('headX',0),hy=val('headY',0);
   var parts={farArm:arm(P.aL),nearArm:arm(P.aR),farLeg:leg(P.lL,true),nearLeg:leg(P.lR,false),
     torso:'<g transform="translate('+val('bodyX',0)+' '+val('bodyY',0)+') translate(120 183) scale('+val('bodyWidth',1)+' '+val('bodyHeight',.72)+') translate(-120 -176)">'+(refined?R.shirt:torsoSvg(s,uid))+'</g>',
@@ -918,6 +961,8 @@ var state = {};
   try {
     var saved = JSON.parse(localStorage.getItem('chibimaker.v1') || 'null');
     if (saved) for (k in DEFAULT) if (typeof saved[k] === typeof DEFAULT[k]) state[k] = saved[k];
+    /* versi arah hadap 2: default semua menghadap kiri (permintaan pengguna); simpanan lama 'right' ikut dipindah */
+    if (saved && saved.faceV !== 2) { state.flip = 'left'; state.faceV = 2; localStorage.setItem('chibimaker.v1', JSON.stringify(state)); }
   } catch (e) {}
   /* mode render (dipakai bot Telegram): index.html#r=<json URL-encoded> menampilkan hanya karakter itu */
   var m = /^#r=(.+)$/.exec(location.hash);
@@ -934,10 +979,13 @@ function save() { try { localStorage.setItem('chibimaker.v1', JSON.stringify(sta
 var stage = $('#stage'), thumbs = $('#poseThumbs'), tabsEl = $('#tabs'), ctr = $('#controls'), exPane = $('#exportPane');
 var curTab = 0, EXPORT_TAB = FIELDS.length;
 if (!ANIMS[state.pose]) state.pose = 'idle';
+/* index.html#pose=walk : dibuka dari Studio Pose "Lihat di Chibi Maker" -> langsung pilih & putar gerakan itu */
+var hashPose = /^#pose=([a-z]+)(?:&.*)?$/.exec(location.hash);
+if (hashPose && ANIMS[hashPose[1]]) state.pose = hashPose[1];
 
 /* ---------- pemutar animasi ---------- */
 var renderOnly = document.documentElement.className === 'render-only';
-var playing = location.hash !== '#pose-editor' && !renderOnly && !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+var playing = location.hash !== '#pose-editor' && !renderOnly && (!!hashPose || !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches));
 var spd = 1, tAnim = 0, PAUSE_END = 700;
 var btnPlay = $('#btnPlay'), scrub = $('#scrub'), lblFrame = $('#lblFrame');
 function cycleMs() { var a = ANIMS[state.pose]; return a.dur + (a.once ? PAUSE_END : 0); }
@@ -945,7 +993,53 @@ function phase() { var a = ANIMS[state.pose]; var m = ((tAnim % cycleMs()) + cyc
 function renderStage() {
   stage.innerHTML = svgDoc(state, renderOnly ? state.pose : sample(state.pose, phase()));
   if (scrub) scrub.value = Math.round(phase() * 1000);
+  if (!renderOnly) groundOverlay();
 }
+
+/* ---------- garis tanah: hijau = sepatu menapak, oranye = melayang. Hanya tampilan, tidak ikut ekspor. ---------- */
+var GROUND_KEY = 'chibimaker.ground', GROUND_TOL = 3, groundCache = {};
+var groundOn = (function () { try { return localStorage.getItem(GROUND_KEY) !== 'off'; } catch (e) { return true; } })();
+/* titik terbawah tiap sepatu (unit viewBox) pada SVG yang sudah ada di halaman */
+function shoeBottoms(svg) {
+  var r = svg.getBoundingClientRect(), vb = svg.viewBox.baseVal, out = [];
+  if (!r.height) return out;
+  svg.querySelectorAll('[data-shoe]').forEach(function (g) { var b = g.getBoundingClientRect(); out.push(vb.y + (b.bottom - r.top) * vb.height / r.height); });
+  return out;
+}
+/* tanah tiap gerakan = titik sepatu terendah sepanjang gerakan itu (dikalibrasi sekali, disimpan) */
+function groundY(name) {
+  var a = ANIMS[name], key = [name, a.studio ? a.at : '', state.shoeStyle, state.shoeSize, state.pants].join('|');
+  if (groundCache[key] !== undefined) return groundCache[key];
+  var box = document.createElement('div'), y = -Infinity, i;
+  box.style.cssText = 'position:absolute;left:-10000px;top:0;width:240px;height:320px;visibility:hidden';
+  document.body.appendChild(box);
+  for (i = 0; i < 24; i++) {
+    box.innerHTML = svgDoc(state, sample(name, a.once ? i / 23 : i / 24));
+    var sv = box.querySelector('svg'); sv.style.width = '240px'; sv.style.height = '320px';
+    shoeBottoms(sv).forEach(function (b) { if (b > y) y = b; });
+  }
+  box.remove();
+  if (!isFinite(y)) return 298;   /* halaman belum ter-layout: jangan simpan kalibrasi */
+  return (groundCache[key] = y);
+}
+function groundOverlay() {
+  var svg = stage.querySelector('svg'), info = $('#groundInfo');
+  if (info) info.hidden = !groundOn;
+  if (!svg || !groundOn) return;
+  var g = groundY(state.pose), feet = shoeBottoms(svg), down = feet.filter(function (b) { return b >= g - GROUND_TOL; }).length;
+  var col = down ? '#3ccf7c' : '#ff8c2b', ns = 'http://www.w3.org/2000/svg', line = document.createElementNS(ns, 'line');
+  line.setAttribute('x1', '-40'); line.setAttribute('x2', '280'); line.setAttribute('y1', f1(g)); line.setAttribute('y2', f1(g));
+  line.setAttribute('stroke', col); line.setAttribute('stroke-width', '3'); line.setAttribute('stroke-linecap', 'round'); line.setAttribute('opacity', '.9');
+  svg.insertBefore(line, svg.firstChild);
+  if (info) info.innerHTML = '<span class="gdot" style="background:' + col + '"></span>' + (down === 2 ? 'Menapak · 2 kaki' : down === 1 ? 'Menapak · 1 kaki' : 'Melayang · tidak menyentuh tanah') +
+    '<span class="glegend"><span class="gdot" style="background:#3ccf7c"></span>menapak <span class="gdot" style="background:#ff8c2b"></span>melayang</span>';
+}
+(function () {
+  var b = $('#btnGround'); if (!b) return;
+  function show() { b.className = 'chip sm' + (groundOn ? ' on' : ''); b.setAttribute('aria-pressed', groundOn ? 'true' : 'false'); }
+  b.onclick = function () { groundOn = !groundOn; try { localStorage.setItem(GROUND_KEY, groundOn ? 'on' : 'off'); } catch (e) {} show(); renderStage(); };
+  show();
+})();
 function setPlaying(v) { playing = v; btnPlay.textContent = v ? '⏸ Jeda' : '▶ Putar'; btnPlay.setAttribute('aria-pressed', v ? 'true' : 'false'); }
 function startLoop() {
   if (renderOnly || location.hash === '#pose-editor') return;
@@ -1354,6 +1448,19 @@ if (location.hash !== '#pose-editor') {
   var getJson = function (u) { return fetch(u, { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }); };
   if (typeof fetch === 'function') getJson('/api/studio-project').then(function (d) { return d || getJson('data/pose-studio.json'); })
     .then(function (d) { if (d && d.format === 'digital-tools-pose-editor') applyStudio(d.applied || null, !renderOnly); }).catch(function () {});
+  /* #pose=nama saat halaman sudah terbuka (tab yang sama dipakai ulang oleh Studio Pose) */
+  window.addEventListener('hashchange', function () { var m = /^#pose=([a-z]+)(?:&.*)?$/.exec(location.hash); if (!m) return;
+    getJson('/api/studio-project').then(function (d) { if (d && d.format === 'digital-tools-pose-editor') { installStudio(d.applied || null); try { if (d.applied) localStorage.setItem(STUDIO_KEY, JSON.stringify(d.applied)); } catch (e) {} } if (!ANIMS[m[1]]) return; state.pose = m[1]; tAnim = 0; setPlaying(true); save(); draw(); if (ANIMS[m[1]].studio) toast('Pose Studio ★ ' + ANIMS[m[1]].n); }); });
+  /* ambil ulang pose Studio terbaru dari D: saat tab kembali aktif, dan berkala (tanda revisi ringan) saat terbuka
+     berdampingan, supaya Approve dari Studio (PC/HP/Tailscale) langsung terlihat tanpa refresh */
+  var studioRev = null;
+  var refreshStudio = function () { if (typeof fetch !== 'function' || document.visibilityState === 'hidden') return;
+    getJson('/api/studio-rev').then(function (r) { if (!r || r.savedAt === studioRev) return; studioRev = r.savedAt;
+      return getJson('/api/studio-project').then(function (d) { if (d && d.format === 'digital-tools-pose-editor' && JSON.stringify(d.applied || null) !== (localStorage.getItem(STUDIO_KEY) || 'null')) applyStudio(d.applied || null, true); }); }); };
+  document.addEventListener('visibilitychange', refreshStudio);
+  if (!renderOnly && typeof fetch === 'function') setInterval(refreshStudio, 5000);
+  /* karakter diubah dari Studio Pose (mis. rambut belakang) di tab lain: ikut diperbarui */
+  window.addEventListener('storage', function (e) { if (e.key !== 'chibimaker.v1' || !e.newValue) return; try { var o = JSON.parse(e.newValue), k; for (k in DEFAULT) if (typeof o[k] === typeof DEFAULT[k]) state[k] = o[k]; draw(); showTab(curTab); } catch (err) {} });
   window.addEventListener('storage', function (e) { if (e.key !== STUDIO_KEY) return; try { applyStudio(JSON.parse(e.newValue || 'null'), true); } catch (err) {} });
 }
 window.ChibiMaker = { installStudio: installStudio, svgDoc: svgDoc, ANIMS: ANIMS, state: state, sample: sample, editorSvg: editorSvg, defaultState: DEFAULT, characterSchema:characterSchema, neutralPose: function(){return K({px:1,aL:[91,193,79,214,88,232],aR:[149,193,161,214,152,232],lL:[108,232,104,255,101,278],lR:[132,232,136,255,139,278]});} };
