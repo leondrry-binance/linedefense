@@ -729,7 +729,7 @@ const FOES={
  sentaur:{n:'Sentaur',hp:1250,atk:46,spd:9,sc:1.15,hero:1,hint:'Double Edge juga melukai dirinya, Bertahan membuatnya rugi. Sesudah ia Bertahan, awas TEROBOS'}};
 
 const RAGE_TURNS=3,RAGE_ATK=1.25,THIRST_IN=[.4,.3,.2]; // BLOOD THIRSTY (nama dari pemilik): setelah Tebasan Maut membuat KO; damage masuk 40%, 30%, 20% (menumpuk tiap KO, maks 3), tiap KO mengisi penuh lagi
-const KEBAL=230,TAHAN=.7,KEBAL_GILIRAN=2,KEBAL_ISI=1,PECAH_CD=1,PECAH_PULIH=.12; // KEBAL Algojo: 2 giliran, 30% damage masuk selama kapasitas cukup, isi ulang 1 giliran; daya tahan 230 menumpuk antar pemakaian, habis = pecah (berserk), kebal berikutnya tetap sesuai isi ulang
+const KEBAL=230,TAHAN=.7,KEBAL_GILIRAN=2,KEBAL_ISI=1,PECAH_CD=1,KEBAL_PECAH_CD=6,PECAH_PULIH=.12; // KEBAL Algojo: 2 giliran, 30% damage masuk selama kapasitas cukup, isi ulang 1 giliran; daya tahan 230 menumpuk antar pemakaian, habis = pecah (berserk), pecah mengunci perisai selama 6 giliran Algojo
 const SLAM_ATK=1.5,THIRST_CD=3; // Tebasan Maut ke hero yang HP-nya masih di atas batas KO
 const TORNADO_P=.65,TORNADO_P_BIASA=.4,TORNADO_ATK=.7; // Putaran Maut (pasif): peluang tiap hero yang memukul algojo, 65% saat kebal, 40% tanpa kebal (maks sekali tiap giliran algojo)
 const CULL=.4; // batas HP korban Tebasan Maut algojo
@@ -974,7 +974,8 @@ function hit(t,dmg,opt){opt=opt||{};if(t.hp<=0)return;const hpBefore=t.hp,source
  else{if(t.key==='bayang')d*=guard?.10:.85;else if(guard)d*=t.form>0?.37*.85:.37;if(t.form>0)d*=.7} // Ksatria yang Bertahan: 15% lebih tahan lagi
  d=Math.max(1,Math.round(d));
  let pecah=0;if(t.imm>0){const a=Math.min(t.ward,Math.round(d*TAHAN));t.ward-=a;d-=a;pop(t,'🛡 '+a,'#9fd8ff');
-  if(t.ward<=0){pecah=t.type==='algojo';t.imm=0;t.broke=PECAH_CD;if(t.aura){scene.remove(t.aura);t.aura=null}ring(t.hx,.9,t.hz,0xff9040,.4,3,.5,.1);dust(t.hx,t.h*.6,t.hz,0xffb060,16);sfx('crash');pop(t,'PERTAHANAN PECAH!','#ffb060',1);toast('💥 Pertahanan Algojo pecah! '+PECAH_CD+' giliran Algojo rapuh')}}
+  if(t.ward<=0){pecah=t.type==='algojo';t.imm=0;t.broke=PECAH_CD;if(pecah)t.immCd=KEBAL_PECAH_CD+1; // immCd ticks before the next action
+   if(t.aura){scene.remove(t.aura);t.aura=null}ring(t.hx,.9,t.hz,0xff9040,.4,3,.5,.1);dust(t.hx,t.h*.6,t.hz,0xffb060,16);sfx('crash');pop(t,'PERTAHANAN PECAH!','#ffb060',1);toast('💥 Pertahanan Algojo pecah! perisai cooldown '+KEBAL_PECAH_CD+' giliran')}}
  if(t.shield>0){const a=Math.min(t.shield,d);t.shield-=a;d-=a;pop(t,'🛡 '+a,'#8fd0ff')}
  if(d>0){t.hp=Math.max(opt.min||0,t.hp-d);pop(t,'-'+d,t.side==='h'?'#ff7a6a':'#ffe14a',opt.big);flash(t)}
  dust(t.g.position.x,t.h*.55,t.g.position.z,t.side==='h'?0xcc2222:0x77aa55,5);sfx('hit');shake=Math.max(shake,opt.big?.4:.15);
@@ -1541,7 +1542,7 @@ const FOE_AI={
 const BOSS={
  jagal:{sk:'KAIL',desc:'Kail: tarik satu hero. Bertahan 1x membuka CABIK: damage sambil isi darah.'},
  batu:{sk:'LEMPAR',desc:'Bertahan membesar 6 giliran: 1x Hantam Tanah, 2x cabut pohon (serangan area) + kombo.'},
- algojo:{sk:'TEBASAN MAUT',desc:'HP ≤40% = pasti KO, lalu BLOOD THIRSTY (menumpuk). Bertahan: perisai 2 giliran, isi ulang 1. Serap 70% damage hingga 230, lalu pecah (BERSERK + Tanda Maut). Dipukul bisa Putaran Maut (kena = ditandai).'},
+ algojo:{sk:'TEBASAN MAUT',desc:'HP ≤40% = pasti KO, lalu BLOOD THIRSTY (menumpuk). Bertahan: perisai 2 giliran, isi ulang 1. Serap 70% damage hingga 230. Jika pecah: cooldown 6 giliran (BERSERK + Tanda Maut). Dipukul bisa Putaran Maut (kena = ditandai).'},
  sentaur:{sk:'DOUBLE EDGE',desc:'Double Edge (diri kena 25%). Bertahan 1x membuka TEROBOS: semua hero terpental.'}};
 // nama, penjelasan jurus, dan efek Bertahan sesuai keadaan sekarang
 function bossMoves(f){const k=f.type;
