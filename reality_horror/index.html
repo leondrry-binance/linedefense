@@ -71,11 +71,36 @@ html:not(.has-color-scenes) .frame{background:linear-gradient(125deg,#456b71,#24
  .panel{max-height:calc(100dvh - 63px)}
 }
 
+
+/* Keep ordinary play free of narrative text. Reveal it only when needed. */
+body[data-screen=game] .header{opacity:.72}
+body[data-screen=game] .frame::after{background:linear-gradient(180deg,#07111291,transparent 22%),linear-gradient(0deg,#071112d1,transparent 35%)}
+body[data-screen=game] .panel-inner{display:block}
+body[data-screen=game] .panel .narrative:empty{display:none}
+body[data-screen=game] .actions{margin:0;width:100%;max-width:520px}
+body[data-screen=game] .choices button{flex:0 1 auto;min-width:0;min-height:43px;background:#0b1519e6;color:#fbf4df;border-color:#a0b5ae69}
+body[data-screen=game] .choices .primary{background:#233633eb;border-color:#bdcda78b}
+body[data-screen=game] .controls{margin-top:7px!important;justify-content:flex-start}
+body[data-screen=game] .controls button{min-height:36px;background:#081216ec;flex:0 1 auto}
+#sceneDialog{position:absolute;z-index:3;left:50%;top:47%;transform:translate(-50%,-50%);width:min(calc(100% - 36px),530px);max-height:53dvh;overflow:auto;overscroll-behavior:contain;padding:clamp(14px,3vw,24px);color:#f5f1e5;background:#101b1bf3;border:1px solid #acb9a570;border-radius:12px;box-shadow:0 16px 55px #040606ad}
+#sceneDialog[hidden]{display:none}
+#sceneDialog h2{font-size:clamp(22px,4vw,31px);margin-bottom:.5em}
+#sceneDialog p{font-size:clamp(.87rem,2vw,1rem);line-height:1.5}
+#sceneDialog button{margin-top:6px;min-height:42px}
+body[data-screen=ending] .panel,body[data-screen=epilog] .panel{bottom:auto;top:50%;left:50%;right:auto;transform:translate(-50%,-50%);width:min(calc(100% - 36px),590px);background:#101b1bf3;border:1px solid #acb9a570;border-radius:12px;padding:20px}
+body[data-screen=ending] .panel-inner,body[data-screen=epilog] .panel-inner{display:block}
+body[data-screen=ending] .actions,body[data-screen=epilog] .actions{margin-top:12px}
+@media(orientation:landscape) and (min-width:520px){
+ body[data-screen=game] .actions{margin-left:auto;width:min(100%,37vw);max-width:445px}
+ body[data-screen=game] .choices,body[data-screen=game] .controls{justify-content:flex-end}
+ #sceneDialog{width:min(44vw,490px);max-height:66dvh}
+}
+
 </style>
 <main>
-<header class="header"><span>SIMULASI REALITY HORROR</span><span>PSYCHOLOGICAL HORROR · DEMO v0.2.0</span></header>
+<header class="header"><span>SIMULASI REALITY HORROR</span><span>PSYCHOLOGICAL HORROR · DEMO v0.2.1</span></header>
 <div class="frame" id="frame" data-zone="pos" role="region" aria-label="Pemandangan rumah sakit"><div class="atlas"></div><span class="place" id="place"></span><button class="hot" id="hot" hidden></button></div>
-<section class="panel" id="panel"></section><div id="notice" role="status" aria-live="polite"></div>
+<section class="panel" id="panel"></section><aside id="sceneDialog" role="region" aria-labelledby="sceneTitle" hidden></aside><div id="notice" role="status" aria-live="polite"></div>
 </main>
 <dialog id="modal" aria-labelledby="modalTitle"><h2 id="modalTitle"></h2><div id="slots" class="slots"></div><button id="modalClose" class="ghost">Kembali</button></dialog>
 <script>
@@ -420,19 +445,47 @@ function audioScene(cue){if(paused||muted||screen!=='game')return;
  if(cue==='radio'){play('radio',.73);later('musik',.55,1550);}
  if(cue==='epilog')play('musik',.54);
 }
+
+const dialogueIds=new Set(['buku','tes','mira','radio','saksi','arsip','damar','putusan','komputer']);
+function closeScene(){const box=$('sceneDialog');box.hidden=true;box.replaceChildren();}
+function sceneCard(title,lines,tag){
+ const box=$('sceneDialog'),heading=el('h2',title);heading.id='sceneTitle';
+ box.replaceChildren(el('p',tag,'tag'),heading,...lines.filter(Boolean).map(x=>el('p',x,'story')),btn('Tutup',closeScene,'ghost'));
+ box.hidden=false;box.scrollTop=0;
+}
+function sceneText(id){
+ const v=data[id];if(!v)return;
+ sceneCard(v[2],[v[3],v[4]],id==='buku'||id==='putusan'?'Buku jaga':id==='radio'||id==='tes'?'Radio':id==='komputer'?'Monitor pos':'Percakapan');
+}
+function showHint(){
+ const m=minute(),q=state.flags;
+ let next;
+ if(m>=SHIFT_END)next='Balik ke meja jaga dan pilih isi laporan serah terima.';
+ else if(m>=RADIO_AT){const options=[];if(m<28&&!q.includes('mira'))options.push('temui Mira di lorong timur');if(m>=23&&m<30&&!q.includes('arsip'))options.push('minta Ratih buka arsip di administrasi');if(m>=23&&!q.includes('damar'))options.push('bicara dengan Damar di pos jaga');next=options.length?'Kalau mau cek laporan, '+options.join(', atau ')+'.':'Kembali ke meja jaga. Serah terima dibuka pukul 00.27.';}
+ else if(m>=21)next='Dekati radio di pos jaga. Panggilan berikutnya akan terdengar sendiri.';
+ else if(m>=10)next=m<18&&!q.includes('pintu')?'Kalau belum, cek pintu di lorong timur.':'Kembali ke pos dan pantau radio. Shift lanjut meski ada tugas yang terlewat.';
+ else if(!q.includes('buku'))next='Buka Buku Jaga di pos untuk tahu tugas shift.';
+ else if(m>=1&&!q.includes('lobi'))next='Cek lobi dan lift saat ronde pertama.';
+ else next='Tes radio atau cek area yang tersedia. Ronde lobi mulai 23.56.';
+ const done=q.map(f=>flags[f]);if(state.alarm==='radio')done.push('Panggilan radio masuk pukul 00.17');
+ sceneCard('Petunjuk',[next,done.length?'Sudah terjadi: '+done.join(' \u2022 ')+'.':'Belum ada catatan di shift ini.'],'Catatan shift');
+}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!modal.open)closeScene();});
+
 function isGame(){return screen==='game'&&state;}
 function putFlag(k){if(k&&!state.flags.includes(k))state.flags.push(k);}
-function focusScene(id,f){state.id=id;putFlag(f);dirty=true;autosave();draw();audioScene(id);}
-function labelClock(){const c=$('clock');if(c)c.textContent=time(minute())+(paused?' • JEDA':'');if(isGame())$('place').textContent=spots[data[state.id][0]]+' · '+time(minute());}
+function focusScene(id,f){state.id=id;putFlag(f);dirty=true;closeScene();autosave();draw();audioScene(id);if(dialogueIds.has(id))sceneText(id);}
+function drawPlace(){const tag=$('place');const c=el('span',time(minute())+(paused?' JEDA':''));c.id='clock';tag.replaceChildren(document.createTextNode(spots[data[state.id][0]]+' \u00b7 '),c);}
+function labelClock(){if(isGame()&&!$('clock'))drawPlace();const c=$('clock');if(c)c.textContent=time(minute())+(paused?' JEDA':'');}
 function tick(){
  const now=performance.now(),dt=now-last;last=now;
  if(!isGame()||paused||opened||document.hidden)return;
  state.ms=Math.min(SHIFT_END*MINUTE_MS,state.ms+Math.min(dt,1000));
  const m=minute();if(m===lastNum)return;
  const was=lastNum;lastNum=m;dirty=true;
- if(was<21&&m>=21&&m<RADIO_AT){state.alarm='door';if(amb){amb.pause();audios.delete(amb);amb=null}focusScene('janggal');tell('Panggilan berikutnya akan terdengar sendiri.');}
+ if(was<21&&m>=21&&m<RADIO_AT){state.alarm='door';if(amb){amb.pause();audios.delete(amb);amb=null}focusScene('janggal');}
  else if(was<RADIO_AT&&m>=RADIO_AT){state.alarm='radio';focusScene('radio');}
- else if(was<SHIFT_END&&m>=SHIFT_END){focusScene('putusan');tell('Petugas pengganti sudah tiba. Sekarang isi serah terima.');}
+ else if(was<SHIFT_END&&m>=SHIFT_END){focusScene('putusan');}
  else if([1,3,5,10,18,23,28].includes(m)){draw();audioScene();}
  labelClock();autosave();
 }
@@ -441,24 +494,24 @@ function autosave(){if(!isGame())return;try{localStorage.setItem(key+'.auto',JSO
 function autoSlot(){try{const x=JSON.parse(localStorage.getItem(key+'.auto')||'null');return valid(x)?x:null;}catch{return null;}}
 function saves(){try{const q=JSON.parse(localStorage.getItem(key)||'[]');return [0,1,2].map(i=>Array.isArray(q)&&valid(q[i])?q[i]:null);}catch{return [null,null,null]}}
 function copy(x){return {v:1,id:x.id,ms:x.ms,flags:[...x.flags],alarm:x.alarm||'',at:x.at||0};}
-function resume(x){if(!valid(x))return;state=copy(x);lastNum=minute();last=performance.now();dirty=false;paused=false;screen='game';if(modal.open)modal.close();resetAudio();draw();audioScene();tell('Simpanan dimuat.');}
+function resume(x){if(!valid(x))return;closeScene();state=copy(x);lastNum=minute();last=performance.now();dirty=false;paused=false;screen='game';if(modal.open)modal.close();resetAudio();draw();audioScene();tell('Simpanan dimuat.');}
 function slots(which){mode=which;opened=true;resetAudio();const list=$('slots'),a=saves();list.replaceChildren();$('modalTitle').textContent=which==='save'?'Simpan manual':'Pilih Simpanan';
  a.forEach((x,i)=>{const b=btn('Slot '+(i+1)+' — '+(x?time(Math.floor(x.ms/MINUTE_MS))+' · '+spots[data[x.id][0]]+' · '+data[x.id][2]:'Kosong'),()=>{
  if(mode==='load'){if(isGame()&&dirty&&!confirm('Tinggalkan progres yang belum disimpan?'))return;resume(x);return;}
  if(x&&!confirm('Timpa Slot '+(i+1)+'?'))return;a[i]=copy({...state,at:Date.now()});try{localStorage.setItem(key,JSON.stringify(a));dirty=false;modal.close();tell('Tersimpan di Slot '+(i+1)+'.');}catch{modal.close();tell('Browser ini menolak simpanan.');}
  });b.disabled=which==='load'&&!x;list.append(b);});modal.showModal();}
 modal.addEventListener('close',()=>{opened=false;last=performance.now();audioScene();});$('modalClose').onclick=()=>modal.close();
-function openNew(){state={v:1,id:'intro',flags:[],ms:0,at:0,alarm:''};lastNum=0;last=performance.now();dirty=true;paused=false;screen='game';autosave();draw();audioScene();}
+function openNew(){closeScene();state={v:1,id:'intro',flags:[],ms:0,at:0,alarm:''};lastNum=0;last=performance.now();dirty=true;paused=false;screen='game';autosave();draw();audioScene();}
 function togglePause(){paused=!paused;last=performance.now();if(paused)resetAudio();else audioScene();draw();tell(paused?'Jam dan suara dijeda.':'Shift dilanjutkan.');}
 function toggleAudio(){muted=!muted;if(muted)resetAudio();else audioScene(state?.id);draw();}
-function goEnd(id){screen=id==='epilog'?'epilog':'ending';state.id=id;resetAudio();if(id==='epilog'){const before=screen;screen='game';audioScene('epilog');screen=before;}draw();window.scrollTo(0,0);}
-function showMenu(){screen='menu';state=null;paused=false;resetAudio();tell('');$('frame').dataset.zone='pos';$('frame').dataset.scene='menu';$('place').textContent='Rumah Sakit Sela · Fiksi';$('hot').hidden=true;
+function goEnd(id){closeScene();screen=id==='epilog'?'epilog':'ending';state.id=id;resetAudio();if(id==='epilog'){const before=screen;screen='game';audioScene('epilog');screen=before;}draw();window.scrollTo(0,0);}
+function showMenu(){closeScene();document.body.dataset.screen='menu';screen='menu';state=null;paused=false;resetAudio();tell('');$('frame').dataset.zone='pos';$('frame').dataset.scene='menu';$('place').textContent='Rumah Sakit Sela · Fiksi';$('hot').hidden=true;
  panel.replaceChildren(el('div','Episode 01 · Uji suasana','tag'),el('h1','Serah Terima 00.17'),el('p','Satu shift malam. Satu lorong yang tidak sepakat dengan buku jaga.','soft'));
  const cards=el('div',null,'menu');cards.append(btn('01  Rumah Sakit · Mulai demo',openNew,'primary'));const m=el('div',null,'card');m.append(el('strong','02  Gunung Gede'),el('div','Akan datang','soft sub'));cards.append(m);panel.append(cards);
- const row=el('div',null,'controls'),a=saves(),x=[autoSlot(),...a].filter(Boolean).sort((a,b)=>b.at-a.at)[0],more=btn('Pilih Simpanan',()=>slots('load'),'ghost'),cont=btn('Lanjutkan Shift',()=>resume(x),'ghost');
+ const row=el('div',null,'controls'),a=saves(),x=[autoSlot(),...a].filter(Boolean).sort((a,b)=>b.at-a.at)[0],more=btn('Pilih Simpanan',()=>{closeScene();slots('load');},'ghost'),cont=btn('Lanjutkan Shift',()=>resume(x),'ghost');
  more.disabled=!a.some(Boolean);cont.disabled=!x;row.append(cont,more);panel.append(row,el('p','Jam berjalan: 15 detik nyata = 1 menit shift. Bisa dijeda kapan saja. Demo pendek; autosave dan tiga slot manual disimpan di browser.','soft sub'));layout();
 }
-function draw(){const [zone,_,title,a,b]=data[state.id],m=minute(),frame=$('frame');frame.dataset.zone=zone;frame.dataset.scene=state.id;$('place').textContent=spots[zone]+' · '+time(m);
+function draw(){document.body.dataset.screen=screen;const [zone,_,title,a,b]=data[state.id],m=minute(),frame=$('frame');frame.dataset.zone=zone;frame.dataset.scene=state.id;drawPlace();
  const hot=$('hot');hot.hidden=true;
  const row=el('div',null,'choices'),d=[];
  const add=(k)=>{const [name,id,flag]=steps[k];if(!state.flags.includes(flag))d.push([name,()=>focusScene(id,flag)]);};
@@ -468,7 +521,7 @@ function draw(){const [zone,_,title,a,b]=data[state.id],m=minute(),frame=$('fram
   else row.append(btn('Kembali ke menu',showMenu,'primary'));
   panel.append(row);layout();return;
  }
- const clock=el('p',time(m)+(paused?' • JEDA':''),'tag');clock.id='clock';panel.prepend(clock);
+ panel.replaceChildren();
  if(m>=SHIFT_END){d.push(['Tulis: belum terverifikasi',()=>goEnd('akhirA')],['Tulis: lorong kosong',()=>goEnd('akhirB')],['Serahkan pos tanpa tanda tangan',()=>goEnd('akhirC')]);}
  else if(m>=RADIO_AT){
   if(m<28)add('mira');if(m>=23&&m<30)add('arsip');if(m>=23)add('damar');
@@ -478,14 +531,12 @@ function draw(){const [zone,_,title,a,b]=data[state.id],m=minute(),frame=$('fram
   if(m<10){add('book');add('test');}if(m>=1&&m<10)add('round');if(m>=3&&m<18)add('door');if(m>=5&&m<21)add('pc');
   if(state.id!=='jeda'&&m<21)d.push(['Kembali ke pos jaga',()=>focusScene('jeda')]);
  }
- const guidance=m>=SHIFT_END?'Serah terima sudah dibuka.':m>=RADIO_AT?'Kesempatan bicara dengan rekan akan berakhir ketika mereka pergi.':m>=21?'Perhatikan pintu. Shift tetap berjalan.':m<3?'Tugas ronde mulai pukul 23.56.':'Kerjakan tugas yang tersedia, atau tunggu di pos.';
- panel.append(el('p',guidance,'soft sub'));
  d.forEach(([n,f],i)=>{const x=btn(n,f,i===0?'primary':null);x.disabled=paused;row.append(x);});
  if(d.length&&!paused&&m<SHIFT_END){hot.hidden=false;hot.textContent=d[0][0];hot.onclick=d[0][1];}
  panel.append(row);
  const controls=el('div',null,'controls');controls.style.marginTop='12px';
- const save=btn('Simpan manual',()=>slots('save'),'ghost');save.title='Simpan lokasi dan jam saat ini';
- controls.append(btn(paused?'Lanjutkan waktu':'Jeda',togglePause,'ghost'),save,btn('Muat simpanan',()=>slots('load'),'ghost'),btn(muted?'Audio: mati':'Audio: nyala',toggleAudio,'ghost'),btn('Menu episode',()=>{if(dirty&&!confirm('Keluar tanpa menyimpan perubahan terakhir?'))return;showMenu();},'ghost'));panel.append(controls);layout();
+ const save=btn('Simpan manual',()=>{closeScene();slots('save');},'ghost');save.title='Simpan lokasi dan jam saat ini';
+ controls.append(btn('Petunjuk',showHint,'ghost'),btn(paused?'Lanjutkan waktu':'Jeda',togglePause,'ghost'),save,btn('Muat simpanan',()=>slots('load'),'ghost'),btn(muted?'Audio: mati':'Audio: nyala',toggleAudio,'ghost'),btn('Menu episode',()=>{if(dirty&&!confirm('Keluar tanpa menyimpan perubahan terakhir?'))return;showMenu();},'ghost'));panel.append(controls);layout();
 }
 document.addEventListener('visibilitychange',()=>{last=performance.now();if(document.hidden){autosave();resetAudio();}else audioScene();});
 window.addEventListener('pagehide',autosave);
