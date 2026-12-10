@@ -56,6 +56,7 @@ canvas#c{position:absolute;inset:0;width:100%;height:100%;display:block}
 #cmd button,#tgt button{border-radius:11px;font-size:18px;line-height:1.15;border:2px solid rgba(255,255,255,.3);padding:4px 2px}
 #cmd button b{display:block;font-size:13px}#cmd button small{display:block;font-size:10px;opacity:.85}
 #bAtk{background:#8a2e24}#bDef{background:#234a7a}#bSk{background:#7a5a14}
+@media (hover:hover) and (pointer:fine){#cmd button b::after{margin-left:4px;font-size:10px;color:#f1e4c7}#bAtk b::after{content:"[A]"}#bDef b::after{content:"[D]"}#bSk b::after{content:"[Spasi]"}}
 #cmd button.cool{background:#33343e;color:#9a9cab}
 #cmd.off{opacity:.35;pointer-events:none}
 #tgt button{grid-column:1/-1;background:#33343e;font-size:14px;font-weight:800}
@@ -64,6 +65,7 @@ canvas#c{position:absolute;inset:0;width:100%;height:100%;display:block}
 h1{margin:0;text-align:center;font-size:23px;color:#ffd98a;letter-spacing:1px}
 .sub{text-align:center;font-size:12px;color:#b8c0d4;margin-bottom:8px}
 h3{margin:10px 0 5px;font-size:13px;color:#ffe9b0}
+.tag.spectral-mark em{color:#e5abff;background:#170b23;border-radius:3px;padding:1px 3px}
 #heroes{display:grid;grid-template-columns:1fr 1fr;gap:5px}
 .pk{position:relative;display:flex;gap:7px;align-items:center;text-align:left;padding:5px;border-radius:10px;border:2px solid rgba(255,255,255,.15);background:rgba(255,255,255,.05)}
 .pk.on{border-color:#ffd44a;background:rgba(255,212,74,.18)}
@@ -73,7 +75,22 @@ h3{margin:10px 0 5px;font-size:13px;color:#ffe9b0}
 .seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:5px}
 .seg button{padding:9px 2px;border-radius:10px;border:2px solid rgba(255,255,255,.15);background:rgba(255,255,255,.05);font-weight:800;font-size:13px}
 .seg button.on{border-color:#ffd44a;background:rgba(255,212,74,.22)}
-#bosses{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+
+#vsCount{margin:8px 0 4px;font-size:12px;font-weight:800;color:#ffe9b0}
+#vsRoster{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+.vsRow{min-width:0;display:flex;align-items:center;gap:2px;padding:0 3px;border:1px solid #414353;border-radius:7px;background:#1b1d2a}
+.vsName{min-width:0;flex:1;padding:4px 3px;min-height:36px;border:0;background:none;text-align:left;font-weight:800;font-size:12px;line-height:1.05}
+.vsName{display:flex;align-items:center;gap:5px}.vsName canvas{width:58px;height:52px;flex:none;border-radius:7px}.vsName span{min-width:0;overflow-wrap:anywhere}
+@media(max-width:390px){.vsName{font-size:11px;gap:3px}.vsName canvas{width:40px;height:36px}}
+.vsName:hover{text-decoration:underline}
+.vsCheck{display:flex;align-items:center;justify-content:center;gap:4px;box-sizing:border-box;flex:0 0 44px;min-width:44px;min-height:48px;font-size:13px;font-weight:800;cursor:pointer;border:1px solid #50536b;border-radius:7px;background:#252738;touch-action:manipulation}
+.vsCheck input{margin:0;width:19px;height:19px;cursor:pointer;accent-color:#ffd44a}
+.vsCheck.teamB input{accent-color:#acbdff}
+.vsCheck.teamA{color:#ffdf84}.vsCheck.teamB{color:#c4cfff}
+#vsStatus:empty{display:none}#vsStatus{font-size:11px;color:#ffcf9a;margin:4px 0}
+#vsBox #bInfo{min-height:0}
+@media(max-width:460px){.vsName{flex-direction:column;justify-content:center;text-align:center;gap:2px;padding:4px 0}.vsName canvas{max-width:100%;height:auto;aspect-ratio:64/58}.vsName span{width:100%}} @media(max-width:315px){#vsRoster{grid-template-columns:1fr}} .vsCheck.teamA:has(input:checked){background:#4e3c1c;border-color:#ffd44a}.vsCheck.teamB:has(input:checked){background:#273655;border-color:#acbdff}.vsCheck:focus-within{outline:2px solid currentColor;outline-offset:1px}
+
 .pk i{font-style:normal;font-size:28px;width:42px;text-align:center;flex:none}
 #bInfo{font-size:12px;color:#cfd6ea;min-height:32px;margin:5px 2px 0}
 .tag.h.aim{pointer-events:auto;padding:6px 2px 0}
@@ -111,16 +128,16 @@ h3{margin:10px 0 5px;font-size:13px;color:#ffe9b0}
    <div id="party"></div>
    <div id="who"></div><div id="desc"></div>
    <div id="cmd" class="off">
-    <button id="bAtk">⚔<b>Serang</b></button>
-    <button id="bDef">🛡<b>Bertahan</b></button>
-    <button id="bSk">✨<b>Jurus</b></button>
+    <button id="bAtk" aria-keyshortcuts="A">⚔<b>Serang</b></button>
+    <button id="bDef" aria-keyshortcuts="D">🛡<b>Bertahan</b></button>
+    <button id="bSk" aria-keyshortcuts="Space">✨<b>Jurus</b></button>
    </div>
   </div>
  </div>
  <div id="menu">
   <h1>BENTENG FAJAR RPG</h1>
-  <div class="sub">Pertarungan giliran · 8 hero lawan zombie</div>
-  <div class="seg" id="mode"><button id="mCamp">🗺 Petualangan</button><button id="mVs">⚔ VS hero lawan</button></div>
+  <div class="sub">Pertarungan giliran · Petualangan dan duel bebas</div>
+  <div class="seg" id="mode"><button id="mCamp">🗺 Petualangan</button><button id="mVs">⚔ VS Bebas</button></div>
   <h3 id="hHero">1. Pilih 4 hero</h3>
   <div id="heroes"></div>
   <div id="info">Ketuk hero untuk memilih dan membaca jurusnya.</div>
@@ -130,11 +147,12 @@ h3{margin:10px 0 5px;font-size:13px;color:#ffe9b0}
   <div id="foeList"></div>
   </div>
   <div id="vsBox" class="hide">
-  <h3>2. Pilih hero lawan (1 sampai 4)</h3>
-  <div id="bosses"></div>
-  <div id="bInfo">Ketuk lawan untuk memilih dan membaca jurusnya.</div>
-  <h3>3. Kamu main sebagai</h3>
-  <div class="seg" id="ctrl"><button data-c="h">Hero</button><button data-c="f">Lawan</button><button data-c="both" class="hide">2 Pemain</button></div>
+  <div id="vsCount"></div>
+  <div id="vsRoster" role="group" aria-label="Daftar karakter VS"></div>
+  <div id="vsStatus" role="status"></div>
+  <div id="bInfo" hidden></div>
+  <h3>Kamu main sebagai</h3>
+  <div class="seg" id="ctrl"><button data-c="h">Tim A</button><button data-c="f">Tim B</button><button data-c="both" class="hide">2 Pemain</button></div>
   </div>
   <button class="go" id="bStart">⚔ MULAI BERTARUNG</button>
  </div>
@@ -245,19 +263,53 @@ const SPECS={
   hair(h,a){a(h,.98,.32,.98,0x16161a,0,.8,0);a(h,1,.12,1,0x2a2a32,0,.66,0);a(h,.96,.28,.22,0x16161a,0,.04,.34)},
   prop(){const p=new T.Group();add(p,.14,.14,.14,0xc8946c,0,-.55,.1);return p}},
  godai:{name:'Godai',skin:0xf7d6aa,body:0x3aa0f0,pants:0x1c2440,shoe:0xf0f0f0,face:{oval:1,nobrow:1,mouth:'smirk',ey:33,skin:'#f7d6aa'},
-  hair(h,a){const HV=1,D=0x1b1a24,D2=0x13121a,D3=0x2a2836,HL=0x7a7894;
-   const blk=(x,z,w,d,y0,hh,c)=>{const y=y0+hh/2;a(h,w,hh,d,c||D,x,y,z);a(h,w*.88,.04,d*.88,HL,x,y0+hh+.015,z)};
-   // sisi + belakang (rendah, tidak seperti helm)
-   for(const s of[-1,1])a(h,.12,.3,.62,D2,s*.5,.7,-.12);a(h,.98,.44,.12,D2,0,.66,-.47);
-   const fr=(c1,c2)=>{a(h,.94,.1,.12,c1,0,.84,.5);for(const [x,w,y,hh] of[[-.34,.24,.7,.18],[-.12,.22,.74,.14],[.12,.22,.74,.14],[.34,.24,.7,.18]])a(h,w,hh,.12,c2,x,y+hh/2,.5)};
-   const GP=.1;const fr2=()=>{for(const s of[-1,1]){const x0=GP,w=.52-GP;a(h,w,.1,.12,D,s*(x0+w/2),.86,.5);for(const [dx,ww,y,hh] of[[.07,.12,.74,.1],[.19,.16,.66,.18],[.33,.14,.56,.26]])a(h,ww,hh,.12,D2,s*(x0+dx),y+hh/2,.5)}};
-   if(HV===0){ // D: CEPAK MENEMPEL (rata, satu lapis tipis)
-    blk(0,0,1.04,1.04,.86,.2,D2);blk(0,-.02,.96,.94,1.06,.08,D);fr(D,D2)}
-   else if(HV===1){ // E: ACAK PENDEK NATURAL (satu lapis, jambul rendah acak)
-    blk(0,0,1.04,1.04,.86,.2,D2);blk(-.28,.1,.38,.4,1.06,.1,D);blk(.22,.14,.3,.3,1.06,.12,D3);blk(.34,-.1,.3,.4,1.06,.1,D);blk(-.2,-.28,.42,.34,1.06,.12,D3);blk(.2,-.3,.34,.3,1.06,.08,D);fr2()}
-   else{ // F: BELAH SAMPING RAPI (rata + poni miring)
-    blk(0,0,1.04,1.04,.86,.2,D2);blk(0,-.02,.96,.94,1.06,.08,D);blk(-.2,.1,.5,.7,1.14,.05,D3);
-    a(h,.96,.1,.12,D,0,.84,.5);for(const [x,w,y,hh] of[[-.36,.26,.66,.22],[-.14,.22,.7,.18],[.1,.24,.74,.14],[.34,.26,.78,.1]])a(h,w,hh,.12,D2,x,y+hh/2,.5)}}},
+  hair(h){
+ const low=[[-.483,.625,.465],[-.27,.67,.475],[-.08,.752,.48],[.11,.79,.48],[.31,.775,.475],[.485,.616,.465],[.541,.438,.185],[.538,.393,-.34],[.504,.370,-.526],[0,.346,-.571],[-.504,.366,-.526],[-.536,.397,-.34],[-.536,.445,.185]];
+ const top=[[-.455,.879,.468],[-.23,.972,.476],[-.02,1.021,.474],[.16,1.007,.474],[.32,.97,.469],[.455,.875,.466],[.537,.94,.185],[.542,.918,-.34],[.501,.904,-.506],[0,.920,-.552],[-.503,.905,-.506],[-.542,.928,-.34],[-.539,.946,.185]];
+ const crest=[-.128,1.08,.118],back=[.07,1.015,-.24];
+ const xyz=[], bins=[[],[],[]];
+ const tri=(a,b,c,k)=>{const i=xyz.length/3;xyz.push(...a,...b,...c);bins[k].push(i,i+1,i+2)};
+ for(let i=0;i<low.length;i++){
+  const j=(i+1)%low.length,front=i<5||i===12;
+  tri(low[i],top[i],top[j],front&&i<3?1:0);tri(low[i],top[j],low[j],front&&i<3?1:0);
+  tri(top[i],front?crest:back,top[j],i===1||i===2||i===10?2:i===0||i===6?1:0);
+ }
+ tri(top[5],back,crest,1);tri(top[12],crest,back,1);
+ for(let n=0;n<xyz.length;n+=3)if(xyz[n+1]>.872)xyz[n+1]=.928+.028*xyz[n]+.019*xyz[n+2];
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(xyz,3));g.setIndex(bins.flat());
+ let p=0;bins.forEach((b,i)=>{g.addGroup(p,b.length,i);p+=b.length});g.computeVertexNormals();
+ const m=new T.Mesh(g,[0x171621,0x242333,0x383747].map(color=>new T.MeshLambertMaterial({color,side:T.DoubleSide})));m.name='godai-swept-hair';h.add(m);
+ function tier(h,c,x0,z0,w,depth,base,left,right,cut,angle){
+  const o=new T.Group();o.name='godai-swept-quiff';h.add(o);o.position.set(x0,0,z0);o.rotation.y=angle;
+  const ring=(w,d,yL,yR,c)=>[[-w/2+c,yL,d/2],[-w/2,yL,d/2-c],[-w/2,yL,-d/2+c],[-w/2+c,yL,-d/2],[w/2-c,yR,-d/2],[w/2,yR,-d/2+c],[w/2,yR,d/2-c],[w/2-c,yR,d/2]];
+  const bot=ring(w,depth,base,base,cut),top=ring(w*.88,depth*.86,left,right,cut),xyz=[],idx=[],m=[];
+  const tri=(a,b,c,k)=>{const i=xyz.length/3;xyz.push(...a,...b,...c);idx.push(i,i+1,i+2);m.push(k)};
+  for(let i=0;i<8;i++){const j=(i+1)%8;tri(bot[i],top[i],top[j],i===0||i===7?1:0);tri(bot[i],top[j],bot[j],i===0||i===7?1:0);}
+  for(let i=1;i<7;i++)tri(top[0],top[i],top[i+1],2);
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(xyz,3));g.setIndex(idx);m.forEach((k,i)=>g.addGroup(i*3,3,k));g.computeVertexNormals();
+  o.add(new T.Mesh(g,c.map(color=>new T.MeshLambertMaterial({color,side:T.DoubleSide}))));
+ }
+
+   tier(h,[0x1b1925,0x2b2838,0x403b50],.01,.06,.86,.76,.909,.975,1.164,.12,-.27);
+ const locks=[
+ [[-.17,.936,.437,.073],[-.271,.828,.510,.082],[-.323,.709,.522,.059],[-.399,.596,.497,0]],
+ [[.014,.961,.430,.086],[-.094,.852,.521,.089],[-.145,.745,.546,.070],[-.215,.581,.516,0]],
+ [[.190,.936,.434,.080],[.103,.847,.516,.085],[.044,.758,.541,.062],[-.040,.625,.504,0]],
+ [[.335,.919,.426,.068],[.276,.824,.501,.074],[.230,.737,.524,.053],[.153,.659,.498,0]]
+ ];
+ const coords=[],jdx=[[],[],[]];
+ const face=(a,b,c,k)=>{const i=coords.length/3;coords.push(...a,...b,...c);jdx[k].push(i,i+1,i+2)};
+ for(const [n,lock] of locks.entries()){
+   const r=lock.map(([x,y,z,w])=>[[x-w,y,z-.012],[x,y+.008,z+(w>0?.023:0)],[x+w,y+.026*(w>0),z-.007]]);
+   for(let i=0;i<r.length-1;i++)for(let k=0;k<2;k++){
+    const a=r[i][k],b=r[i+1][k],c=r[i+1][k+1],d=r[i][k+1],ci=k===0?(n===1||n===2?2:1):0;
+    face(a,b,c,ci);face(a,c,d,ci);
+   }
+ }
+ const g2=new T.BufferGeometry();g2.setAttribute('position',new T.Float32BufferAttribute(coords,3));g2.setIndex(jdx.flat());
+ let q=0;jdx.forEach((b,i)=>{g2.addGroup(q,b.length,i);q+=b.length});g2.computeVertexNormals();
+ const bangs=new T.Mesh(g2,[0x1b1a25,0x292736,0x343242].map(color=>new T.MeshLambertMaterial({color,side:T.DoubleSide})));bangs.name='godai-fringe-locks';h.add(bangs);
+}},
  retrobro:{name:'Retrobro',skin:0xf0c49a,body:0xd83a2a,pants:0x2f5fc8,shoe:0x6a3a18,hand:0xf4f4f4,face:{stache:1,angry:1,brow:'#3a2410',bt:5,iris:'#2a1a10'},
   hair(h,a){const c=0x7a4a24;a(h,.98,.3,.98,c,0,.8,0);a(h,.3,.24,.3,c,.2,1.0,.1);a(h,.3,.22,.3,c,-.25,1.0,-.1);a(h,.14,.4,.7,c,.5,.5,-.1);a(h,.14,.4,.7,c,-.5,.5,-.1);a(h,.98,.62,.2,c,0,.5,-.4);a(h,.98,.16,.1,c,0,.84,.46)},
   body_fn(b,a){a(b,.64,.34,.4,0x2f5fc8,0,.17,0);a(b,.5,.26,.04,0x2f5fc8,0,.48,.2);a(b,.1,.36,.04,0x2f5fc8,-.2,.45,.2);a(b,.1,.36,.04,0x2f5fc8,.2,.45,.2);a(b,.08,.08,.05,0xf0d020,-.2,.36,.22);a(b,.08,.08,.05,0xf0d020,.2,.36,.22)},
@@ -295,6 +347,7 @@ const sfxT={};function sfx(k){const n=performance.now();if(sfxT[k]&&n-sfxT[k]<60
  else if(k==='slash'){noise(.1,.1,1400);tone(120,.1,'square',.05,.5)}else if(k==='gather'){tone(520+rnd(0,80),.05,'triangle',.05)}else if(k==='groan'){tone(90+rnd(0,40),.6,'sawtooth',.05,.7)}
  else if(k==='horn'){tone(150,1.2,'sawtooth',.12,.9);tone(225,1.2,'sawtooth',.07,.9)}else if(k==='skill'){tone(400,.35,'sine',.1,2.2)}else if(k==='ui'){tone(660,.05,'square',.04)}else if(k==='bad'){tone(140,.2,'square',.06,.6)}
  else if(k==='win'){tone(523,.3,'triangle',.1);setTimeout(()=>tone(659,.3,'triangle',.1),200);setTimeout(()=>tone(784,.6,'triangle',.1),400)}}
+SPECS.bayang={name:'Bayang',skin:0x35183e,body:0x38183f,sleeve:0x532656,hand:0x7b3a72,pants:0x32143f,shoe:0x21142c,bw:.61,face:{skin:'#3b1b44',mask:'#2a1233',nobrow:1}};
 const HAIRC={godai:'#1c1a22',retrobro:'#7a4a24',girang:'#a4a4ac',bewok:'#16161a',bagas:'#2f7bff',harsa:'#f0c020',wulan:'#2a1f1c',arman:'#17171b'};
 function makeArmor(P){const AV=2;
  const A=new T.Group(),K=0x0e0e14,K2=0x1c1c26,K3=0x2a2a38,S=0xaab0ba,S2=0x6a7080,R=0xc01824,E=new T.MeshBasicMaterial({color:0xff2030}),E2=new T.MeshBasicMaterial({color:0xff8090}),ED=new T.MeshBasicMaterial({color:0x6a0818}),GL=new T.MeshBasicMaterial({color:0xff4030});
@@ -387,7 +440,244 @@ function mkSentaur(){const g=new T.Group(),h=makeHuman({simple:1,skin:0x8aa070,b
  add(g,.85,.75,1.9,0x6a4426,0,1.05,-.35);add(g,.2,.7,.2,0x2a1a10,0,1.0,-1.42);
  const legs=[];[[-.3,.4],[.3,.4],[-.3,-1.1],[.3,-1.1]].forEach(([x,z])=>{const l=new T.Group();l.position.set(x,.8,z);add(l,.24,.7,.24,0x5a3820,0,-.35,0);add(l,.28,.16,.3,0x1a1410,0,-.74,.02);g.add(l);legs.push(l)});
  return {g:mark(g),parts:h.parts,legs}}
-function mkHeroZ(k){if(k==='batu')return mkGolem();if(k==='sentaur')return mkSentaur();const jg=k==='jagal';
+// Algojo RPG: desain referensi, memakai pivot animasi makeHuman yang sama.
+function mkAlgojoRpg(){
+ const skin=0xc52b29, red=0x9e201e, dark=0x211f26, hair=0x16151c;
+ const iron=0x373945, ironLight=0x5e616e, bronze=0xa97441, leather=0x573823, boot=0x2a2121;
+ // Faceted volumes keep the RPG style without making the limbs look rectangular.
+ function mass(group,w,h,d,c,x,y,z,rz=0){
+  const m=new T.Mesh(new T.SphereGeometry(1,8,6),mat(c));
+  m.scale.set(w/2,h/2,d/2);m.position.set(x,y,z);m.rotation.z=rz;group.add(m);return m;
+ }
+ const fierce=new T.MeshLambertMaterial({map:tex(cv(64,64,x=>{
+  x.fillStyle='#be2b24';x.fillRect(0,0,64,64);
+  function poly(c,pts){x.fillStyle=c;x.beginPath();x.moveTo(...pts[0]);pts.slice(1).forEach(p=>x.lineTo(...p));x.closePath();x.fill()}
+  poly('#8a201e',[[0,23],[16,18],[31,26],[43,21],[64,19],[64,46],[49,46],[42,34],[22,34],[15,47],[0,47]]);
+  for(const s of [-1,1]){
+   x.save();x.translate(32,0);x.scale(s,1);
+   poly('#371719',[[5,29],[9,22],[24,17],[28,25],[21,34],[10,34]]);
+   poly('#d38a29',[[7,29],[22,24],[24,28],[17,31],[10,32]]);
+   poly('#22191b',[[4,26],[10,20],[25,16],[28,20],[14,25],[7,30]]);
+   x.restore();
+  }
+  poly('#d94b39',[[28,26],[35,26],[40,40],[35,43],[26,41]]);
+  poly('#4d1718',[[22,51],[27,47],[36,47],[44,51],[42,53],[35,51],[28,51],[23,54]]);
+  poly('#8d201d',[[23,13],[40,13],[38,15],[24,16]]);
+ } ))});
+ const h=makeHuman({skin,body:skin,sleeve:skin,pants:0x19191d,shoe:boot,hand:iron,bw:1.18,ftm:fierce,
+  hair(head,a){
+   // One continuous silhouette: low hairline, swept crown, covered temples and nape.
+   const edge=[[-.48,.66,.46],[-.24,.735,.469],[0,.666,.471],[.24,.738,.469],[.48,.67,.46],
+    [.50,.47,.20],[.50,.46,-.26],[.477,.41,-.465],[0,.39,-.50],
+    [-.477,.41,-.465],[-.50,.46,-.26],[-.50,.47,.20]];
+   const upper=[[-.463,.88,.47],[-.235,.961,.474],[-.025,1.005,.475],[.228,.972,.474],[.46,.902,.47],
+    [.503,.938,.21],[.50,.938,-.27],[.468,.906,-.464],[.055,.932,-.52],
+    [-.466,.90,-.464],[-.505,.918,-.27],[-.50,.916,.20]];
+   const peak=[-.025,1.035,.15],back=[.045,1.024,-.29],v=[],palette=[],ix=[];
+   const tri=(p,q,r,c)=>{const q0=v.length/3;v.push(...p,...q,...r);palette.push(c);ix.push(q0,q0+1,q0+2)};
+   for(let n=0;n<edge.length;n++){
+    const k=(n+1)%edge.length,c=n%3===0?1:0;
+    tri(edge[n],upper[n],upper[k],c);tri(edge[n],upper[k],edge[k],c);
+    const crown=n<=4||n===11?peak:back;
+    tri(upper[n],crown,upper[k],n===1||n===10?2:c);
+   }
+   tri(upper[5],back,peak,1);tri(upper[11],peak,back,0);
+   const g=new T.BufferGeometry();
+   g.setAttribute('position',new T.Float32BufferAttribute(v,3));g.setIndex(ix);
+   const ordered=[];for(let c=0;c<3;c++){const start=ordered.length;palette.forEach((k,n)=>{if(k===c)ordered.push(ix[n*3],ix[n*3+1],ix[n*3+2])});g.addGroup(start,ordered.length-start,c)}g.setIndex(ordered);g.computeVertexNormals();
+   const cover=new T.Mesh(g,[hair,0x201e26,0x2e2a35].map(c=>new T.MeshLambertMaterial({color:c,side:T.DoubleSide})));
+   cover.name='algojo-full-hair';head.add(cover);
+   for(const s of [-1,1]){
+    a(head,.14,.26,.23,red,s*.46,.47,.02);
+    mass(head,.15,.28,.34,hair,s*.453,.436,.198,s*.13);
+    a(head,.274,.099,.115,0x862622,s*.208,.540,.448,{rz:s*.28});
+    a(head,.14,.31,.18,dark,s*.386,.30,.443,{rz:s*.12});
+
+   }
+   const jaw=new T.Shape();const outline=[[-.42,.36],[-.31,.26],[-.194,.17],[-.136,.137],[.136,.137],[.194,.17],[.31,.26],[.42,.36],[.425,.04],[.31,-.13],[.16,-.255],[.055,-.28],[-.06,-.259],[-.16,-.274],[-.31,-.15],[-.426,.037]];jaw.moveTo(...outline[0]);for(const pt of outline.slice(1))jaw.lineTo(...pt);jaw.closePath();const beard=new T.Mesh(new T.ExtrudeGeometry(jaw,{depth:.15,bevelEnabled:false}),mat(hair));beard.name='algojo-full-beard';beard.position.z=.431;head.add(beard);
+   for(const s of [-1,1])a(head,.155,.34,.072,dark,s*.227,.008,.584,{rz:s*.23});a(head,.15,.33,.071,0x29252f,0,-.065,.601);
+   mass(head,.22,.16,.18,0xb8342c,0,.35,.466);
+
+  },
+  body_fn(body,a){
+   mass(body,1.44,.66,.75,skin,0,.43,.005);
+   for(const s of [-1,1]){
+    mass(body,.66,.38,.44,skin,s*.298,.433,.255,-s*.11);
+    mass(body,.40,.23,.24,0xa92220,s*.194,.231,.255);
+    mass(body,.32,.19,.25,0xb52722,s*.159,.119,.236);
+    mass(body,.55,.40,.36,0xae2522,s*.27,.43,-.195,s*.18);
+   }
+   mass(body,.99,.43,.57,red,0,.20,.025);
+   a(body,.137,.93,.068,leather,0,.361,.395,{rz:.86});
+   a(body,.153,.14,.045,bronze,.027,.382,.443,{rz:.86});
+   a(body,1.073,.12,.48,leather,0,.08,.034);
+   a(body,.2,.13,.055,bronze,0,.075,.295);
+   a(body,.10,.07,.028,0x31241e,0,.075,.326);
+   a(body,.31,.23,.065,0x7f2927,0,-.05,.225);
+  },
+  prop(){
+   const p=new T.Group(), axe=new T.Group();
+   p.name='algojo-axe';p.add(axe);
+   axe.position.set(.01,-.47,.085);axe.rotation.x=.12;axe.rotation.z=-.70;
+   add(axe,.115,1.48,.115,0x66442d,0,-.03,0);
+   add(axe,.16,.36,.16,leather,0,-.02,0);
+   for(const y of [-.18,-.08,.02,.12])add(axe,.172,.03,.172,0x80604a,0,y,0);
+   for(const y of [-.74,.65])add(axe,.175,.11,.175,bronze,0,y,0);
+   // Planar angular crescent with a distinct light steel cutting edge.
+   function blade(pts,depth,c,x){
+    const s=new T.Shape();s.moveTo(...pts[0]);for(const pt of pts.slice(1))s.lineTo(...pt);s.closePath();
+    const m=new T.Mesh(new T.ExtrudeGeometry(s,{depth,bevelEnabled:false}),mat(c));
+    m.rotation.y=-.64;m.position.set(x,.48,.075);axe.add(m);
+   }
+   blade([[-.15,.40],[.15,.35],[.76,.48],[.88,.25],[.69,-.17],[.40,-.38],[.43,-.17],[.25,-.05],[-.14,-.03]],.13,0x575a68,.065);
+   blade([[.76,.48],[.88,.25],[.69,-.17],[.40,-.38],[.49,-.20],[.58,-.10],[.75,.24],[.63,.39]],.16,0xd2d8de,.08);
+   add(axe,.19,.205,.25,iron,0,.60,.095);
+   add(axe,.037,.13,.16,bronze,.105,.63,.10);
+   return p;
+  }});
+ const P=h.parts;P.head.scale.set(.81,.87,.81);
+ P.head.position.set(0,.555,.105);P.head.rotation.x=.10;
+ // Taper the waist and set a broad base without replacing animated pivots.
+ P.body.children[0].scale.set(.77,.99,1.22);
+ P.legL.position.set(-.255,.485,.046);P.legR.position.set(.255,.485,-.035);
+ P.legL.rotation.z=-.16;P.legR.rotation.z=.16;
+ P.armL.rotation.z=-.13;P.armR.rotation.z=.12;
+ P.body.position.z=.04;
+ for(const [arm,s] of [[P.armL,-1],[P.armR,1]]){
+  mass(arm,.61,.52,.61,skin,s*.028,-.027,.015,s*.13);
+  mass(arm,.48,.46,.51,0xb22623,s*.015,-.235,.054,s*.11);
+  mass(arm,.32,.31,.27,0xba2824,s*.023,-.223,.157,-s*.13);
+  add(arm,.383,.24,.392,iron,0,-.391,.026);
+  add(arm,.344,.058,.352,ironLight,0,-.285,.013);
+  add(arm,.345,.060,.351,dark,0,-.471,.013);
+  add(arm,.048,.048,.021,bronze,s*.087,-.36,.187);
+ }
+ const pauldron=new T.Group();pauldron.name='algojo-single-pauldron';pauldron.scale.set(-1.28,1.22,1.28);P.armL.add(pauldron);
+ add(pauldron,.56,.16,.59,dark,.015,.035,0,{rz:-.30});
+ mass(pauldron,.62,.34,.63,iron,.023,.121,0,-.28);
+ add(pauldron,.33,.115,.37,ironLight,-.012,.208,-.035,{rz:-.25});
+ add(pauldron,.31,.14,.43,iron,.11,-.076,0,{rz:-.25});
+ for(const leg of [P.legL,P.legR]){
+  mass(leg,.38,.36,.36,0x19191d,0,-.128,.012);
+  add(leg,.29,.235,.31,boot,0,-.357,.01);
+  add(leg,.27,.054,.29,leather,0,-.25,.02);
+ }
+ mark(h.g);return h;
+}
+// Bayang: model low-poly orisinal; memakai rig dan animasi hero RPG.
+function bayangPlate(p,pts,depth,color,z,light=0){
+ const s=new T.Shape();pts.forEach(([x,y],i)=>i?s.lineTo(x,y):s.moveTo(x,y));s.closePath();
+ const geo=new T.ExtrudeGeometry(s,{depth,bevelEnabled:true,bevelThickness:.02,bevelSize:.018,bevelSegments:1,steps:1});
+ const m=new T.Mesh(geo,light?new T.MeshBasicMaterial({color}):mat(color));m.position.z=z;p.add(m);return m
+}
+function mkBayangBlade(){
+ const b=new T.Group();b.name='bayang-cyan-blade';
+ add(b,.11,.11,.52,0x22142e,0,-.02,.14);
+ const s=new T.Shape();
+ s.moveTo(-.65,.30);s.quadraticCurveTo(-.44,-.08,-.15,-.13);s.quadraticCurveTo(.45,-.24,.67,.24);
+ s.quadraticCurveTo(.80,.42,.74,.53);s.quadraticCurveTo(.97,.30,.78,.04);
+ s.quadraticCurveTo(.63,-.31,.23,-.39);s.lineTo(.12,-.49);s.lineTo(.02,-.41);
+ s.quadraticCurveTo(-.50,-.39,-.65,.30);s.closePath();
+ const g=new T.ExtrudeGeometry(s,{depth:.065,bevelEnabled:true,bevelSize:.036,bevelThickness:.025,bevelSegments:1,curveSegments:9});
+ const m=new T.Mesh(g,[new T.MeshBasicMaterial({color:0x27d9f2}),new T.MeshBasicMaterial({color:0xaffaff})]);m.position.set(0,-.16,.43);b.add(m);
+ add(b,.19,.19,.17,0x693572,0,-.11,.38);
+ return b
+}
+function mkBayang(S){
+ const h=makeHuman(S),P=h.parts;
+ P.head.children[0].visible=false;
+ const mask=new T.Mesh(new T.IcosahedronGeometry(.52,1),mat(0x35183e,{flatShading:true}));mask.scale.set(.84,1,.76);mask.position.set(0,.45,0);P.head.add(mask);
+ const crest=bayangPlate(P.head,[[-.26,.28],[-.37,.63],[-.29,.91],[-.51,1.23],[-.24,1.17],[-.01,1.02],[.23,.81],[.31,.49],[.16,.24],[0,.12]],.16,0x652450,.23);
+ crest.name='bayang-crest';
+ bayangPlate(P.head,[[0,.16],[.22,.41],[.16,.72],[-.02,.96],[-.30,1.16],[-.05,1.08],[.22,.9],[.39,.65],[.34,.39]],.035,0xad3e78,.418);
+ for(const q of [-1,1]){
+  const pts=(a)=>a.map(([x,y])=>[q*x,y]);
+  const fin=bayangPlate(P.head,pts([[.14,.19],[.33,.54],[.45,.66],[.72,.98],[.61,.60],[.52,.32],[.35,.16]]),.13,0x482052,-.09);
+  fin.rotation.y=q*.36;
+  // Two beveled cheek plates with flush emissive inlays, not floating blocks.
+  const cheek=new T.Shape();pts([[.043,.279],[.054,.359],[.33,.458],[.357,.374],[.27,.269],[.135,.204]]).forEach(([x,y],i)=>i?cheek.lineTo(x,y):cheek.moveTo(x,y));cheek.closePath();
+  const socket=new T.Mesh(new T.ExtrudeGeometry(cheek,{depth:.13,bevelEnabled:false}),mat(0x3f1b4d));socket.position.z=.265;P.head.add(socket);
+  const inlay=bayangPlate(P.head,pts([[.075,.312],[.287,.417],[.235,.325],[.113,.269]]),.001,0x67faff,0,1);
+  const flat=new T.Shape();pts([[.075,.312],[.287,.417],[.235,.325],[.113,.269]]).forEach(([x,y],i)=>i?flat.lineTo(x,y):flat.moveTo(x,y));flat.closePath();
+  inlay.geometry.dispose();inlay.geometry=new T.ShapeGeometry(flat);
+  const wrap=(geo,fn)=>{const a=geo.attributes.position;for(let i=0;i<a.count;i++)a.setZ(i,fn(Math.abs(a.getX(i)),a.getZ(i)));geo.computeVertexNormals();geo.computeBoundingSphere()};
+  wrap(socket.geometry,(x,z)=>z+(z/.13)*(.551-.25*x-.395));
+  wrap(inlay.geometry,x=>.556-.25*x);
+  inlay.name='bayang-eye';
+  const mantle=bayangPlate(P.body,pts([[.08,.49],[.36,.58],[.74,.95],[.68,.61],[.93,.81],[.75,.44],[.48,.27],[.27,.34]]),.10,q<0?0x672562:0x813568,-.12);
+  mantle.rotation.y=q*.34;mantle.name='bayang-mantle';
+  const cape=bayangPlate(P.body,pts([[.12,.56],[.34,.49],[.56,.17],[.64,-.35],[.51,-.13],[.40,-.44],[.32,-.56],[.30,-.10],[.16,-.04]]),.065,q<0?0x411d54:0x532356,-.27);
+  cape.rotation.y=q*.33;
+  bayangPlate(P.body,pts([[.07,.49],[.34,.48],[.32,.32],[.16,.16],[.10,.23]]),.045,0x793769,.20);
+ }
+ bayangPlate(P.body,[[0,.43],[.085,.34],[0,.18],[-.085,.34]],.025,0xfd5cd4,.279,1);
+ P.prop=mkBayangBlade();P.armR.add(P.prop);
+ mark(h.g);return h
+}
+
+function mkJagalRpg(){
+ const g=new T.Group(),P={},skin=0xa78a72,skinLit=0xb99a7e,ink=0x382529,steel=0x8e9297,edge=0xc2c6c6,leather=0x512e23;
+ const mk=(parent,name,x,y,z)=>{const p=new T.Group();p.position.set(x,y,z);parent.add(p);P[name]=p;return p};
+ const ballGeo=new T.IcosahedronGeometry(1,1);
+ const lump=(p,c,x,y,z,sx,sy,sz)=>{const m=new T.Mesh(ballGeo,mat(c,{flatShading:true}));m.position.set(x,y,z);m.scale.set(sx,sy,sz);p.add(m);return m};
+ const b=mk(g,'body',0,.54,0),hd=mk(b,'head',0,1.01,.23);b.name='jagal-heavy-body';
+ lump(b,ink,0,.13,0,.62,.26,.43);
+ lump(b,skin,0,.53,0,.68,.63,.51);
+ lump(b,skinLit,0,.39,.22,.67,.49,.49);
+ lump(b,skin,0,.85,-.08,.74,.30,.43);
+ const belt=add(b,1.20,.14,.84,leather,0,.12,.095);belt.rotation.z=.09;
+ add(b,.19,.16,.08,0x9d6d47,-.05,.124,.55);
+ const apron=bayangPlate(b,[[-.44,.02],[.38,.14],[.50,-.32],[.33,-.44],[.14,-.37],[-.07,-.49],[-.27,-.41],[-.47,-.33]],.045,0xa6a194,.44);
+ apron.name='jagal-apron';apron.rotation.x=.28;
+ for(const [x,y,z,c,w,h] of [[-.24,-.11,.49,0x71675a,.26,.17],[.21,-.20,.46,0x554449,.19,.095],[-.1,-.30,.45,0x77665c,.13,.10]]){
+  const p=add(b,w,h,.012,c,x,y,z);p.rotation.z=.23;
+ }
+ for(let i=0;i<6;i++){
+  const t=i/5,v=add(b,.17,.245,.09,leather,.43-.74*t,1.015-.75*t,.28+.41*Math.sin(Math.PI*t));v.rotation.z=-.71;
+ }
+ for(const side of [-1,1]){
+  const suffix=side<0?'L':'R',a=mk(b,'arm'+suffix,.67*side,.83,0),l=mk(g,'leg'+suffix,.34*side,.50,0);
+  lump(a,skinLit,side*.09,-.12,0,.31,.36,.29);
+  lump(a,skin,side*.135,-.38,.018,.245,.30,.235);
+  const w=lump(a,leather,side*.143,-.50,.03,.24,.17,.245);w.rotation.z=side*.16;
+  lump(a,0x643b2f,side*.145,-.62,.04,.20,.19,.21);
+  add(a,.12,.055,.07,steel,side*.145,-.51,.25);
+  lump(l,0x2e4544,0,-.20,-.03,.30,.40,.29);
+  lump(l,0x243533,0,-.37,.02,.27,.16,.3);
+  lump(l,skin,0,-.415,.17,.255,.12,.29);
+  for(let i=0;i<4;i++)lump(l,i%2?skin:skinLit,-.15+i*.098,-.43,.377-.019*i,.058,.054,.074);
+ }
+ hd.name='jagal-jaw';
+ lump(hd,skinLit,0,.255,0,.435,.44,.386);
+ lump(hd,0x73544c,0,.10,.105,.403,.28,.34);
+ lump(hd,ink,0,.102,.303,.30,.117,.095);
+ const nose=lump(hd,0x926753,0,.232,.375,.135,.12,.12);nose.rotation.z=.10;
+ for(const s of [-1,1]){
+  lump(hd,skin,s*.385,.23,-.028,.11,.138,.075);
+  lump(hd,0x503535,s*.172,.32,.315,.155,.093,.091);
+  lump(hd,0xffead1,s*.166,.306,.389,.108,.048,.041);
+  lump(hd,0x832221,s*.152,.303,.421,.032,.039,.017);
+  const br=add(hd,.28,.075,.07,0x4b3028,s*.159,.37,.38);br.rotation.z=s*.29;
+  for(let i=0;i<3;i++){const tooth=add(hd,.058,.064+i*.014,.035,i%2?0xc8b184:0xe0cca0,s*(.052+i*.074),.106+i*.015,.397-i*.012);tooth.rotation.z=s*(i-.7)*.16;}
+ }
+ const tuft=lump(hd,0x465032,.015,.635,-.075,.123,.165,.092);tuft.rotation.z=-.26;
+ const hair=lump(hd,0x3d442e,.018,.50,-.19,.35,.18,.20);hair.rotation.z=-.10;
+ for(let i=0;i<3;i++){const staple=add(hd,.09,.034,.031,steel,.24+i*.022,.485-i*.048,.255+i*.01);staple.rotation.z=-.42}
+ const cleaver=new T.Group();cleaver.name='jagal-cleaver';P.armL.add(cleaver);cleaver.position.set(-.135,-.59,.065);cleaver.rotation.z=.16;
+ add(cleaver,.105,.31,.11,ink,0,-.083,0);
+ bayangPlate(cleaver,[[-.09,-.16],[.38,-.19],[.47,-.38],[.36,-.69],[-.12,-.68],[-.17,-.49]],.087,steel,.02);
+ bayangPlate(cleaver,[[-.15,-.49],[-.105,-.65],[.36,-.66],[.47,-.38],[.425,-.59],[.37,-.71],[-.14,-.71]],.035,edge,.104);
+ const hook=new T.Group();hook.name='jagal-chain-hook';P.armR.add(hook);P.prop=hook;P.idleCleaver=cleaver;cleaver.userData.keepGrip=true;
+ hook.position.set(.13,-.52,.09);
+ const links=new T.TorusGeometry(.087,.025,5,10);
+ for(let i=0;i<4;i++){const m=new T.Mesh(links,mat(i%2?steel:0x62666b));m.position.set(.045*Math.sin(i*.68),-.02-i*.088,.018+i*.052);m.rotation.y=i%2?1.10:.05;hook.add(m)}
+ const blade=new T.Group();blade.position.set(.05,-.225,.19);blade.rotation.z=-1.22;hook.add(blade);
+ bayangPlate(blade,[[-.05,.10],[.20,.015],[.35,-.14],[.36,-.40],[.24,-.57],[.02,-.62],[-.22,-.47],[-.28,-.25],[-.18,-.37],[.02,-.45],[.14,-.43],[.20,-.32],[.18,-.19],[.08,-.10],[-.095,-.065]],.09,steel,.015);
+ bayangPlate(blade,[[.31,-.16],[.36,-.27],[.34,-.44],[.225,-.60],[.02,-.64],[-.19,-.50],[-.27,-.28],[-.20,-.35],[-.145,-.47],[.025,-.585],[.205,-.55],[.29,-.42]],.028,edge,.108);
+ return {g:mark(g),parts:P}
+}
+
+function mkHeroZ(k){if(k==='jagal')return mkJagalRpg();if(k==='algojo')return mkAlgojoRpg();if(k==='batu')return mkGolem();if(k==='sentaur')return mkSentaur();const jg=k==='jagal';
  const h=makeHuman({simple:1,skin:jg?0x9ab880:0xa87898,body:jg?0x6a4a3a:0x9a1c1c,pants:jg?0x33281e:0x16141a,bw:.85,face:{zed:1,skin:jg?'#9ab880':'#a87898',mouth:'open',angry:1,brow:'#111',bt:7},
   hair(h,a){if(jg){a(h,.94,.2,.94,0x5a1a1a,0,.95,0)}else{a(h,.96,.5,.96,0x14121a,0,.74,-.02);for(const sx of[-.34,.34])a(h,.14,.55,.14,0xd8d0b8,sx,1.15,0)}},
   body_fn(b,a){if(jg){a(b,.95,.62,.62,0x9ab880,0,.12,.14);a(b,.6,.5,.08,0xd8d0c0,0,.14,.47);a(b,.2,.3,.05,0x8a1010,-.1,.14,.52)}else{for(const sx of[-.55,.55])a(b,.34,.2,.46,0x8a1018,sx,.7,0)}},
@@ -404,10 +694,10 @@ function lepasOjol(u){if(!u.ojol)return;for(const g of u.ojol)if(g.parent)g.pare
 function setForm(u,on){if(!u.armor)return;const P=u.P,keep=new Set(u.armor.list);keep.add(P.prop);
  const hide=[];for(const p of[P.head,P.body,P.armL,P.armR,P.legL,P.legR])p.children.forEach(c=>{if(!keep.has(c)&&c!==P.head&&c!==P.armL&&c!==P.armR)hide.push(c)});
  hide.forEach(c=>c.visible=!on);u.armor.list.forEach(o=>o.visible=on);if(u.armor.arms)for(const [a,sx] of u.armor.arms)a.rotation.z=on?sx*.42:0}
-function portrait(cn,u){const x=cn.getContext('2d');x.fillStyle='#2a303c';x.fillRect(0,0,cn.width,cn.height);const t=faceTex(u.face);x.imageSmoothingEnabled=false;x.drawImage(t.image,0,cn.height-58,64,58);
+function portrait(cn,u){if(u.spec==='bayang'){const x=cn.getContext('2d');x.fillStyle='#20172f';x.fillRect(0,0,64,58);x.save();x.translate(32,27);x.scale(1.08,1.08);x.translate(-32,-27);const p=(c,pts)=>{x.fillStyle=c;x.beginPath();pts.forEach(([a,b],i)=>i?x.lineTo(a,b):x.moveTo(a,b));x.closePath();x.fill()};p('#6a2a69',[[6,9],[26,19],[19,2],[42,10],[53,27],[60,10],[56,38],[33,55],[9,38]]);p('#ad3d80',[[20,2],[41,12],[52,29],[32,48],[29,28]]);p('#72f6ff',[[14,31],[29,38],[19,39]]);p('#72f6ff',[[35,38],[50,29],[44,39]]);x.restore();return}const x=cn.getContext('2d');x.fillStyle='#2a303c';x.fillRect(0,0,cn.width,cn.height);const t=faceTex(u.face);x.imageSmoothingEnabled=false;x.drawImage(t.image,0,cn.height-58,64,58);
  const hc=HAIRC[u.spec];if(u.spec==='godai'){const bl=(x0,y0,w,hh,c)=>{x.fillStyle=c;x.fillRect(x0,y0,w,hh);x.fillStyle='#8c8aa4';x.fillRect(x0,y0,w,2)};x.fillStyle='#14131a';x.fillRect(0,6,64,12);x.fillRect(0,8,5,20);x.fillRect(59,8,5,20);
   bl(2,3,18,10,'#1c1a22');bl(22,1,16,11,'#3a3846');bl(40,3,22,10,'#1c1a22');x.fillStyle='#1c1a22';x.fillRect(5,14,22,6);x.fillRect(37,14,22,6);x.fillStyle='#14131a';x.fillRect(5,20,12,3);x.fillRect(47,20,12,3)}else if(hc){x.fillStyle=hc;x.fillRect(0,0,64,14)}if(u.spec==='bagas'){x.fillStyle='#f4f4f4';x.fillRect(0,13,64,5)}}
-const WEAP={bagas:['🔨','Palu'],harsa:['🔫','Pistol'],wulan:['🪃','Ketapel'],arman:['🔫','Senapan'],retrobro:['🔧','Kunci inggris'],godai:['🥊','Knuckle (tinju)'],girang:['💨','Senapan angin'],bewok:['🥊','Tinju']};
+const WEAP={bayang:['\u263E','Sabit roh'],bagas:['🔨','Palu'],harsa:['🔫','Pistol'],wulan:['🪃','Ketapel'],arman:['🔫','Senapan'],retrobro:['🔧','Kunci inggris'],godai:['🥊','Knuckle (tinju)'],girang:['💨','Senapan angin'],bewok:['🥊','Tinju']};
 
 // ================= Benteng Fajar RPG: pertarungan giliran, tampak samping =================
 const Q=new URLSearchParams(location.search);
@@ -416,6 +706,7 @@ let SPEED=1,AUTO=false,TURBO=DBG?(+Q.get('turbo')||1):1;
 
 // ---------- data hero (urutan sama dengan Benteng Fajar)
 const HEROES={
+ bayang:{role:'Pemburu bayangan · sabit roh',hp:450,atk:53,spd:12,cd:4,sk:'DAGGER',desc:'Dispersion: 15% ke penyerang, lebih kecil ke yang lain. Dagger menyerang sepanjang jejak dan menandai lawan selama 5 giliran; Selama ada lawan bertanda, Bayang bebas memilih sasaran meski dipancing Algojo. Desolate: +50 damage dan menembus Bertahan pada target bertanda. Pasif menahan 15% damage; Bertahan menahan 90%. Pakai Dagger untuk membuka Haunt.'},
  bagas:{role:'Tukang · palu',hp:330,atk:56,spd:8,cd:3,sk:'BANTING',desc:'Hantam tanah: semua musuh terluka, zombie bisa pusing 1 giliran.'},
  harsa:{role:'Insinyur · pistol',hp:250,atk:44,spd:9,cd:3,sk:'PERBAIKI',desc:'Perbaiki zirah tim: semua hero dapat perisai yang menahan damage.',ranged:1},
  wulan:{role:'Perawat · ketapel',hp:270,atk:36,spd:10,cd:3,sk:'RAWAT',desc:'Sembuhkan semua hero dan bangunkan yang pingsan.',ranged:1},
@@ -424,7 +715,7 @@ const HEROES={
  girang:{role:'Mandor · senapan angin',hp:260,atk:48,spd:8,cd:3,sk:'GELOMBANG',desc:'Gelombang suara: lukai semua musuh dan hempaskan zombie.',ranged:1},
  bewok:{role:'Penjaga · tinju',hp:470,atk:64,spd:6,cd:3,sk:'TABRAK',desc:'Pakai jaket ojol, ngebut naik motor, tabrak sampai meledak.'},
  godai:{role:'Pelari · knuckle',hp:280,atk:46,spd:13,cd:6,sk:'KSATRIA',desc:'Berubah jadi Ksatria Gerhana 6 giliran, jurus jadi BURST PUNCH. Bertahan saat berubah = api menyala.'}};
-const HKEYS=['bagas','harsa','wulan','arman','retrobro','girang','bewok','godai'];
+const HKEYS=['bagas','harsa','wulan','arman','retrobro','girang','bewok','godai','bayang'];
 
 // ---------- data musuh
 const FOES={
@@ -513,16 +804,17 @@ function toast(t){const e=$('toast');e.textContent=t;e.classList.remove('hide');
 
 // ---------- unit
 let allies=[],foes=[],G=null;
+const heroKit=u=>!!u?.d, sideTeam=s=>s==="h"?allies:foes, team=u=>sideTeam(u.side), opponents=u=>sideTeam(u.side==="h"?"f":"h"), stepX=u=>u.side==="h"?-1:1;
 const FACE_H=-Math.PI/2+.55,FACE_F=Math.PI/2-.55;
 function measure(g){g.updateMatrixWorld(true);return new T.Box3().setFromObject(g).max.y}
-function mkHero(key){const S=SPECS[key],d=HEROES[key],h=makeHuman(S);const g=h.g;g.scale.setScalar(1.12);
- const u={side:'h',key,spec:key,face:S.face,name:S.name,d,g,P:h.parts,hp:d.hp,max:d.hp,atk:d.atk,spd:d.spd,cd:0,stun:0,def:false,shield:0,buff:0,form:0,h:measure(g)};
+function mkHero(key,side="h"){const S=SPECS[key],d=HEROES[key],h=key==='bayang'?mkBayang(S):makeHuman(S);const g=h.g;g.scale.setScalar(key==='bayang'?1.24:1.12);
+ const u={side,key,spec:key,face:S.face,name:S.name,d,g,P:h.parts,hp:d.hp,max:d.hp,atk:d.atk,spd:d.spd,cd:0,stun:0,def:false,shield:0,buff:0,form:0,h:measure(g)};
  if(key==='godai'){u.armor=makeArmor(u.P);g.add(u.armor);addJoints(u)}
  addBody(u);
  buildSkillFx(u);scene.add(g);return u}
-function mkFoe(type){const s=FOES[type];let h;if(s.hero)h=mkHeroZ(type);else h=makeZombie(type);const g=h.g;g.scale.setScalar(s.sc);
+function mkFoe(type,side="f"){const s=FOES[type];let h;if(s.hero)h=mkHeroZ(type);else h=makeZombie(type);const g=h.g;g.scale.setScalar(s.sc);
  if(!s.hero)h.parts.armL.rotation.x=h.parts.armR.rotation.x=-1.4;
- const u={side:'f',type,name:s.n,s,g,P:h.parts,legs:h.legs,hp:s.hp,max:s.hp,atk:s.atk,spd:s.spd,stun:0,imm:0,immCd:0,sk:type==='jagal'?1:type==='sentaur'?0:2,rush:0,broke:0,wind:0,grow:0,big:0,cabik:0,h:measure(g),marks:new Map(),penyerang:new Set()};u.h0=u.h;
+ const u={side,type,name:s.n,s,g,P:h.parts,legs:h.legs,hp:s.hp,max:s.hp,atk:s.atk,spd:s.spd,stun:0,imm:0,immCd:0,sk:type==='jagal'?1:type==='sentaur'?0:2,rush:0,broke:0,wind:0,grow:0,big:0,cabik:0,h:measure(g),marks:new Map(),penyerang:new Set()};u.h0=u.h;
  if(type==='batu')u.tree=mkTree(u);if(type==='jagal')u.blades=mkBlades(u);
  scene.add(g);return u}
 function mkTree(u){const hand=new T.Group();hand.position.set(0,-1.5,0);hand.rotation.x=TREE_HOLD;
@@ -531,7 +823,7 @@ function mkTree(u){const hand=new T.Group();hand.position.set(0,-1.5,0);hand.rot
  for(const [x,y,z,r,c] of[[0,0,3.3,.75,0x3f7a30],[.5,.25,2.9,.45,0x4e9038],[-.45,-.2,3,.5,0x2f6428],[.1,.5,3.4,.4,0x5aa040]]){const m=new T.Mesh(new T.DodecahedronGeometry(r,0),mat(c,{flatShading:true}));m.position.set(x,y,z);hand.add(m)}
  u.P.armR.add(hand);mark(hand);hand.visible=false;return hand}
 function mkBlades(u){return [u.P.armL,u.P.armR].map(a=>{const g=new T.Group();g.position.y=-.46;add(g,.1,.34,.1,0x4a2c14,0,-.12,0);add(g,.1,.62,.42,0xd8dce4,0,-.58,.12);add(g,.11,.62,.07,0xb01018,0,-.58,.36);add(g,.11,.1,.42,0x707478,0,-.28,.12);g.visible=false;a.add(g);mark(g);return g})}
-function showBlades(f,on){for(const b of f.blades)b.visible=on;if(f.P.prop)f.P.prop.visible=!on}
+function showBlades(f,on){for(const b of f.blades)b.visible=on;if(f.P.prop)f.P.prop.visible=!on;if(f.P.idleCleaver)f.P.idleCleaver.visible=!on}
 const raiseBlades=(f,k)=>{f.P.armL.rotation.set(-2.9*k,0,-.3*k);f.P.armR.rotation.set(-2.9*k,0,.3*k)};
 function place(u,x,z,ry){u.hx=x;u.hz=z;u.ry=ry;u.g.position.set(x,0,z);u.g.rotation.set(0,ry,0)}
 const alive=a=>a.filter(u=>u.hp>0);
@@ -539,7 +831,7 @@ const alive=a=>a.filter(u=>u.hp>0);
 const HPOS={1:[[2.9,0]],2:[[3,-3],[2.8,3]],3:[[2.3,-5.4],[3.4,-.2],[2.2,5]],4:[[1.7,-5.4],[3.7,-2.2],[1.8,1.4],[3.8,4.8]]};
 const FPOS={1:[[-2.9,0]],2:[[-3,-3],[-2.8,3]],3:[[-2.3,-5.4],[-3.4,-.2],[-2.2,5]],4:[[-1.9,-5.4],[-3.8,-2.2],[-1.9,1.5],[-3.7,5]]};
 
-function clearUnits(){for(const u of allies.concat(foes)){scene.remove(u.g);if(u.warn)scene.remove(u.warn);if(u.aura)scene.remove(u.aura);if(u.marks)clearMarks(u)}allies=[];foes=[]}
+function clearUnits(){clearBayang();for(const u of allies.concat(foes)){chargeAuraOff(u);if(u.hands)handsOff(u);scene.remove(u.g);if(u.warn)scene.remove(u.warn);if(u.aura)scene.remove(u.aura);if(u.marks)clearMarks(u)}allies=[];foes=[]}
 
 // ---------- pose
 // kuda-kuda Ksatria (pose A pilihan pemilik): buas rendah, tangan kiri maju di depan dada, tangan kanan terbuka
@@ -579,6 +871,8 @@ function hpose(lean,tw,l,r,al,ar,x){x=x||{};const o={body:[lean,tw,0],head:[x.he
  o.hand=[x.gun?-(ar[0]+ar[2]+lean):x.hx||0,0,0];o.lift=x.lift||0;return o}
 const HIP=[.1,.75,-.2,-1.5],GUN={gun:1};
 const HS={
+ bayang:{siaga:hpose(.09,.22,[-.2,.16,.15],[.26,.15,.23],[-.37,.37,-.55],[-.55,.36,-.65],{hx:-.50}),
+  atk:hpose(.22,-.5,[-.48,.14,.44],[.32,.17,.25],[-.48,.24,-.5],[-1.72,.04,0],{hx:-.35})},
  godai:{siaga:hpose(.1,.3,[-.35,.1,.35],[.12,.14,.4],[-.85,.1,-1.5],[-.55,.18,-1.9]),
   atk:hpose(.25,-.5,[-.55,.1,.5],[.4,.12,.2],[-.7,.2,-1.9],[-1.75,-.05,-.05])},
  bewok:{siaga:hpose(-.08,0,[0,.24,0],[0,.24,0],HIP,HIP),
@@ -606,18 +900,18 @@ function addBody(u){const P=u.P,sfx_=u.armor?'_n':'',legs=[];
   add(h,.25,.28,.27,pm,0,-.12,0);const k=P['knee'+n+sfx_]=sub(h,-.25);add(k,.24,.24,.26,pm,0,-.1,0);add(P['foot'+n+sfx_]=sub(k,-.21),.27,.12,.36,sm,0,0,.04);mark(h)}
  for(const n of['L','R']){const a=P['arm'+n],m=own(a),sm=m[0].material,hm=m[1].material;a.remove(...m);const h=sub(a,0);
   add(h,.2,.3,.22,sm,0,-.11,0);const e=P['elbow'+n+sfx_]=sub(h,-.25);add(e,.19,.24,.21,sm,0,-.09,0);add(e,.18,.15,.2,hm,0,-.26,0);
-  if(n==='R'){const hd=P.hand=sub(e,-.25);if(P.prop){hd.add(P.prop);P.prop.position.y=.5}}mark(h)}
+  if(n==='R'){const hd=P.hand=sub(e,-.25);if(P.prop){hd.add(P.prop);if(u.key==='bayang')P.prop.position.set(0,-.02,-.085);else P.prop.position.y=.5}}mark(h)}
  u.ky=u.ky||new Map();for(const p of Object.values(HS[u.key])){for(const k in p)put(P,k,p[k]);u.g.updateMatrixWorld(true);
   const bb=new T.Box3();for(const l of legs)bb.expandByObject(l);u.ky.set(p,-bb.min.y+p.lift)}
  straight(u)}
 // luruskan semua sendi (dipakai sebelum jurus)
 function straight(u){const P=u.P;for(const k in P)if(k!=='prop'&&P[k])P[k].rotation.set(0,0,0);if(P.armR)P.armR.scale.set(1,1,1)}
-const knight=u=>u.side==='h'&&u.key==='godai'&&u.form>0&&u.hp>0;
+const knight=u=>u.key==='godai'&&u.form>0&&u.hp>0;
 const stance=(u,n)=>knight(u)?KS[n]:HS[u.key][n];
 function posePut(u,p){for(const k in p)put(u.P,k,p[k]);u.g.position.y=u.ky.get(p)}
 function poseMix(u,a,b,k){for(const n in a)if(n!=='lift')put(u.P,n,[lerp(a[n][0],b[n][0],k),lerp(a[n][1],b[n][1],k),lerp(a[n][2],b[n][2],k)]);u.g.position.y=lerp(u.ky.get(a),u.ky.get(b),k)}
 function resetPose(u){const P=u.P;if(!P)return;
- if(u.side==='h'){straight(u);u.g.rotation.order='XYZ';posePut(u,stance(u,'siaga'))}
+ if(heroKit(u)){straight(u);u.g.rotation.order='XYZ';posePut(u,stance(u,'siaga'))}
  else{if(u.tree)u.tree.rotation.x=TREE_HOLD;for(const k of['legL','legR','armL','armR','head','body'])if(P[k])P[k].rotation.set(0,0,0);if(!u.s.hero){P.armL.rotation.x=P.armR.rotation.x=-1.4}}}
 let clock=0;
 function rageOn(f){if(f.rageAura)return;const s=f.g.scale.y||1,a=new T.Group();
@@ -636,10 +930,10 @@ function rageOff(f){f.stack=0;if(f.rageAura){f.g.remove(f.rageAura);f.rageAura=n
 function rageFx(f){f.rageAura.scale.setScalar((1+Math.sin(clock*9)*.08)*(1+.12*((f.stack||1)-1)));if(Math.random()<.35){const m=new T.Mesh(box(.13,.13,.13),fxMat(Math.random()<.5?0xff2010:0xff8030)),x=f.g.position.x+rnd(-1,1),y=f.g.position.y+rnd(0,f.h*.6),z=f.g.position.z+rnd(-.8,.8);m.position.set(x,y,z);
  temp(m,.6,(o,k)=>{o.position.set(x,y+k*1.6,z);o.material.opacity=1-k})}}
 function idle(){for(const u of allies.concat(foes)){if(u.rageAura&&u.hp>0)rageFx(u);if(u.busy||u.hp<=0)continue;const t=clock*2.2+u.hx*3+u.hz;u.g.position.y=Math.abs(Math.sin(t))*.05;
-  if(u.side==='f'){if(u.wind){u.P.armL.rotation.x=-2.8;u.P.armR.rotation.x=-2.8}else if(u.cabik)raiseBlades(u,1);else if(!u.s.hero){u.P.armL.rotation.x=-1.4+Math.sin(t)*.15;u.P.armR.rotation.x=-1.4-Math.sin(t)*.15}u.P.head.rotation.z=u.stun?Math.sin(clock*9)*.2:Math.sin(t*.5)*.06}
+  if(!heroKit(u)){if(u.wind){u.P.armL.rotation.x=-2.8;u.P.armR.rotation.x=-2.8}else if(u.cabik)raiseBlades(u,1);else if(!u.s.hero){u.P.armL.rotation.x=-1.4+Math.sin(t)*.15;u.P.armR.rotation.x=-1.4-Math.sin(t)*.15}u.P.head.rotation.z=u.stun?Math.sin(clock*9)*.2:Math.sin(t*.5)*.06}
   else{const bob=u.g.position.y;posePut(u,stance(u,u.def?'guard':'siaga'));u.g.position.y+=bob*.6;u.P.head.rotation.z=u.stun?Math.sin(clock*9)*.2:0}}}
 
-async function moveTo(u,x,z,dur,hop){const ax=u.g.position.x,az=u.g.position.z,P=u.P;if(u.side==='h')for(const k of['kneeL','kneeR','footL','footR'])put(P,k,[0,0,0]);await tween(dur,k=>{const e=ease(k);u.g.position.set(lerp(ax,x,e),(hop||0)*Math.sin(Math.PI*k),lerp(az,z,e));const sw=Math.sin(k*Math.PI*4)*.8;P.legL.rotation.x=sw;P.legR.rotation.x=-sw;if(u.legs)u.legs.forEach((l,i)=>l.rotation.x=Math.sin(k*20+(i===1||i===2?Math.PI:0))*.7)});P.legL.rotation.x=P.legR.rotation.x=0;if(u.legs)u.legs.forEach(l=>l.rotation.x=0)}
+async function moveTo(u,x,z,dur,hop){const ax=u.g.position.x,az=u.g.position.z,P=u.P;if(heroKit(u))for(const k of['kneeL','kneeR','footL','footR'])put(P,k,[0,0,0]);await tween(dur,k=>{const e=ease(k);u.g.position.set(lerp(ax,x,e),(hop||0)*Math.sin(Math.PI*k),lerp(az,z,e));const sw=Math.sin(k*Math.PI*4)*.8;P.legL.rotation.x=sw;P.legR.rotation.x=-sw;if(u.legs)u.legs.forEach((l,i)=>l.rotation.x=Math.sin(k*20+(i===1||i===2?Math.PI:0))*.7)});P.legL.rotation.x=P.legR.rotation.x=0;if(u.legs)u.legs.forEach(l=>l.rotation.x=0)}
 async function home(u,hop){await moveTo(u,u.hx,u.hz,.3,hop==null?.4:hop);u.g.rotation.set(0,u.ry,0);resetPose(u)}
 const faceTo=(u,x,z)=>{u.g.rotation.y=Math.atan2(x-u.g.position.x,z-u.g.position.z)};
 
@@ -657,7 +951,7 @@ function markHero(f){const lagi=f.bsk>0;f.bsk=BERSERK_TURNS;
  sfx('horn');pop(f,'BERSERK!','#ff3020',1);
  toast((lagi?'😡 Berserk Algojo diperpanjang! ':'😡 Algojo BERSERK! ')+'TANDA MAUT: '+[...f.marks.keys()].map(h=>h.name).join(', '))}
 // Putaran Maut: semua hero yang kena langsung ditandai; kalau Algojo belum berserk, berserk menyala (aturan pemilik)
-function tornadoMark(f){const kena=alive(allies);if(f.hp<=0||!kena.length)return;
+function tornadoMark(f){const kena=alive(opponents(f));if(f.hp<=0||!kena.length)return;
  if(!(f.bsk>0)){f.bsk=BERSERK_TURNS;sfx('horn');pop(f,'BERSERK!','#ff3020',1)}
  for(const h of kena)if(!f.marks.has(h))addMark(f,h,0,1);
  toast('🌪 Putaran Maut! Semua yang kena diberi TANDA MAUT');hud()}
@@ -675,19 +969,19 @@ function markStep(f){for(const [h,m] of f.marks){const s=(.55+.22*m.n)*(1+.06*Ma
 // ---------- damage
 function flash(u){const list=[];u.g.traverse(o=>{if(o.isMesh&&o.visible&&!Array.isArray(o.material)&&o.material.isMeshLambertMaterial){list.push([o,o.material]);o.material=FLASH}});setTimeout(()=>{for(const [o,m] of list)if(o.material===FLASH)o.material=m},90)}
 const FLASH=new T.MeshBasicMaterial({color:0xffffff});
-function hit(t,dmg,opt){opt=opt||{};if(t.hp<=0)return;let d=dmg*rnd(.9,1.1);
- if(t.side==='f'){if(!(t.imm>0)){if(t.rage>0)d*=thirstIn(t);else if(t.def)d*=.4}t.touched=1;if(t.type==='algojo'&&current&&current.side==='h'){t.penyerang.add(current);t.poked=1}}
- else{if(t.def)d*=t.form>0?.37*.85:.37;if(t.form>0)d*=.7} // Ksatria yang Bertahan: 15% lebih tahan lagi
+function hit(t,dmg,opt){opt=opt||{};if(t.hp<=0)return;const hpBefore=t.hp,source=opt.source||current,guard=t.def&&!(opt.desolate&&source?.key==='bayang');let d=dmg*(opt.roll??rnd(.9,1.1));
+ if(!heroKit(t)){if(!(t.imm>0)){if(t.rage>0)d*=thirstIn(t);else if(guard)d*=.4}t.touched=1;if(t.type==='algojo'&&source&&source.side!==t.side){t.penyerang.add(source);t.poked=1}}
+ else{if(t.key==='bayang')d*=guard?.10:.85;else if(guard)d*=t.form>0?.37*.85:.37;if(t.form>0)d*=.7} // Ksatria yang Bertahan: 15% lebih tahan lagi
  d=Math.max(1,Math.round(d));
- let pecah=0;if(t.side==='f'&&t.imm>0){const a=Math.min(t.ward,Math.round(d*TAHAN));t.ward-=a;d-=a;pop(t,'🛡 '+a,'#9fd8ff');
+ let pecah=0;if(t.imm>0){const a=Math.min(t.ward,Math.round(d*TAHAN));t.ward-=a;d-=a;pop(t,'🛡 '+a,'#9fd8ff');
   if(t.ward<=0){pecah=t.type==='algojo';t.imm=0;t.broke=PECAH_CD;if(t.aura){scene.remove(t.aura);t.aura=null}ring(t.hx,.9,t.hz,0xff9040,.4,3,.5,.1);dust(t.hx,t.h*.6,t.hz,0xffb060,16);sfx('crash');pop(t,'PERTAHANAN PECAH!','#ffb060',1);toast('💥 Pertahanan Algojo pecah! '+PECAH_CD+' giliran Algojo rapuh')}}
- if(t.side==='h'&&t.shield>0){const a=Math.min(t.shield,d);t.shield-=a;d-=a;pop(t,'🛡 '+a,'#8fd0ff')}
+ if(t.shield>0){const a=Math.min(t.shield,d);t.shield-=a;d-=a;pop(t,'🛡 '+a,'#8fd0ff')}
  if(d>0){t.hp=Math.max(opt.min||0,t.hp-d);pop(t,'-'+d,t.side==='h'?'#ff7a6a':'#ffe14a',opt.big);flash(t)}
  dust(t.g.position.x,t.h*.55,t.g.position.z,t.side==='h'?0xcc2222:0x77aa55,5);sfx('hit');shake=Math.max(shake,opt.big?.4:.15);
- if(t.hp<=0)die(t);else if(pecah)markHero(t);hud()}
-function die(u){u.def=false;u.wind=0;u.stun=0;rageOff(u);u.rage=0;if(u.warn){scene.remove(u.warn);u.warn=null}if(u.aura){scene.remove(u.aura);u.aura=null}u.imm=0;
- if(u.side==='f'){clearMarks(u);u.penyerang.clear();u.bsk=0}else for(const f of foes){dropMark(f,u);f.penyerang.delete(u)}
- if(u.side==='f'){sfx('groan');tween(.8,k=>{u.g.rotation.x=-1.5*Math.min(1,k*1.6);u.g.position.y=k>.6?-(k-.6)*5:0}).then(()=>{u.g.visible=false})}
+ if(t.hp<=0)die(t);else if(pecah)markHero(t);if(t.key==='bayang'&&source)bayangDispersion(t,source,hpBefore-t.hp);hud()}
+function die(u){clearHauntReadyFire(u);dropBayangMark(u);dropHaunt(u);u.hauntArmed=false;for(const a of opponents(u)){if(a.haunt)for(const c of a.haunt.clones)if(c.t===u)scene.remove(c.g)}u.def=false;u.wind=0;u.stun=0;rageOff(u);u.rage=0;if(u.warn){scene.remove(u.warn);u.warn=null}if(u.aura){scene.remove(u.aura);u.aura=null}u.imm=0;
+ if(u.marks){clearMarks(u);u.penyerang.clear();u.bsk=0}for(const f of opponents(u)){if(f.marks){dropMark(f,u);f.penyerang.delete(u)}}
+ if(!heroKit(u)&&!u.fling){sfx('groan');tween(.8,k=>{u.g.rotation.x=-1.5*Math.min(1,k*1.6);u.g.position.y=k>.6?-(k-.6)*5:0}).then(()=>{u.g.visible=false})}
  else{u.def=false;u.shield=0;u.buff=0;sfx('bad');toast(u.name+' pingsan!');
   if(u.form>0)revertForm(u);
   if(u.fling){u.fling=0;u.flight=flingKO(u)}else tween(.5,k=>{u.g.rotation.x=-1.5*k;u.g.position.y=.25*k})}}
@@ -714,21 +1008,35 @@ async function revertAnim(u){u.form=0;flameOff(u);const x=u.g.position.x,z=u.g.p
  await wait(.28);setForm(u,false);for(const k of ks)put(P,k,JONGKOK[k]);dust(x,.9,z,0x14141a,12);ring(x,.2,z,0xffffff,.3,1.8,.4,.08);await wait(.65);
  const akhir=HS[u.key].siaga;sfx('build');await tween(.55,k=>{mix(JONGKOK,akhir,yj,u.ky.get(akhir),ease(k));gepeng(1-ease(k))});u.g.scale.y=sy;resetPose(u);await wait(.2)}
 function heal(u,n){if(u.hp<=0)return;const a=Math.min(u.max-u.hp,Math.round(n));u.hp+=a;pop(u,'+'+a,'#6aff9a');hud()}
-function revive(u,frac){u.hp=Math.round(u.max*frac);u.g.rotation.set(0,u.ry,0);u.g.position.set(u.hx,0,u.hz);resetPose(u);pop(u,'BANGKIT','#6aff9a',1);hud()}
+function revive(u,frac){u.hp=Math.round(u.max*frac);u.g.visible=true;u.g.rotation.set(0,u.ry,0);u.g.position.set(u.hx,0,u.hz);resetPose(u);pop(u,'BANGKIT','#6aff9a',1);hud()}
 const power=u=>u.atk*(u.buff>0?1.5:1)*(u.form>0?1.45:1);
 
 // ---------- aksi hero
 const API_ATK=1.98; // hantaman api sesudah Bertahan: damage dasar 396 (Burst Punch 200), angka pemilik
-// Bertahan hanya mengisi tenaga; apinya baru keluar saat jurus dipakai
+// Bertahan mengisi tenaga dan menyalakan aura sampai jurus dipakai atau wujud berakhir
 // tanda tenaga terisi: aura kecil ala Burst Punch di kedua tangan
 const ISI_BESAR=.34,ISI_PEKAT=.7;
 function handsOn(u){handsOff(u);u.hands=[u.P.elbowL,u.P.elbowR].map(e=>{const A=u.armor.fire.clone();A.visible=true;A.traverse(m=>{if(m.isMesh){m.material=m.material.clone();m.material.opacity*=ISI_PEKAT}});u.g.add(A);return {e,A}});handsStep(u)}
 function handsOff(u){if(!u.hands)return;for(const h of u.hands){u.g.remove(h.A);h.A.traverse(m=>{if(m.isMesh)m.material.dispose()})}u.hands=null;u.handBig=u.handSweep=0}
 // aura menempel di kepalan dan apinya selalu tegak, apa pun posenya
 function handsStep(u){u.g.updateMatrixWorld(true);u.hands.forEach((h,i)=>{h.e.localToWorld(h.A.position.set(0,-.42,0));u.g.worldToLocal(h.A.position);const s=ISI_BESAR*(u.handBig||1)*(1+.12*Math.sin(clock*11+i*2));h.A.rotation.x=-u.g.rotation.x-(u.handSweep||0);h.A.scale.set(s,s*(1+.15*Math.sin(clock*17+i)),s)})}
-function flameOn(u){if(u.charge)return;u.charge=1;handsOn(u);
- pop(u,'API TERISI!','#ff7030',1);toast('🔥 Tenaga terisi: Burst Punch berikutnya jadi HANTAM API');sfx('horn');ring(u.hx,.2,u.hz,0xff2a14,.4,2.2,.5,.1);dust(u.hx,1,u.hz,0xff5a10,10)}
-function flameOff(u,keep){u.charge=0;if(!keep)handsOff(u);const F=u.flame;if(!F)return;u.flame=null;u.g.remove(F.A);F.A.traverse(m=>{if(m.isMesh){m.geometry.dispose();m.material.dispose()}});if(u.armor.fire)u.armor.fire.visible=false}
+const CHARGE_ATK=10;
+// Kabut charge mengikuti gradasi palet api kepalan. Api kepalan tetap memakai efek asli.
+const chargeSmokeTex=tex(cv(64,64,x=>{
+ const r=x.createRadialGradient(32,35,1,32,35,29);
+ r.addColorStop(0,'rgba(255,212,64,.61)');r.addColorStop(.46,'rgba(255,212,64,.46)');r.addColorStop(.76,'rgba(255,212,64,.20)');r.addColorStop(1,'rgba(255,212,64,0)');
+ x.fillStyle=r;x.fillRect(0,0,64,64);
+}));chargeSmokeTex.magFilter=T.LinearFilter;
+const chargeSmokeMat=new T.SpriteMaterial({map:chargeSmokeTex,transparent:true,opacity:.54,depthWrite:false});
+function chargeAuraOn(u){
+ const g=daggerAura(u,chargeSmokeMat);g.name="ksatria-charge-aura";
+ u.chargeAura=g;chargeAuraStep(u);
+}
+function chargeAuraOff(u){const g=u.chargeAura;if(!g)return;scene.remove(g);u.chargeAura=null}
+function chargeAuraStep(u){daggerAuraStep(u,u.chargeAura)}
+function flameOn(u){if(u.charge)return;u.charge=1;handsOn(u);chargeAuraOn(u);
+ pop(u,'API TERISI! ATK +10','#ff7030',1);toast('🔥 Tenaga terisi: Burst Punch berikutnya jadi HANTAM API');sfx('horn');ring(u.hx,.2,u.hz,0xff2a14,.4,2.2,.5,.1);dust(u.hx,1,u.hz,0xff5a10,10)}
+function flameOff(u,keep){u.charge=0;chargeAuraOff(u);if(!keep)handsOff(u);const F=u.flame;if(!F)return;u.flame=null;u.g.remove(F.A);F.A.traverse(m=>{if(m.isMesh){m.geometry.dispose();m.material.dispose()}});if(u.armor.fire)u.armor.fire.visible=false}
 // aura merah ala Burst Punch: bulat di depan, memanjang mendatar ke belakang dengan ekor bergerigi (gambar pemilik)
 const AURA_WARNA=0xff2a10,AURA_PEKAT=.52;
 function mkComet(){const A=new T.Group();
@@ -754,93 +1062,358 @@ async function flameCrash(u,t){toast('🔥 HANTAM API!');faceTo(u,t.hx,t.hz);pos
  sfx('horn');shake=.25;await tween(.18,k=>auraSet(u,lerp(.45,.85,ease(k)),0));
  shake=.35;await tween(.22,k=>auraSet(u,lerp(.85,1.4,ease(k)),ease(k)));await wait(.1);
  const ax=u.g.position.x,az=u.g.position.z,y=u.ky.get(KS.burst);u.g.rotation.order='YXZ';posePut(u,KS.burst);sfx('skill');
- await tween(.32,k=>{u.g.rotation.x=.55*Math.min(1,k*3);u.handSweep=1.2*Math.min(1,k*3);u.g.position.set(lerp(ax,t.hx+1.2,k*k),y,lerp(az,t.hz,k*k));auraSet(u,1.4,1);dust(u.g.position.x+.6,.8,u.g.position.z,0xff2a14,2)});
+ await tween(.32,k=>{u.g.rotation.x=.55*Math.min(1,k*3);u.handSweep=1.2*Math.min(1,k*3);u.g.position.set(lerp(ax,t.hx-stepX(u)*1.2,k*k),y,lerp(az,t.hz,k*k));auraSet(u,1.4,1);dust(u.g.position.x+.6,.8,u.g.position.z,0xff2a14,2)});
  flameOff(u,true);boom(t.hx+.3,t.h*.55,t.hz);boom(t.hx-.4,t.h*.3,t.hz+.5);shake=1;
- hit(t,skp(u)*3*API_ATK,{big:1});for(const f of alive(foes))if(f!==t&&Math.hypot(f.hx-t.hx,f.hz-t.hz)<4)hit(f,skp(u)*API_ATK);
+ hit(t,skp(u)*3*API_ATK,{big:1});for(const f of alive(opponents(u)))if(f!==t&&Math.hypot(f.hx-t.hx,f.hz-t.hz)<4)hit(f,skp(u)*API_ATK);
  await wait(.35);u.g.rotation.x=0;u.handSweep=0;await home(u);handsOff(u)}
+
+const BAYANG_TURNS=5,HAUNT_TURNS=5,HAUNT_CD=6,BAYANG_PURPLE=0xa842ff,BAYANG_LILAC=0xdb88ff;
+const bayangMarked=t=>!!(t&&t.bayangMark&&t.bayangMark.left>0);
+const hauntSelected=u=>u?.key==='bayang'&&!!u.hauntArmed;
+const heroSkillWait=u=>hauntSelected(u)?Math.max(u.hauntCd||0,u.haunt?.left||0):u.cd;
+const heroSkillReady=u=>heroSkillWait(u)<=0;
+function bayangFire(x,y,z,count,spread){
+ for(let i=0;i<count;i++){
+  const a=i*2.39996,r=spread*(.35+(i%4)*.22),dx=Math.cos(a)*r,dz=Math.sin(a)*r;
+  const m=new T.Mesh(box(.13,.34,.13),fxMat(i%3?BAYANG_PURPLE:BAYANG_LILAC,.94));
+  m.position.set(x+dx,y,z+dz);m.rotation.z=Math.cos(a)*.5;
+  temp(m,.38+i%3*.07,(o,k)=>{o.position.set(x+dx*(1+k),y+k*(.55+i%4*.16),z+dz*(1+k));o.scale.setScalar(1-.8*k);o.material.opacity=.94*(1-k)});
+ }
+}
+function bayangDispersion(u,attacker,lost){
+ if(u.key!=='bayang'||!attacker||attacker.side===u.side||!lost)return;
+ const victims=alive(opponents(u));if(!victims.length)return;
+ const x=u.g.position.x,z=u.g.position.z;
+ ring(x,.15,z,BAYANG_PURPLE,.35,Math.max(3,...victims.map(f=>Math.hypot(x-f.g.position.x,z-f.g.position.z))),.52,.085);
+ bayangFire(x,.25,z,12,1.2);
+ for(const f of victims){
+  const dist=Math.hypot(x-f.g.position.x,z-f.g.position.z);
+  const ratio=f===attacker?.15:Math.max(.04,.10-.006*dist);
+  const n=Math.min(f.hp,Math.round(lost*ratio));
+  bayangFire(f.g.position.x,f.h*.24,f.g.position.z,n>0?5:2,.53);
+  if(!n)continue;
+  f.hp-=n;pop(f,'-'+n,'#d887ff');flash(f);if(f.hp<=0)die(f);
+ }
+}
+const foeHit=(f,t,d,opt)=>hit(t,d*(f.buff>0?1.5:1),{...opt,source:f});
+function releaseDaggerTrail(trail){if(!trail||trail.targets.size)return;scene.remove(trail.g);for(const o of trail.g.children)o.geometry.dispose()}
+function dropBayangMark(t){const m=t.bayangMark;if(m){scene.remove(m.fx);scene.remove(m.aura);t.bayangMark=null;
+ if(m.trail){m.trail.targets.delete(t);releaseDaggerTrail(m.trail)}
+}}
+function dropHaunt(u){if(!u.haunt)return;for(const c of u.haunt.clones)scene.remove(c.g);u.haunt=null}
+function clearBayang(){for(const u of [...allies,...foes]){clearHauntReadyFire(u);dropHaunt(u);u.hauntArmed=false;dropBayangMark(u)}}
+const bayangGroundGeo=new T.CircleGeometry(1,14),bayangEdgeGeo=new T.RingGeometry(.85,1,14),bayangSpikeGeo=new T.ConeGeometry(.38,1,5);
+const bayangVoid=new T.MeshBasicMaterial({color:0x08050c,transparent:true,opacity:.82,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1});
+const bayangEdge=new T.MeshBasicMaterial({color:0x452058,transparent:true,opacity:.88,side:T.DoubleSide,depthWrite:false});
+
+// The cast shares one floor ribbon until the last linked mark expires.
+const daggerTrailMat=new T.MeshBasicMaterial({color:0x100918,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2});
+const daggerFringeMat=new T.MeshBasicMaterial({color:0x553265,transparent:true,opacity:.58,side:T.DoubleSide,depthWrite:false});
+const daggerSmokeTex=tex(cv(64,64,(x)=>{
+ const r=x.createRadialGradient(32,35,1,32,35,29);
+ r.addColorStop(0,'rgba(8,4,13,.91)');r.addColorStop(.46,'rgba(18,8,25,.69)');r.addColorStop(.76,'rgba(35,14,45,.28)');r.addColorStop(1,'rgba(45,19,59,0)');
+ x.fillStyle=r;x.fillRect(0,0,64,64)
+}));
+daggerSmokeTex.magFilter=T.LinearFilter;
+const daggerSmokeMat=new T.SpriteMaterial({map:daggerSmokeTex,transparent:true,opacity:.84,depthWrite:false});
+function daggerTrail(x,z,tx,tz){
+ const g=new T.Group(),len=Math.max(.01,Math.hypot(tx-x,tz-z)),dx=(tx-x)/len,dz=(tz-z)/len,n=24;
+ g.name='spectral-dagger-trail';
+ for(const [width,y,material] of [[1.27,.025,daggerFringeMat],[1,.027,daggerTrailMat]]){
+  const rows=[],verts=[];
+  for(let i=0;i<=n;i++){
+   const k=i/n,c=.11*Math.sin(k*21)*Math.sin(Math.PI*k);
+   const w=(.39+.26*Math.sin(Math.PI*k)+.13*Math.sin(i*2.42)+.05*Math.sin(i*5))*width;
+   rows.push([-w+c,w+c].map(a=>[lerp(x,tx,k)-dz*a,y,lerp(z,tz,k)+dx*a]));
+  }
+  for(let i=0;i<n;i++)verts.push(...rows[i][0],...rows[i+1][0],...rows[i][1],...rows[i][1],...rows[i+1][0],...rows[i+1][1]);
+  const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(verts,3));geo.setDrawRange(0,0);
+  g.add(new T.Mesh(geo,material));
+ }
+ scene.add(g);return {g,targets:new Set(),reveal(k){for(const m of g.children)m.geometry.setDrawRange(0,6*Math.min(n,Math.ceil(k*n)))}};
+}
+function daggerAura(f,material=daggerSmokeMat){
+ const g=new T.Group();g.name='spectral-dagger-aura';
+ for(let i=0;i<11;i++){const o=new T.Sprite(material);o.renderOrder=6;g.add(o)}
+ g.userData.radius=.57+(f.s?.sc||f.g.scale.x)*.46;scene.add(g);return g;
+}
+function daggerAuraStep(f,g){
+ const r=g.userData.radius;g.position.copy(f.g.position);
+ for(let i=0;i<g.children.length;i++){
+  const o=g.children[i];if(!o.isSprite)continue;const a=clock*(i%2?.95:-.68)+i*2.39996,k=(clock*.73+i*.137)%1,sz=r*(.49+Math.sin(k*Math.PI)*.7);
+  o.position.set(Math.cos(a)*r*(1-.25*k),f.h*(.12+.82*k),Math.sin(a)*r*(1-.25*k));
+  o.scale.set(sz,sz*1.52,1);
+ }
+}
+
+function setBayangMark(t,trail){
+ dropBayangMark(t);const fx=new T.Group();fx.name='spectral-dagger-mark';
+ const disk=new T.Mesh(bayangGroundGeo,bayangVoid),edge=new T.Mesh(bayangEdgeGeo,bayangEdge);
+ for(const o of [disk,edge]){o.rotation.x=-Math.PI/2;o.scale.setScalar(.7+(t.s?.sc||t.g.scale.x)*.35);fx.add(o)}
+ edge.position.y=.012;
+ for(let i=0;i<6;i++){const a=i*Math.PI/3,m=new T.Mesh(bayangSpikeGeo,bayangVoid);
+  m.position.set(Math.cos(a)*(.58+.25*(t.s?.sc||t.g.scale.x)),.34,Math.sin(a)*(.58+.25*(t.s?.sc||t.g.scale.x)));m.scale.set(.65,.79+i%3*.21,.65);m.rotation.z=-Math.cos(a)*.35;m.rotation.x=Math.sin(a)*.35;fx.add(m)}
+ fx.position.set(t.g.position.x,.055,t.g.position.z);scene.add(fx);const aura=daggerAura(t);daggerAuraStep(t,aura);t.bayangMark={left:BAYANG_TURNS,fx,aura,trail};if(trail)trail.targets.add(t);
+}
+const hauntReadyFlameTex=tex(cv(48,64,x=>{
+ const g=x.createLinearGradient(0,59,0,5);
+ g.addColorStop(0,'#f1baff');g.addColorStop(.42,'#c367ff');g.addColorStop(1,'#7522de');
+ x.fillStyle=g;x.beginPath();x.moveTo(23,59);x.quadraticCurveTo(7,55,15,37);
+ x.quadraticCurveTo(17,45,22,41);x.bezierCurveTo(27,32,13,29,29,7);
+ x.bezierCurveTo(39,19,26,31,33,37);x.quadraticCurveTo(36,34,37,30);
+ x.quadraticCurveTo(47,56,23,59);x.closePath();x.fill();
+}));hauntReadyFlameTex.magFilter=T.LinearFilter;
+const hauntFlameAnchors=[[-.50,-.04,.49],[-.36,-.34,.51],[-.12,-.40,.53],[.19,-.42,.53],[.46,-.32,.52],[.70,-.10,.50],[.78,.22,.48]];
+const hauntFrontAnchors=[[-.43,-.24,.57],[-.24,-.43,.57],[.01,-.51,.57],[.24,-.54,.58],[.48,-.46,.57],[.66,-.31,.57],[.79,-.11,.57],[.81,.12,.57],[.77,.35,.55]];
+const hauntFlamePoint=new T.Vector3();
+function clearHauntReadyFire(u){
+ const g=u.hauntReadyFire;if(!g)return;
+ scene.remove(g);for(const c of g.children)c.material.dispose();u.hauntReadyFire=null;
+}
+function updateHauntReadyFire(u){
+ const prop=u.P?.prop;
+ const ready=u.key==='bayang'&&u.hp>0&&u.g.visible&&!u.busy&&!g_over&&prop&&!u.haunt&&!(u.hauntCd>0)&&heroSkillReady(u);
+ if(!ready){clearHauntReadyFire(u);return}
+ let g=u.hauntReadyFire;
+ if(!g){
+  g=u.hauntReadyFire=new T.Group();g.name='haunt-ready-sabit-fire';
+  for(let i=0;i<hauntFlameAnchors.length+hauntFrontAnchors.length;i++){
+   const c=new T.Sprite(new T.SpriteMaterial({map:hauntReadyFlameTex,transparent:true,depthWrite:false,toneMapped:false}));c.renderOrder=7;g.add(c);
+  }scene.add(g);
+ }
+ prop.updateWorldMatrix(true,false);
+ for(let i=0;i<g.children.length;i++){
+  const c=g.children[i],front=i>=hauntFlameAnchors.length;
+  const a=front?hauntFrontAnchors[i-hauntFlameAnchors.length]:hauntFlameAnchors[i];
+  const p=(clock*(1.55+i*.06)+i*.283)%1,w=Math.sin(p*Math.PI);
+  hauntFlamePoint.set(a[0],a[1],a[2]).applyMatrix4(prop.matrixWorld);
+  c.position.copy(hauntFlamePoint);c.position.y+=(front?.11:.17)+p*(front?.34:.27);
+  c.scale.set((front?.26:.20)+.17*w,(front?.46:.35)+.25*w,1);
+  c.material.opacity=(front?.30:.04)+(front?.70:.92)*Math.pow(w,.62);
+  c.material.rotation=.21*Math.sin(clock*9+i);
+ }
+}
+function bayangStep(){
+ for(const f of [...allies,...foes]){const m=f.bayangMark;if(m){m.fx.position.set(f.g.position.x,.055,f.g.position.z);m.fx.scale.y=.9+.1*Math.sin(clock*6+f.hz);daggerAuraStep(f,m.aura)}}
+ for(const u of [...allies,...foes]){
+  updateHauntReadyFire(u);const h=u.haunt;if(!h)continue;
+  for(const c of h.clones){
+   if(c.flank&&h.flankStrike){followBayangAttack(u,c,h.flankStrike);continue}
+   if(!c.moving)c.g.position.y=c.y+.035*Math.abs(Math.sin(clock*5+(c.t?.hz??c.z)));
+  }
+ }
+}
+const hauntDark=mat(0x170d22,{emissive:0x07030c}),hauntSteel=mat(0x30133d,{emissive:0x210a36}),hauntEye=new T.MeshBasicMaterial({color:0xb453ec});
+function makeHaunt(u,t,flank=0){
+ const g=u.g.clone(true);
+ const clonePart=part=>{const path=[];for(let p=part;p!==u.g;p=p.parent)path.unshift(p.parent.children.indexOf(p));return path.reduce((p,i)=>p.children[i],g)};
+ const P=Object.fromEntries(Object.entries(u.P).map(([k,part])=>[k,clonePart(part)]));
+ g.name='haunt-clone';
+ g.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=false;o.material=o.name==='bayang-eye'?hauntEye:Array.isArray(o.material)?hauntSteel:hauntDark}});
+ const anchor=t||u,rearX=-Math.sin(anchor.ry),rearZ=-Math.cos(anchor.ry);
+ const dist=t?(t.s?.sc>=1.3?2.45:2.05):.70,ry=t?Math.atan2(-rearX,-rearZ):u.ry;g.rotation.set(0,ry,0);
+ const c={g,P,t,ry,y:u.ky.get(HS.bayang.siaga),moving:false,rearX,rearZ,flank,
+  x:anchor.hx+rearX*dist+Math.cos(anchor.ry)*flank*1.65,z:anchor.hz+rearZ*dist-Math.sin(anchor.ry)*flank*1.65};
+ setHauntPose(c,0);
+ g.position.set(c.x,-1.25,c.z);scene.add(g);return c
+}
+function setHauntPose(c,k){const a=HS.bayang.siaga,b=HS.bayang.atk;for(const name in a){if(name==='lift')continue;const x=a[name],y=b[name];c.P[name].rotation.set(lerp(x[0],y[0],k),lerp(x[1],y[1],k),lerp(x[2],y[2],k))}}
+function followBayangAttack(u,c,t){
+ const p=u.g.position,yaw=u.g.rotation.y,sx=p.x-u.hx,sz=p.z-u.hz;
+ const travel=Math.hypot(t.hx-u.hx,t.hz-u.hz)||1;
+ const k=Math.min(1,Math.hypot(sx,sz)/Math.max(1,travel*.72)),w=c.flank*lerp(1.65,.92,k),rear=lerp(.70,.17,k);
+ c.g.position.set(p.x+Math.cos(yaw)*w-Math.sin(yaw)*rear,p.y,p.z-Math.sin(yaw)*w-Math.cos(yaw)*rear);
+ c.g.rotation.copy(u.g.rotation);
+ for(const name in HS.bayang.siaga)if(name!=='lift')c.P[name].rotation.copy(u.P[name].rotation);
+}
+function finishFlankAttack(h){
+ if(!h?.flankStrike)return;
+ h.flankStrike=null;
+ for(const c of h.clones)if(c.flank){c.g.position.set(c.x,c.y,c.z);c.g.rotation.set(0,c.ry,0);setHauntPose(c,0)}
+}
+function hauntSwing(c,t=c.t){
+ if(!c.g.parent||!t||t.hp<=0)return;
+ c.moving=true;
+ const vx=c.x-t.g.position.x,vz=c.z-t.g.position.z,lane=Math.hypot(vx,vz)||1;
+ const rx=c.t?c.rearX:vx/lane,rz=c.t?c.rearZ:vz/lane;
+ c.g.rotation.y=Math.atan2(t.g.position.x-c.x,t.g.position.z-c.z);
+ const p=t.g.position;
+ bayangFire(p.x,t.h*.36,p.z,7,.5);slashFx(p.x,t.h*.52,p.z,0xb15aff);
+ return tween(.39,k=>{const l=Math.sin(Math.PI*k);
+  c.g.position.set(lerp(c.x,p.x+rx*1.10,l),c.y+.19*l,lerp(c.z,p.z+rz*1.10,l));
+  setHauntPose(c,l);
+ }).then(()=>{c.moving=false;c.g.rotation.y=c.ry;setHauntPose(c,0)})
+}
+const HAUNT_SHARE=.25,DESOLATE_BONUS=50;
+function addHauntFlanks(u){
+ const h=u.key==='bayang'&&u.haunt;if(!h||h.flanks)return;
+ h.flanks=true;
+ for(const side of [-1,1]){
+  const c=makeHaunt(u,null,side);h.clones.push(c);c.moving=true;
+  bayangFire(c.x,.12,c.z,6,.65);
+  tween(.28,k=>{c.g.position.y=lerp(-1.25,c.y,ease(k))}).then(()=>{c.moving=false});
+ }
+ toast('Dua bayangan pendamping siap ikut ATK');
+}
+function hauntAttack(owner,target,base,roll,includeCompanions=false){
+ const h=owner.haunt;if(!h)return [];
+ const animations=[];
+ for(const c of h.clones){
+  if(c.flank&&!includeCompanions)continue;
+  const t=c.t||target;if(!t||t.hp<=0||!c.g.parent)continue;
+  const mark=bayangMarked(t);
+  if(c.flank&&h.flankStrike){
+   followBayangAttack(owner,c,t);
+   const p=t.g.position;bayangFire(p.x,t.h*.36,p.z,5,.45);
+   slashFx(p.x+c.flank*.28,t.h*.52,p.z+c.flank*.16,0xb15aff);
+  }else animations.push(hauntSwing(c,t));
+  hit(t,(base+(mark?DESOLATE_BONUS:0))*HAUNT_SHARE,{big:mark?1:0,source:owner,desolate:mark,roll});
+ }
+ return animations;
+}
+async function hauntAutoStrike(u,h,preferred){
+ if(!h||u.haunt!==h||u.hp<=0)return;
+ const enemies=alive(opponents(u));
+ if(!enemies.length)return;
+ const t=preferred&&enemies.includes(preferred)?preferred:targetFor(u)||enemies[0];
+ await Promise.all(hauntAttack(u,t,power(u),rnd(.9,1.1)));
+}
+function heroImpact(u,t,d,echo){
+ const mark=u.key==='bayang'&&bayangMarked(t)&&t.hp>0,roll=u.key==='bayang'?rnd(.9,1.1):undefined;
+ if(mark){pop(t,'DESOLATE','#de8dff',1);bayangFire(t.g.position.x,t.h*.28,t.g.position.z,13,.75);ring(t.g.position.x,.22,t.g.position.z,BAYANG_LILAC,.3,1.65,.42,.11)}
+ hit(t,d+(mark?DESOLATE_BONUS:0),{big:mark?1:0,source:u,desolate:mark,roll});
+ if(echo&&u.key==='bayang'&&u.hp>0&&u.haunt)hauntAttack(u,t,d,roll,true);
+}
+async function castHaunt(u){
+ if(!hauntSelected(u)||!heroSkillReady(u))return;
+ u.hauntArmed=false;u.hauntCd=HAUNT_CD;
+ const clones=alive(opponents(u)).map(t=>makeHaunt(u,t)),h=u.haunt={left:HAUNT_TURNS,clones};
+ for(const c of clones){c.moving=true;bayangFire(c.x,.12,c.z,6,.65);ring(c.x,.10,c.z,0x70249f,.2,1.1,.45,.07)}
+ toast('HAUNT! Bayangan muncul di dekat semua lawan');hud();await tween(.37,k=>{for(const c of clones)c.g.position.y=lerp(-1.25,c.y,ease(k))});
+ if(u.haunt!==h)return;
+ for(const c of clones)c.moving=false;
+ await wait(.42)
+}
+const DAGGER_PATH_RADIUS=.84;
+function daggerVictims(u,t,tx,tz){
+ const ax=u.hx,az=u.hz,dx=tx-ax,dz=tz-az,n=dx*dx+dz*dz;
+ return alive(opponents(u)).filter(f=>{
+  if(f===t)return true;
+  const x=f.g.position.x-ax,z=f.g.position.z-az;
+  const at=n?Math.max(0,Math.min(1,(x*dx+z*dz)/n)):0;
+  return Math.hypot(x-dx*at,z-dz*at)<=DAGGER_PATH_RADIUS;
+ });
+}
+async function castSpectralDagger(u,t){
+ if(!t||t.hp<=0)return;
+ faceTo(u,t.hx,t.hz);posePut(u,HS.bayang.atk);toast('DAGGER!');sfx('skill');
+ const m=new T.Mesh(bayangSpikeGeo,fxMat(0x13071b,.98));m.name='spectral-dagger-floor';
+ const x=u.g.position.x,z=u.g.position.z,tx=t.g.position.x,tz=t.g.position.z;
+ m.position.set(x,.09,z);m.lookAt(tx,.09,tz);m.rotateX(Math.PI/2);m.scale.set(1,2.3,1);
+ const trail=daggerTrail(u.hx,u.hz,tx,tz);
+ let n=-1;temp(m,.48,(o,k)=>{if(trail.g.parent)trail.reveal(k);o.position.set(lerp(x,tx,k),.09,lerp(z,tz,k));
+  if(Math.floor(k*8)>n){n=Math.floor(k*8);ring(o.position.x,.06,o.position.z,0x2d0b40,.16,.64,.34,.07)}});
+ await wait(.47);
+ trail.reveal(1);const victims=daggerVictims(u,t,tx,tz);
+ for(const f of victims)setBayangMark(f,trail);
+ if(!victims.length)releaseDaggerTrail(trail);
+ sfx('crash');const damage=skp(u)*2.15;
+ for(const f of victims){
+  if(f.hp<=0)continue;
+  const fx=f.g.position.x,fz=f.g.position.z;
+  bayangFire(fx,.11,fz,f===t?16:9,.85);ring(fx,.18,fz,0x601a7e,.3,f===t?1.85:1.25,.5,.12);
+  hit(f,damage,{big:1,source:u});
+ }if(u.hp>0)u.hauntArmed=true;hud();await wait(.32)
+}
+
 const headPos=u=>new T.Vector3(u.g.position.x,u.h*.6,u.g.position.z);
 async function doAttack(u,t){u.busy=true;
+ const h=u.key==='bayang'&&u.haunt;
+ if(h?.flanks)h.flankStrike=t;
+ try{
  const go=(a,b,d,e)=>tween(d,k=>poseMix(u,a,b,e?e(k):k));
  if(u.d.ranged){faceTo(u,t.hx,t.hz);const H=HS[u.key];await go(H.siaga,H.atk,.18);
-  const shots=u.key==='harsa'?2:1;for(let i=0;i<shots;i++){const a=new T.Vector3(u.g.position.x-.6,u.h*(u.key==='girang'?.4:.55),u.g.position.z),b=headPos(t);
+  const shots=u.key==='harsa'?2:1;for(let i=0;i<shots;i++){const a=new T.Vector3(u.g.position.x+stepX(u)*.6,u.h*(u.key==='girang'?.4:.55),u.g.position.z),b=headPos(t);
    if(u.key==='wulan'){const m=new T.Mesh(box(.28,.28,.28),mat(0xb0a090));scene.add(m);sfx('gather');await tween(.25,k=>{m.position.lerpVectors(a,b,k);m.position.y+=Math.sin(Math.PI*k)*.9});scene.remove(m)}
    else{tracer(a,b,u.key==='girang'?0xcfeaff:0xffe890,u.key==='girang'?.16:.08);sfx('shot');await wait(.14)}
-   hit(t,power(u)/shots)}
+   heroImpact(u,t,power(u)/shots,i===shots-1)}
   await wait(.2)}
  else{
   if(u.key==='bewok'){ // terbang ala superman, tinju di depan
    faceTo(u,t.hx,t.hz);const ax=u.g.position.x,az=u.g.position.z,y=u.ky.get(HS.bewok.atk);
    u.g.rotation.order='YXZ';posePut(u,HS.bewok.atk);u.P.armR.scale.y=1.75;sfx('skill');
-   await tween(.34,k=>{u.g.rotation.x=.8*Math.min(1,k*3);u.g.position.set(lerp(ax,t.hx+1.7,k*k),y,lerp(az,t.hz+.1,k*k))})}
-  else{await moveTo(u,t.hx+1.5,t.hz+.15,.28,.3);faceTo(u,t.hx,t.hz);const sq=k=>k*k;
+   await tween(.34,k=>{u.g.rotation.x=.8*Math.min(1,k*3);u.g.position.set(lerp(ax,t.hx-stepX(u)*1.7,k*k),y,lerp(az,t.hz+.1,k*k))})}
+  else{await moveTo(u,t.hx-stepX(u)*1.5,t.hz+.15,.28,.3);faceTo(u,t.hx,t.hz);const sq=k=>k*k;
    if(knight(u))await go(KS.siaga,KS.pukul,.2,sq);
    else{const H=HS[u.key];if(H.wind){await go(H.siaga,H.wind,.16);await go(H.wind,H.atk,.1,sq)}else await go(H.siaga,H.atk,.2,sq)}}
-  slashFx(t.g.position.x,t.h*.55,t.g.position.z,u.form>0?0xff4030:0xffffff);sfx('slash');hit(t,power(u));await wait(.18);
+  slashFx(t.g.position.x,t.h*.55,t.g.position.z,u.form>0?0xff4030:0xffffff);sfx('slash');heroImpact(u,t,power(u)+(knight(u)&&u.charge?CHARGE_ATK:0),true);await wait(.18);
   u.g.rotation.x=0;u.P.armR.scale.y=1;await home(u)}
- u.g.rotation.set(0,u.ry,0);resetPose(u);u.busy=false}
-function doDefend(u){u.def=true;u.cd=Math.max(0,u.cd-1);if(knight(u))flameOn(u);pop(u,'BERTAHAN','#8fd0ff');ring(u.hx,.15,u.hz,0x70c0ff,.3,1.4,.45);sfx('build');hud();if(u.hp<u.max)wait(.3).then(()=>{heal(u,u.max*.13);dust(u.hx,1.2,u.hz,0x60ff90,6)})}
+ u.g.rotation.set(0,u.ry,0);resetPose(u);
+ }finally{finishFlankAttack(h);u.busy=false}}
+function doDefend(u){addHauntFlanks(u);u.def=true;u.cd=Math.max(0,u.cd-1);if(knight(u))flameOn(u);pop(u,'BERTAHAN','#8fd0ff');ring(u.hx,.15,u.hz,0x70c0ff,.3,1.4,.45);sfx('build');hud();if(u.hp<u.max)wait(.3).then(()=>{heal(u,u.max*.13);dust(u.hx,1.2,u.hz,0x60ff90,6)})}
 
 function showFx(u){if(!u.fx)return;u.fx.visible=true;tween(.9,k=>{u.fx.scale.setScalar((.45+.55*Math.min(1,k*4))*(k>.7?.3+.7*(1-k)/.3:1))}).then(()=>{u.fx.visible=false})}
-const needsTarget=u=>u.key==='retrobro'||u.key==='bewok'||(u.key==='godai'&&u.form>0);
+const needsTarget=u=>u.key==='bayang'||u.key==='retrobro'||u.key==='bewok'||(u.key==='godai'&&u.form>0);
 
 const SKILL_UP=1; // pengali damage semua jurus hero (bonus +20% dicabut atas permintaan pemilik)
 const skp=u=>power(u)*SKILL_UP;
 const LOMPAT_ALGOJO=.5;
 const SKILL={
- async bagas(u){await moveTo(u,.2,0,.3,.5);faceTo(u,-3,0);SKPOSE.bagas(u.P);showFx(u);await wait(.2);sfx('crash');shake=.5;ring(-.5,.2,0,0xb08850,.5,6,.6,.16);
-  for(const f of alive(foes)){dust(f.hx,.3,f.hz,0xc8b080,10);hit(f,skp(u)*1.35);if(f.hp>0&&Math.random()<(f.s.hero?.35:.85)){stun(f)}}toast('BANTING!');await wait(.55);await home(u)},
- async harsa(u){SKPOSE.harsa(u.P);showFx(u);await wait(.25);for(const a of alive(allies)){a.shield=Math.round(60+a.max*.12);ring(a.hx,.9,a.hz,0x60b0ff,.2,1.3,.6);dust(a.hx,1.3,a.hz,0x80c0ff,6);pop(a,'🛡 '+a.shield,'#8fd0ff')}toast('PERBAIKAN KILAT! Zirah tim diperkuat');hud();await wait(.8)},
- async wulan(u){SKPOSE.wulan(u.P);showFx(u);await wait(.25);for(const a of allies){if(a.hp<=0)revive(a,.35);else heal(a,a.max*.38);dust(a.hx,1.5,a.hz,0x60ff90,8)}toast('RAWAT! Semua hero disembuhkan');await wait(.9)},
- async arman(u){SKPOSE.arman(u.P);showFx(u);sfx('horn');await wait(.35);for(const a of alive(allies)){a.buff=3;ring(a.hx,.2,a.hz,0xffc040,.3,1.5,.6);pop(a,'SERANG +50%','#ffd050')}toast('KOMANDO! Semua lebih kuat 3 giliran');hud();await wait(.8)},
+ async bayang(u,t){return castSpectralDagger(u,t)},
+ async bagas(u){await moveTo(u,.2,0,.3,.5);faceTo(u,3*stepX(u),0);SKPOSE.bagas(u.P);showFx(u);await wait(.2);sfx('crash');shake=.5;ring(-.5,.2,0,0xb08850,.5,6,.6,.16);
+  for(const f of alive(opponents(u))){dust(f.hx,.3,f.hz,0xc8b080,10);hit(f,skp(u)*1.35);if(f.hp>0&&Math.random()<((f.s?.hero||heroKit(f))?.35:.85)){stun(f)}}toast('BANTING!');await wait(.55);await home(u)},
+ async harsa(u){SKPOSE.harsa(u.P);showFx(u);await wait(.25);for(const a of alive(team(u))){a.shield=Math.round(60+a.max*.12);ring(a.hx,.9,a.hz,0x60b0ff,.2,1.3,.6);dust(a.hx,1.3,a.hz,0x80c0ff,6);pop(a,'🛡 '+a.shield,'#8fd0ff')}toast('PERBAIKAN KILAT! Zirah tim diperkuat');hud();await wait(.8)},
+ async wulan(u){SKPOSE.wulan(u.P);showFx(u);await wait(.25);for(const a of team(u)){if(a.hp<=0)revive(a,.35);else heal(a,a.max*.38);dust(a.hx,1.5,a.hz,0x60ff90,8)}toast('RAWAT! Semua hero disembuhkan');await wait(.9)},
+ async arman(u){SKPOSE.arman(u.P);showFx(u);sfx('horn');await wait(.35);for(const a of alive(team(u))){a.buff=3;ring(a.hx,.2,a.hz,0xffc040,.3,1.5,.6);pop(a,'SERANG +50%','#ffd050')}toast('KOMANDO! Semua lebih kuat 3 giliran');hud();await wait(.8)},
  async retrobro(u,first){const dm=[1.85,1.35,1,.85,.72],used=new Map();let t=first;toast('LOMPAT! Retrobro menginjak 5 kali');
   // sekali LOMPAT paling banyak mengambil separuh HP penuh Algojo (tidak bisa langsung K.O. dari HP penuh)
-  const batas=new Map(alive(foes).filter(f=>f.type==='algojo').map(f=>[f,Math.max(0,f.hp-Math.round(f.max*LOMPAT_ALGOJO))]));
-  for(let i=0;i<5;i++){const list=alive(foes);if(!list.length)break;
+  const batas=new Map(alive(opponents(u)).filter(f=>f.type==='algojo').map(f=>[f,Math.max(0,f.hp-Math.round(f.max*LOMPAT_ALGOJO))]));
+  for(let i=0;i<5;i++){const list=alive(opponents(u));if(!list.length)break;
    if(i>0){const p=t;list.sort((a,b)=>((used.get(a)||0)*100+(a===p?50:0)+Math.hypot(a.hx-p.hx,a.hz-p.hz))-((used.get(b)||0)*100+(b===p?50:0)+Math.hypot(b.hx-p.hx,b.hz-p.hz)));t=list[0]}
    used.set(t,(used.get(t)||0)+1);const ax=u.g.position.x,ay=u.g.position.y,az=u.g.position.z,top=t.h*.9;faceTo(u,t.hx,t.hz);SKPOSE.retrobro(u.P);sfx('skill');
    await tween(.34,k=>{u.g.position.set(lerp(ax,t.hx,k),lerp(ay,top,k)+2.4*Math.sin(Math.PI*k),lerp(az,t.hz,k))});
-   dust(t.hx,top,t.hz,0xc8b080,10);dust(t.hx,top*.7,t.hz,0xff6a40,5);sfx('crash');hit(t,skp(u)*dm[i],{big:1,min:batas.get(t)});if(t.hp>0&&!t.s.hero)stun(t)}
+   dust(t.hx,top,t.hz,0xc8b080,10);dust(t.hx,top*.7,t.hz,0xff6a40,5);sfx('crash');hit(t,skp(u)*dm[i],{big:1,min:batas.get(t)});if(t.hp>0&&!(t.s?.hero||heroKit(t)))stun(t)}
   await home(u,2)},
  async girang(u){SKPOSE.girang(u.P);showFx(u);pop(u,'AKAL SEHAT!!','#ffe14a',1);await wait(.3);sfx('crash');sfx('skill');
   [[0xffa000,.3],[0xffffff,.7],[0xffd040,1.1],[0xffffff,1.5]].forEach(([c,y],i)=>wait(.01+i*.1).then(()=>ring(u.hx,y,u.hz,c,.5,10,.75,.05)));await wait(.45);shake=.5;
-  for(const f of alive(foes)){hit(f,skp(u)*1.55);if(f.hp>0&&!f.s.hero){stun(f);knock(f)}}toast('GELOMBANG SUARA! Musuh terhempas');await wait(.7)},
+  for(const f of alive(opponents(u))){hit(f,skp(u)*1.55);if(f.hp>0&&!(f.s?.hero||heroKit(f))){stun(f);knock(f,stepX(u))}}toast('GELOMBANG SUARA! Musuh terhempas');await wait(.7)},
  async bewok(u,t){pakaiOjol(u);const m=mkMotor();m.position.y=-.2;u.g.add(m);toast('TABRAK! Ojol Kang Bewok meluncur');const P=u.P;
   const pose=()=>{P.legL.rotation.set(-1.35,0,-.12);P.legR.rotation.set(-1.35,0,.12);P.armL.rotation.set(-1.25,0,.12);P.armR.rotation.set(-1.25,0,-.12);P.body.rotation.x=.22};pose();
   u.g.position.y=.22;faceTo(u,t.hx,t.hz);sfx('horn');await wait(.65);
-  const ax=u.g.position.x,az=u.g.position.z,ex=t.hx+1.2,ez=t.hz;
+  const ax=u.g.position.x,az=u.g.position.z,ex=t.hx-stepX(u)*1.2,ez=t.hz;
   await tween(.5,(k,dt)=>{const e=k*k;u.g.position.set(lerp(ax,ex,e),.22,lerp(az,ez,e));m.userData.f.scale.y=.7+Math.random()*.7;if(Math.random()<.5)dust(u.g.position.x+.9,.3,u.g.position.z,0x909090,1)});
   u.g.remove(m);boom(t.hx+.4,t.h*.4,t.hz);
-  hit(t,skp(u)*3.125,{big:1});for(const f of alive(foes))if(f!==t&&Math.hypot(f.hx-t.hx,f.hz-t.hz)<4){hit(f,skp(u)*1.02)}if(t.hp>0&&!t.s.hero)stun(t);
+  hit(t,skp(u)*3.125,{big:1});for(const f of alive(opponents(u)))if(f!==t&&Math.hypot(f.hx-t.hx,f.hz-t.hz)<4){hit(f,skp(u)*1.02)}if(t.hp>0&&!(t.s?.hero||heroKit(t)))stun(t);
   resetPose(u);await home(u,2.4);await wait(.15);lepasOjol(u)},
  async godai(u,t){if(u.form>0&&u.charge)return flameCrash(u,t);if(u.form>0){ // BURST PUNCH
    toast('BURST PUNCH!');const fg=u.armor.fire;if(fg)fg.visible=true;faceTo(u,t.hx,t.hz);posePut(u,KS.charge);sfx('skill');ring(u.hx,.2,u.hz,0xff2a14,.3,1.8,.4);await wait(.35);
-   const a=headPos(u);posePut(u,KS.burst);await moveTo(u,t.hx+1.3,t.hz,.16,0);posePut(u,KS.burst);tracer(a,headPos(t),0xff2a1a,.3);tracer(a,headPos(t),0xffffff,.1);boom(t.hx+.3,t.h*.55,t.hz);
-   hit(t,skp(u)*3,{big:1});for(const f of alive(foes))if(f!==t&&Math.hypot(f.hx-t.hx,f.hz-t.hz)<4)hit(f,skp(u));await wait(.3);if(fg)fg.visible=false;await home(u);return}
+   const a=headPos(u);posePut(u,KS.burst);await moveTo(u,t.hx-stepX(u)*1.3,t.hz,.16,0);posePut(u,KS.burst);tracer(a,headPos(t),0xff2a1a,.3);tracer(a,headPos(t),0xffffff,.1);boom(t.hx+.3,t.h*.55,t.hz);
+   hit(t,skp(u)*3,{big:1});for(const f of alive(opponents(u)))if(f!==t&&Math.hypot(f.hx-t.hx,f.hz-t.hz)<4)hit(f,skp(u));await wait(.3);if(fg)fg.visible=false;await home(u);return}
   SKPOSE.godai(u.P);showFx(u);toast('KSATRIA GERHANA!');sfx('horn');dust(u.hx,1,u.hz,0xc01818,20);dust(u.hx,.4,u.hz,0x202030,14);await wait(.45);
   u.form=7;setForm(u,true);u.armor.fire.visible=false;ring(u.hx,.2,u.hz,0xff2a14,.5,5,.6,.14);shake=.5;sfx('crash');heal(u,u.max*.25);
-  for(const f of alive(foes))hit(f,u.atk*(u.buff>0?1.5:1)*1.2*SKILL_UP);await wait(.8)}};
+  for(const f of alive(opponents(u)))hit(f,u.atk*(u.buff>0?1.5:1)*1.2*SKILL_UP);await wait(.8)}};
 
 function stun(f){f.stun=1;if(f.wind){f.wind=0;if(f.warn){scene.remove(f.warn);f.warn=null}pop(f,'BATAL!','#ffe14a')}else pop(f,'PUSING','#ffe14a')}
-function knock(f){const x=f.hx,z=f.hz;tween(.45,k=>{if(f.hp>0)f.g.position.set(x-1.4*Math.sin(Math.PI*k),.8*Math.sin(Math.PI*k),z)})}
+function knock(f){const x=f.hx,z=f.hz;tween(.45,k=>{if(f.hp>0)f.g.position.set(x+dir*1.4*Math.sin(Math.PI*k),.8*Math.sin(Math.PI*k),z)})}
 
 const API_CD=4;
-async function doSkill(u,t){u.busy=true;const burst=u.key==='godai'&&u.form>0,api=burst&&!!u.charge;u.cd=burst?2:u.d.cd;sfx('skill');hud();
+async function doSkill(u,t){if(hauntSelected(u)){if(!heroSkillReady(u))return;u.busy=true;try{await castHaunt(u)}finally{u.busy=false;resetPose(u);hud()}return}u.busy=true;const burst=u.key==='godai'&&u.form>0,api=burst&&!!u.charge;u.cd=burst?2:u.d.cd;sfx('skill');hud();
  straight(u);u.g.position.y=0;await SKILL[u.key](u,t);if(u.key==='godai'&&!burst)u.cd=1;if(u.hp>0){u.g.position.set(u.hx,0,u.hz);u.g.rotation.set(0,u.ry,0);resetPose(u)}
  // efek samping HANTAM API (aturan pemilik): langsung kembali jadi Godai, jurus isi ulang API_CD giliran. Kalau musuh sudah K.O. semua, tetap Ksatria untuk pose menang
- if(api&&u.hp>0&&u.form>0&&alive(foes).length){u.cd=API_CD;await revertAnim(u)}u.busy=false;hud()}
+ if(api&&u.hp>0&&u.form>0&&alive(opponents(u)).length){u.cd=API_CD;await revertAnim(u)}u.busy=false;hud()}
 
 // ---------- aksi musuh
 const pick=a=>a[(Math.random()*a.length)|0];
 // musuh pintar: incar penyembuh/support, hero yang HP-nya tipis, hindari yang sedang Bertahan
 const SUPPORT={wulan:3,harsa:2,arman:2},SMART=.8; // 20% sisanya tetap acak (Bewok lebih menarik perhatian)
-function foeTarget(f,list){const l=list||alive(allies);
- if(!list&&Math.random()>SMART){let tot=0;const w=l.map(u=>{const v=u.key==='bewok'?1.8:u.d.ranged?.8:1;tot+=v;return v});let r=Math.random()*tot;for(let i=0;i<l.length;i++){r-=w[i];if(r<=0)return l[i]}return l[l.length-1]}
+function foeTarget(f,list){const l=list||alive(opponents(f));
+ if(!list&&Math.random()>SMART){let tot=0;const w=l.map(u=>{const v=u.key==='bewok'?1.8:u.d?.ranged?.8:1;tot+=v;return v});let r=Math.random()*tot;for(let i=0;i<l.length;i++){r-=w[i];if(r<=0)return l[i]}return l[l.length-1]}
  const s=l.map(u=>[(SUPPORT[u.key]||0)+(1-u.hp/u.max)*5+(u.hp<=f.atk?3:0)-(u.def?2.5:0)-(u.shield>0?1:0)+Math.random()*.8,u]);
  return s.sort((x,y)=>y[0]-x[0])[0][1]}
-async function strike(f,t,mult){await moveTo(f,t.hx-1.7*Math.min(1.3,f.s.sc),t.hz,.3,.3);faceTo(f,t.hx,t.hz);
- const P=f.P;await tween(.22,k=>{P.armL.rotation.x=P.armR.rotation.x=k<.5?lerp(-1.4,-2.7,k*2):lerp(-2.7,-.6,(k-.5)*2)});sfx('slash');slashFx(t.hx,t.h*.55,t.hz,0xff6040);hit(t,f.atk*mult);await wait(.15);await home(f)}
+async function strike(f,t,mult){await moveTo(f,t.hx-stepX(f)*1.7*Math.min(1.3,f.s.sc),t.hz,.3,.3);faceTo(f,t.hx,t.hz);
+ const P=f.P;await tween(.22,k=>{P.armL.rotation.x=P.armR.rotation.x=k<.5?lerp(-1.4,-2.7,k*2):lerp(-2.7,-.6,(k-.5)*2)});sfx('slash');slashFx(t.hx,t.h*.55,t.hz,0xff6040);foeHit(f,t,f.atk*mult);await wait(.15);await home(f)}
 // Tebasan Maut: ancang-ancang merendah, lompat tinggi, lalu menghantam dari atas ke bawah
-async function leapSlash(f,t){const P=f.P,x0=f.hx,z0=f.hz,x1=t.hx-1.9,z1=t.hz;faceTo(f,t.hx,t.hz);
+async function leapSlash(f,t){const P=f.P,x0=f.hx,z0=f.hz,x1=t.hx-stepX(f)*1.9,z1=t.hz;faceTo(f,t.hx,t.hz);
  const pose=(arm,body,legL,legR)=>{P.armL.rotation.x=P.armR.rotation.x=arm;P.body.rotation.x=body;P.legL.rotation.x=legL;P.legR.rotation.x=legR};
  const at=(k,y)=>f.g.position.set(lerp(x0,x1,k),y,lerp(z0,z1,k));
  sfx('groan');await tween(.4,k=>{pose(.9*k,.45*k,-.5*k,.4*k)});await wait(.2);
@@ -851,7 +1424,7 @@ async function leapSlash(f,t){const P=f.P,x0=f.hx,z0=f.hz,x1=t.hx-1.9,z1=t.hz;fa
  const m=new T.Mesh(new T.BoxGeometry(.16,3.4,.06),fxMat(0xff2010));m.position.set(t.hx,1.7,t.hz+.6);temp(m,.3,(o,k)=>{o.scale.x=1+2*k;o.material.opacity=1-k*k});
  slashFx(t.hx,t.h*.55,t.hz,0xff2010);boomDust(t.hx-.4,t.hz);sfx('slash');shake=.8}
 // diserang saat kebal: algojo berputar dan melepas angin tornado yang menyapu semua hero
-async function tornado(f){const P=f.P,list=alive(allies);if(!list.length)return;f.busy=true;
+async function tornado(f){const P=f.P,list=alive(opponents(f));if(!list.length)return;f.busy=true;
  toast('🌪 PUTARAN MAUT! Angin tornado menyapu semua hero');pop(f,'PUTARAN MAUT!','#bfe4ff',1);sfx('horn');P.armL.rotation.set(0,0,-1.6);P.armR.rotation.set(0,0,1.6);
  await tween(.6,k=>{f.g.rotation.y=f.ry+Math.PI*6*k*k;if(Math.random()<.5)dust(f.hx,.3,f.hz,0xc8d8e8,2)});
  const w=new T.Group(),rings=[];for(let i=0;i<9;i++){const m=new T.Mesh(new T.TorusGeometry(.35+i*.2,.09+i*.008,6,28,Math.PI*1.6),fxMat(i%2?0xffffff:0x9fc8e8,.75));m.rotation.x=Math.PI/2;m.position.y=.25+i*.4;w.add(m);rings.push(m)}
@@ -860,12 +1433,12 @@ async function tornado(f){const P=f.P,list=alive(allies);if(!list.length)return;
  temp(m0,1.5,(o,k)=>{const go=ease(Math.min(1,k*1.7));w.position.set(lerp(f.hx,cx,go),0,lerp(f.hz,cz,go));w.scale.setScalar((.5+.8*Math.min(1,k*2))*(k>.8?(1-k)/.2*.7+.3:1));
   rings.forEach((r,i)=>{r.rotation.z=clock*14+i*1.3;r.position.x=Math.sin(clock*8+i*.7)*.18;r.material.opacity=.75*(k>.75?(1-k)/.25:1)})});
  await tween(.8,k=>{f.g.rotation.y=f.ry+Math.PI*4*k;dust(w.position.x,.3,w.position.z,0xc8d8e8,1);
-  if(!struck&&k>.65){struck=true;shake=.7;sfx('crash');for(const a of alive(allies))hit(a,f.atk*TORNADO_ATK*(f.rage>0?RAGE_ATK:1))}});
+  if(!struck&&k>.65){struck=true;shake=.7;sfx('crash');for(const a of alive(opponents(f)))foeHit(f,a,f.atk*TORNADO_ATK*(f.rage>0?RAGE_ATK:1))}});
  await wait(.6);f.g.rotation.set(0,f.ry,0);resetPose(f);f.busy=false}
 async function jagalHook(f,t){f.sk=3;const guard=t.def;toast('🪝 Jagal melempar kail ke '+t.name+'!');f.P.armR.rotation.x=-2.9;sfx('groan');await wait(.4);
- const a=new T.Vector3(f.hx+.5,f.h*.6,f.hz);await tween(.3,k=>{tracer(a,a.clone().lerp(headPos(t),k),0xc0c4c8,.1)});
- t.busy=true;const x=t.hx,z=t.hz;await tween(.4,k=>{t.g.position.set(lerp(x,f.hx+2.2,ease(k)),.5*Math.sin(Math.PI*k),lerp(z,f.hz,ease(k)));tracer(a,headPos(t),0xb0b4b8,.08)});
- slashFx(t.g.position.x,t.h*.55,t.g.position.z,0xff4030);hit(t,f.atk*1.35,{big:1});if(t.hp>0&&!guard){t.stun=1;pop(t,'PUSING','#ffe14a')}
+ const a=new T.Vector3(f.hx+stepX(f)*.5,f.h*.6,f.hz);await tween(.3,k=>{tracer(a,a.clone().lerp(headPos(t),k),0xc0c4c8,.1)});
+ t.busy=true;const x=t.hx,z=t.hz;await tween(.4,k=>{t.g.position.set(lerp(x,f.hx+stepX(f)*2.2,ease(k)),.5*Math.sin(Math.PI*k),lerp(z,f.hz,ease(k)));tracer(a,headPos(t),0xb0b4b8,.08)});
+ slashFx(t.g.position.x,t.h*.55,t.g.position.z,0xff4030);foeHit(f,t,f.atk*1.35,{big:1});if(t.hp>0&&!guard){t.stun=1;pop(t,'PUSING','#ffe14a')}
  await wait(.3);if(t.hp>0){await moveTo(t,x,z,.3,.4);resetPose(t)}else{t.g.position.set(x,.25,z)}t.busy=false;resetPose(f)}
 async function batuWind(f){f.sk=3;f.wind=1;sfx('groan');dust(f.hx,f.h,f.hz,0xffa020,14);toast(f.grow>1?'⚠ Raksasa Batu mengangkat tangan! Giliran berikut KOMBO tanah + lempar':'⚠ Raksasa Batu mengangkat tangan! Giliran berikut ia melempar');pop(f,'ANCANG-ANCANG!','#ff9a40',1);await wait(.9)}
 // Tiny membesar (permanen) setiap Bertahan, maksimal dua tingkat
@@ -879,24 +1452,24 @@ function tinyGrow(f){if(f.grow>=2)return;if(!f.grow){f.big=BIG_TURNS;f.fresh=1}c
  if(f.grow===2){f.tree.visible=true;tween(.5,k=>{f.tree.scale.setScalar(.2+.8*ease(k))});dust(f.hx,.3,f.hz,0x4e9038,14);pop(f,'CABUT POHON!','#7ed060',1)}
  toast(f.grow===1?'🪨 Raksasa Batu membesar! Jurusnya jadi HANTAM TANAH':'🪨 Raksasa Batu makin besar! Jurusnya jadi KOMBO TANAH + LEMPAR');pop(f,'MEMBESAR! damage +'+Math.round(f.bonus*100)+'%','#ffb040',1)}
 const batuAttack=(f,t)=>f.grow>1?batuTree(f,t):strike(f,t,tinyM(f));
-async function batuTree(f,t){const P=f.P,m=tinyM(f);await moveTo(f,t.hx-3.3*(1+.2*f.grow),t.hz-.9,.4,.3);faceTo(f,t.hx,t.hz);sfx('groan');
+async function batuTree(f,t){const P=f.P,m=tinyM(f);await moveTo(f,t.hx-stepX(f)*3.3*(1+.2*f.grow),t.hz-.9,.4,.3);faceTo(f,t.hx,t.hz);sfx('groan');
  await tween(.45,k=>{const e=ease(k);P.armR.rotation.x=-2.8*e;f.tree.rotation.x=lerp(TREE_HOLD,.6,e);P.body.rotation.x=-.3*e});await wait(.12);
  await tween(.16,k=>{const e=k*k;P.armR.rotation.x=lerp(-2.8,-.45,e);P.body.rotation.x=lerp(-.3,.45,e)});
  boomDust(t.hx,t.hz);slashFx(t.hx,t.h*.55,t.hz,0xd0a060);ring(t.hx,.15,t.hz,0xc8a060,.5,4.5+f.grow*2,.55,.14);shake=.6+f.grow*.25;
- hit(t,f.atk*m,{big:1});for(const a of alive(allies))if(a!==t){dust(a.hx,.3,a.hz,0x9a8a70,8);hit(a,f.atk*.45*m)}
+ foeHit(f,t,f.atk*m,{big:1});for(const a of alive(opponents(f)))if(a!==t){dust(a.hx,.3,a.hz,0x9a8a70,8);foeHit(f,a,f.atk*.45*m)}
  await wait(.4);await home(f)}
 // Hantam Tanah: gelombang tanah mengenai semua hero
 async function batuQuake(f){f.sk=3;const P=f.P;toast('💥 Raksasa Batu menghantam tanah!');sfx('groan');
  await tween(.4,k=>{P.armL.rotation.x=P.armR.rotation.x=-2.9*k;f.g.position.y=1.4*Math.sin(Math.PI/2*k)});
  await tween(.18,k=>{P.armL.rotation.x=P.armR.rotation.x=lerp(-2.9,-.5,k);f.g.position.y=1.4*(1-k*k)});
- boomDust(f.hx+1.2,f.hz);shake=.9;
+ boomDust(f.hx+stepX(f)*1.2,f.hz);shake=.9;
  for(let i=0;i<3;i++)wait(i*.1).then(()=>ring(f.hx,.15+i*.05,f.hz,0xc8a060,.5,9,.6,.1));await wait(.25);
- for(const a of alive(allies)){boomDust(a.hx,a.hz);const guard=a.def;hit(a,f.atk*.85*tinyM(f));if(a.hp>0&&!guard&&Math.random()<PUSING_GEMPA){a.stun=1;pop(a,'PUSING','#ffe14a',1)}}hud();await wait(.45);resetPose(f)}
+ for(const a of alive(opponents(f))){boomDust(a.hx,a.hz);const guard=a.def;foeHit(f,a,f.atk*.85*tinyM(f));if(a.hp>0&&!guard&&Math.random()<PUSING_GEMPA){a.stun=1;pop(a,'PUSING','#ffe14a',1)}}hud();await wait(.45);resetPose(f)}
 // Cabik (Jagal): tebasan beruntun, damage yang masuk jadi darah Jagal
-async function jagalCabik(f,t){f.cabik=0;showBlades(f,true);toast('🩸 Jagal mencabik '+t.name+'!');sfx('groan');await moveTo(f,t.hx-1.9,t.hz,.35,.5);faceTo(f,t.hx,t.hz);
+async function jagalCabik(f,t){f.cabik=0;showBlades(f,true);toast('🩸 Jagal mencabik '+t.name+'!');sfx('groan');await moveTo(f,t.hx-stepX(f)*1.9,t.hz,.35,.5);faceTo(f,t.hx,t.hz);
  const P=f.P,before=t.hp;
  for(let i=0;i<5;i++){const L=i%2?P.armL:P.armR;await tween(.13,k=>{L.rotation.x=lerp(-2.8,-.4,k)});
-  slashFx(t.g.position.x+rnd(-.3,.3),t.h*rnd(.35,.75),t.g.position.z,0xff1020);dust(t.g.position.x,t.h*.55,t.g.position.z,0xb00010,7);sfx('slash');hit(t,f.atk*CABIK_ATK/5);
+  slashFx(t.g.position.x+rnd(-.3,.3),t.h*rnd(.35,.75),t.g.position.z,0xff1020);dust(t.g.position.x,t.h*.55,t.g.position.z,0xb00010,7);sfx('slash');foeHit(f,t,f.atk*CABIK_ATK/5);
   const a=headPos(t),b=new T.Vector3(f.g.position.x,f.h*.6,f.g.position.z);tracer(a,b,0xff2030,.09);if(t.hp<=0)break}
  const got=before-t.hp;if(got>0){heal(f,got);ring(f.g.position.x,.9,f.g.position.z,0xff3040,.3,1.8,.5)}await wait(.35);await home(f);showBlades(f,false)}
 // Bertahan hero lawan: aturannya sama untuk pemain maupun komputer
@@ -906,28 +1479,28 @@ async function bossDefend(f){if(f.type==='algojo')rageTick(f);f.def=true;f.sk--;
  else if(f.type==='sentaur'&&!f.rush){f.rush=1;pop(f,'TEROBOS TERBUKA!','#ffb040',1);toast('🐎 Sentaur siap TEROBOS');sfx('horn')}
  else if(f.type==='algojo'){if(f.broke<=0){if(f.imm<=0&&f.immCd<=0)return algoShield(f);toast(f.imm>0?'😤 Algojo masih KEBAL dan memancing':'😤 Algojo Bertahan biasa (damage masuk 40%) dan memancing')}else{toast('💚 Perisai masih pecah: Algojo mengisi HP');ring(f.hx,.2,f.hz,0x50ff90,.3,2.2,.6,.1);dust(f.hx,f.h*.6,f.hz,0x60ff90,10)}}
  await wait(.5);hud()}
-async function batuThrow(f,t){f.wind=0;toast('🪨 Raksasa Batu melempar '+t.name+'!');await moveTo(f,t.hx-2.4,t.hz,.4,0);faceTo(f,t.hx,t.hz);
- t.busy=true;const x=t.hx,z=t.hz,others=alive(allies).filter(a=>a!==t),o=others.length?pick(others):null;
+async function batuThrow(f,t){f.wind=0;toast('🪨 Raksasa Batu melempar '+t.name+'!');await moveTo(f,t.hx-stepX(f)*2.4,t.hz,.4,0);faceTo(f,t.hx,t.hz);
+ t.busy=true;const x=t.hx,z=t.hz,others=alive(opponents(f)).filter(a=>a!==t),o=others.length?pick(others):null;
  await tween(.3,k=>{t.g.position.set(x,k*f.h*.75,z);f.P.armL.rotation.x=f.P.armR.rotation.x=-2.8});sfx('skill');
- const tx=o?o.hx:x+1,tz=o?o.hz:z;await tween(.6,k=>{t.g.position.set(lerp(x,tx,k),lerp(f.h*.75,.2,k)+3.5*Math.sin(Math.PI*k),lerp(z,tz,k));t.g.rotation.x=k*TAU});
- boomDust(tx,tz);hit(t,f.atk*1.9*tinyM(f),{big:1});if(o)hit(o,f.atk*1.1*tinyM(f));await wait(.3);
+ const tx=o?o.hx:x+stepX(f),tz=o?o.hz:z;await tween(.6,k=>{t.g.position.set(lerp(x,tx,k),lerp(f.h*.75,.2,k)+3.5*Math.sin(Math.PI*k),lerp(z,tz,k));t.g.rotation.x=k*TAU});
+ boomDust(tx,tz);foeHit(f,t,f.atk*1.9*tinyM(f),{big:1});if(o)foeHit(f,o,f.atk*1.1*tinyM(f));await wait(.3);
  if(t.hp>0){t.g.rotation.set(0,t.ry,0);await moveTo(t,x,z,.3,.5)}else{t.g.position.set(x,.25,z);t.g.rotation.set(-1.5,t.ry,0)}t.busy=false;await home(f,0)}
 // lepaskan ancang-ancang Tiny: tingkat 2 = hantam tanah dulu, lalu lempar
-async function batuRelease(f,t){if(f.grow>1){f.wind=0;await batuQuake(f);if(!alive(allies).length)return;if(t.hp<=0)t=foeTarget(f)}await batuThrow(f,t)}
+async function batuRelease(f,t){if(f.grow>1){f.wind=0;await batuQuake(f);if(!alive(opponents(f)).length)return;if(t.hp<=0)t=foeTarget(f)}await batuThrow(f,t)}
 // Double Edge: sasaran kena penuh, Sentaur kena 25% (dihitung sebelum ditahan, jadi rugi kalau ditangkis)
-async function doubleEdge(f,t){const d=f.atk*DE_ATK,guard=t.def;toast('🪓 Sentaur memakai DOUBLE EDGE ke '+t.name+'!');await moveTo(f,t.hx-2.3,t.hz,.35,.4);faceTo(f,t.hx,t.hz);const P=f.P;
+async function doubleEdge(f,t){const d=f.atk*DE_ATK,guard=t.def;toast('🪓 Sentaur memakai DOUBLE EDGE ke '+t.name+'!');await moveTo(f,t.hx-stepX(f)*2.3,t.hz,.35,.4);faceTo(f,t.hx,t.hz);const P=f.P;
  await tween(.3,k=>{P.armL.rotation.x=P.armR.rotation.x=-2.9*k});await tween(.14,k=>{P.armL.rotation.x=P.armR.rotation.x=lerp(-2.9,-.4,k*k)});
- slashFx(t.hx,t.h*.55,t.hz,0xffa030);slashFx(f.g.position.x,f.h*.5,f.g.position.z,0xff3020);sfx('slash');shake=.5;hit(t,d,{big:1});
+ slashFx(t.hx,t.h*.55,t.hz,0xffa030);slashFx(f.g.position.x,f.h*.5,f.g.position.z,0xff3020);sfx('slash');shake=.5;foeHit(f,t,d,{big:1});
  const self=Math.min(f.hp-1,Math.round(d*DE_SELF));if(self>0){f.hp-=self;pop(f,'-'+self,'#ff9a40',1);flash(f)}if(guard&&t.hp>0)pop(t,'TERTAHAN!','#8fd0ff',1);hud();await wait(.35);await home(f)}
 // hero terlempar ke udara lalu kembali ke tempatnya
-async function toss(a){a.busy=true;await tween(.8,k=>{const s=Math.sin(Math.PI*k);a.g.position.set(a.hx+1.5*s,2.8*s,a.hz);a.g.rotation.x=-1.6*s});
+async function toss(a,dir=1){a.busy=true;await tween(.8,k=>{const s=Math.sin(Math.PI*k);a.g.position.set(a.hx+dir*1.5*s,2.8*s,a.hz);a.g.rotation.x=-1.6*s});
  if(a.hp>0){a.g.rotation.set(0,a.ry,0);a.g.position.set(a.hx,0,a.hz);resetPose(a);dust(a.hx,.2,a.hz,0xc8b080,8)}a.busy=false}
 // Terobos: berlari menabrak semua hero sampai terpental
 async function senRun(f){f.sk=RUSH_CD;toast('🐎 Sentaur TEROBOS!');sfx('horn');
- await moveTo(f,-1,0,.35,0);f.g.rotation.y=Math.PI/2;const hitSet=new Set(),flights=[];
- await tween(.8,k=>{const x=lerp(-1,8,k*k);f.g.position.set(x,0,0);f.legs.forEach((l,i)=>l.rotation.x=Math.sin(k*40+(i===1||i===2?Math.PI:0))*.8);dust(x-1,.3,0,0xc8b080,2);
-   for(const a of alive(allies))if(!hitSet.has(a)&&x>a.hx-1){hitSet.add(a);shake=.8;a.flight=null;a.fling=1;hit(a,f.atk*RUSH_ATK,{big:1});a.fling=0;flights.push(a.hp>0?toss(a):a.flight||wait(.1))}});
- f.g.position.set(-9,0,0);await Promise.all(flights);await home(f,0);f.legs.forEach(l=>l.rotation.x=0)}
+ const dir=stepX(f);await moveTo(f,-dir,0,.35,0);f.g.rotation.y=dir*Math.PI/2;const hitSet=new Set(),flights=[];
+ await tween(.8,k=>{const x=dir*lerp(-1,8,k*k);f.g.position.set(x,0,0);f.legs.forEach((l,i)=>l.rotation.x=Math.sin(k*40+(i===1||i===2?Math.PI:0))*.8);dust(x-1,.3,0,0xc8b080,2);
+   for(const a of alive(opponents(f)))if(!hitSet.has(a)&&dir*(x-a.hx)>-1){hitSet.add(a);shake=.8;a.flight=null;a.fling=1;foeHit(f,a,f.atk*RUSH_ATK,{big:1});a.fling=0;flights.push(a.hp>0?toss(a,dir):a.flight||wait(.1))}});
+ f.g.position.set(-9*dir,0,0);await Promise.all(flights);await home(f,0);f.legs.forEach(l=>l.rotation.x=0)}
 async function algoShield(f){if(f.aura){scene.remove(f.aura);f.aura=null}f.imm=KEBAL_GILIRAN;if(!(f.ward>0))f.ward=KEBAL;f.immCd=KEBAL_GILIRAN+KEBAL_ISI;sfx('skill');toast('🛡 Algojo KEBAL: cuma kena 10% dan MEMANCING semua serangan!');pop(f,'SINI KALIAN!','#ff9a40',1);ring(f.hx,.2,f.hz,0xff7030,.3,2.4,.6,.1);
  f.aura=new T.Mesh(new T.SphereGeometry(1,14,10),fxMat(0xff7030,.28));f.aura.scale.set(1.5,f.h*.62,1.5);f.aura.position.set(f.hx,f.h*.5,f.hz);scene.add(f.aura);await wait(.8)}
 const culled=t=>t.hp<=t.max*CULL;
@@ -936,28 +1509,27 @@ function rageTick(f){if(!(f.rage>0))return;if(--f.rage<=0){rageOff(f);toast('�
 async function algoSlam(f,t,exec){const ready=f.rage>0,boost=ready?RAGE_ATK:1;if(exec)f.exe=1;f.smash=2;toast((ready?'🔥 TEBASAN MAUT LANJUTAN mengincar ':'🪓 TEBASAN MAUT mengincar ')+t.name+'!');await leapSlash(f,t);
  t.flight=null;t.fling=1;
  const kena=f.marks.get(t),maut=!exec&&!!kena&&Math.random()<kena.n*TANDA_PELUANG;if(maut)toast('💀 TANDA MAUT! '+t.name+' langsung K.O.');
- if(exec||maut){t.def=false;t.shield=0;const d=t.hp;t.hp=0;pop(t,'K.O. '+d,'#ff3020',1);die(t);hud()}
+ if(exec||maut){t.def=false;t.shield=0;const d=t.hp;t.hp=0;pop(t,'K.O. '+d,'#ff3020',1);die(t);if(t.key==='bayang')bayangDispersion(t,f,d);hud()}
  // gagal K.O.: hanya angka damage, tanpa tulisan tambahan (permintaan pemilik)
- else hit(t,f.atk*SLAM_ATK*boost*(f.bsk>0?BERSERK_DMG:1),{big:1});
+ else foeHit(f,t,f.atk*SLAM_ATK*boost*(f.bsk>0?BERSERK_DMG:1),{big:1});
  t.fling=0;
  // sesudah Tebasan Maut berserk tetap menyala, hanya persen hero yang ditebas mengulang dari 0
  const m=f.marks.get(t);if(m){m.n=0;m.fresh=0;drawMark(m);hud()}
  if(t.flight)await t.flight;
  // membuat KO: Blood Thirsty menyala (diisi penuh lagi), selain itu berkurang
  // aturan pemilik: KO = Algojo langsung jalan lagi (beruntun); tebasan Blood Thirsty yang gagal KO = Tebasan Maut cooldown 3 giliran (Blood Thirsty tidak cooldown dan durasinya tidak terpotong)
- const haus=t.hp<=0&&alive(allies).length>0;if(haus){thirstUp(f,1);f.again=1}
+ const haus=f.hp>0&&t.hp<=0&&alive(opponents(f)).length>0;if(haus){thirstUp(f,1);f.again=1}
  else if(ready&&t.hp>0){f.smash=THIRST_CD;f.exe=THIRST_CD;toast('⏳ Gagal K.O., Tebasan Maut cooldown '+THIRST_CD+' giliran')}
  await wait(.35);await home(f);
  if(haus){thirstSay(f);await wait(.7)}}
-async function algoStrike(f,t){const n=alive(allies).length;await strike(f,t,f.rage>0?RAGE_ATK:1);const ko=n-alive(allies).length;
- if(f.rage>0&&ko>0&&f.hp>0&&alive(allies).length){thirstUp(f,ko);thirstSay(f);await wait(.7)}else rageTick(f)}
+async function algoStrike(f,t){await strike(f,t,f.rage>0?RAGE_ATK:1);rageTick(f)}
 const FOE_AI={
  async jagal(f){if(f.cabik)return jagalCabik(f,foeTarget(f));if(f.sk<=0)return jagalHook(f,foeTarget(f));if(Math.random()<.45)return bossDefend(f);await strike(f,foeTarget(f),1)},
  async batu(f){if(f.wind)return batuRelease(f,foeTarget(f));if(f.sk<=0)return f.grow===1?batuQuake(f):batuWind(f);if(f.grow<2&&Math.random()<.5)return bossDefend(f);await batuAttack(f,foeTarget(f))},
- async algojo(f){const low=alive(allies).filter(culled),ready=f.rage>0,can=ready&&f.smash<=0,exec=low.length>0&&(can||f.exe<=0);
+ async algojo(f){const low=alive(opponents(f)).filter(culled),ready=f.rage>0,can=ready&&f.smash<=0,exec=low.length>0&&(can||f.exe<=0);
   if(!exec&&!ready){if(f.broke>0){if(f.hp<f.max*.7&&Math.random()<.4)return bossDefend(f)}else if(f.immCd<=0||(f.hp<f.max*.6&&Math.random()<.25))return bossDefend(f)}
   // selama Blood Thirsty, Tebasan Maut dipakai tiap giliran
-  if(exec||can||f.smash<=0){const top=Math.max(0,...[...f.marks.values()].map(m=>m.n)),incar=top?alive(allies).filter(h=>f.marks.has(h)&&f.marks.get(h).n===top):[];
+  if(exec||can||f.smash<=0){const top=Math.max(0,...[...f.marks.values()].map(m=>m.n)),incar=top?alive(opponents(f)).filter(h=>f.marks.has(h)&&f.marks.get(h).n===top):[];
    return algoSlam(f,exec?foeTarget(f,low):foeTarget(f,incar.length?incar:undefined),exec)}
   await algoStrike(f,foeTarget(f))},
  async sentaur(f){if(f.rush&&f.sk<=0)return senRun(f);if(!f.rush&&Math.random()<.55)return bossDefend(f);const t=foeTarget(f);if(t.def&&t.hp>f.atk)return strike(f,t,1);await doubleEdge(f,t)}};
@@ -977,7 +1549,7 @@ function bossMoves(f){const k=f.type;
 const skLeft=f=>Math.max(0,f.type==='algojo'?f.smash:f.sk);
 const skReady=(f,t)=>f.type==='sentaur'?true:f.type==='algojo'?f.smash<=0||(!!t&&culled(t)&&f.exe<=0):!!(f.wind||f.cabik||f.sk<=0);
 async function bossAct(f,o){if(o.c==='ai')return FOE_AI[f.type](f);
- const t=o.t&&o.t.hp>0?o.t:targetB();
+ const t=o.t&&o.t.hp>0?o.t:targetFor(f);
  if(o.c==='def')return bossDefend(f);
  if(o.c==='skill'){if(f.type==='jagal')return f.cabik?jagalCabik(f,t):jagalHook(f,t);if(f.type==='batu')return f.wind?batuRelease(f,t):f.grow===1?batuQuake(f):batuWind(f);if(f.type==='sentaur')return f.rush&&f.sk<=0?senRun(f):doubleEdge(f,t);return algoSlam(f,t,culled(t))}
  if(f.type==='algojo')return algoStrike(f,t);
@@ -985,7 +1557,7 @@ async function bossAct(f,o){if(o.c==='ai')return FOE_AI[f.type](f);
  await strike(f,t,1)}
 function boomDust(x,z){dust(x,.3,z,0x9a8a70,24);ring(x,.2,z,0xc8a870,.3,2.6,.45,.1);sfx('crash');shake=.6}
 async function foeTurn(f,extra){f.busy=true;f.spun=0;f.def=false;if(f.exe==null)f.exe=0;
- if(!extra){f.sk--;f.smash=(f.smash||0)-1;f.immCd--;f.exe--}
+ if(!extra){if(f.buff>0)f.buff--;f.sk--;f.smash=(f.smash||0)-1;f.immCd--;f.exe--}
  if(!extra&&f.imm>0){f.imm--;if(!f.imm&&f.aura){scene.remove(f.aura);f.aura=null}}
  if(!f.s.hero)await strike(f,foeTarget(f),1);
  else if(human(f)&&!AUTO){f.busy=false;current=f;marker(f);const o=await command(f);current=null;marker(null);f.busy=true;hud();await bossAct(f,o)}
@@ -998,62 +1570,87 @@ async function foeTurn(f,extra){f.busy=true;f.spun=0;f.def=false;if(f.exe==null)
 let waitCmd=null,current=null,lock=null,lockB=null;
 // siapa yang dikendalikan pemain: 'h' hero, 'f' lawan, 'both' dua pemain
 const human=u=>!!G&&(G.ctrl==='both'||G.ctrl===u.side);
-function targetB(){if(!lockB||lockB.hp<=0||!allies.includes(lockB))lockB=alive(allies).sort((x,y)=>x.hp-y.hp)[0]||null;return lockB}
+function targetB(u){const c=taunter("f");if(c&&!daggerFreeTarget(u))return c;if(!lockB||lockB.hp<=0||!allies.includes(lockB))lockB=alive(allies).sort((x,y)=>x.hp-y.hp)[0]||null;return lockB}
 // kunci sasaran: dipakai terus sampai diganti manual (ketuk musuh) atau musuhnya KO
-const taunter=()=>foes.find(f=>f.type==='algojo'&&f.hp>0&&(f.imm>0||f.def));
-function target(){const c=taunter();if(c)return c;if(!lock||lock.hp<=0||!foes.includes(lock))lock=alive(foes).sort((x,y)=>(x.imm>0)-(y.imm>0)||x.hp-y.hp)[0]||null;return lock}
-function autoCommand(u){const f=alive(foes),a=alive(allies);
+const taunter=(side='h')=>sideTeam(side==='h'?'f':'h').find(f=>f.type==='algojo'&&f.hp>0&&(f.imm>0||f.def));
+function target(u){const c=taunter();if(c&&!daggerFreeTarget(u))return c;if(!lock||lock.hp<=0||!foes.includes(lock))lock=alive(foes).sort((x,y)=>(x.imm>0)-(y.imm>0)||x.hp-y.hp)[0]||null;return lock}
+const daggerFreeTarget=u=>u?.key==='bayang'&&opponents(u).some(t=>t.hp>0&&bayangMarked(t));
+const targetFor=u=>u.side==="h"?target(u):targetB(u);
+const activeTauntFor=u=>daggerFreeTarget(u)?null:taunter(u.side);
+function autoCommand(u){const f=alive(opponents(u)),a=alive(team(u));
  // sasaran mengikuti kunci
  const danger=f.some(x=>x.wind),low=u.hp<u.max*.28;
- if(u.cd<=0){const k=u.key;
-  if(k==='wulan'){if(allies.some(x=>x.hp<=0||x.hp<x.max*.6))return {c:'skill'}}
+ if(hauntSelected(u)&&heroSkillReady(u))return {c:'skill'};
+ 
+ if(heroSkillReady(u)){const k=u.key;
+  if(k==='wulan'){if(team(u).some(x=>x.hp<=0||x.hp<x.max*.6))return {c:'skill'}}
   else if(k==='harsa'){if(a.every(x=>x.shield<=0))return {c:'skill'}}
   else if(k==='arman'){if(a.some(x=>x.buff<=0))return {c:'skill'}}
-  else return {c:'skill',t:target()}}
+  else return {c:'skill',t:targetFor(u)}}
  if((low&&danger)||(u.hp<=u.max*CULL&&f.some(x=>x.type==='algojo')))return {c:'def'};
- return {c:'atk',t:target()}}
-const autoFor=u=>u.side==='h'?autoCommand(u):{c:'ai'};
+ return {c:'atk',t:targetFor(u)}}
+const autoFor=u=>heroKit(u)?autoCommand(u):{c:'ai'};
 function command(u){return new Promise(res=>{if(AUTO||!human(u)){res(autoFor(u));return}waitCmd=o=>{waitCmd=null;hud();res(o)};hud()})}
 function setCmd(c){if(!waitCmd||!current)return;const u=current;ac();sfx('ui');
- if(u.side==='f'){const t=targetB();
+ if(!heroKit(u)){const t=targetFor(u);
   if(u.wind&&c!=='skill'){toast('Lepaskan dulu jurusnya: tekan '+bossMoves(u).sk);return}
   if(c==='skill'&&!skReady(u,t)){toast('Jurus belum siap: '+skLeft(u)+' giliran lagi (Bertahan mempercepat)');return}
   waitCmd({c,t});return}
  if(c==='def'){waitCmd({c:'def'});return}
- if(c==='skill'){if(u.cd>0){toast('Jurus belum siap: '+u.cd+' giliran lagi (Bertahan mempercepat)');return}if(!needsTarget(u)){waitCmd({c:'skill'});return}}
- waitCmd({c,t:target()})}
+ if(c==='skill'){if(!heroSkillReady(u)){toast((hauntSelected(u)?'Haunt':'Jurus')+' belum siap: '+heroSkillWait(u)+' giliran lagi');return}if(hauntSelected(u)||!needsTarget(u)){waitCmd({c:'skill'});return}}
+ waitCmd({c,t:targetFor(u)})}
 function chooseTarget(t){if(!G||g_over||t.hp<=0)return;
- if(t.side==='h'){if(G.ctrl==='h'||t===lockB)return;lockB=t;ac();sfx('ui');pop(t,'🎯 TARGET','#ffd44a');hud();return}
- if(G.ctrl==='f')return;const c=taunter();if(c){if(t!==c){pop(c,'TERPANCING!','#ff9a40',1);toast('😤 Algojo memancing! Serangan tertuju padanya')}return}if(t===lock)return;lock=t;ac();sfx('ui');pop(t,'🎯 TARGET','#ffd44a');hud()}
+ const side=t.side==='h'?'f':'h';if(G.ctrl!=='both'&&G.ctrl!==side)return;
+ if(G.ctrl==='both'&&current&&current.side!==side)return;
+ const u=waitCmd&&current?.side===side?current:null,c=taunter(side);
+ if(c&&!daggerFreeTarget(u)){if(t!==c){pop(c,'TERPANCING!','#ff9a40',1);toast('Algojo memancing! Serangan tertuju padanya')}return}
+ if(side==='h'){if(t===lock)return;lock=t}else{if(t===lockB)return;lockB=t}
+ ac();sfx('ui');pop(t,'\u{1F3AF} TARGET','#ffd44a');hud()}
 
-const touchedTiny=()=>foes.some(f=>f.type==='batu'&&f.touched);
-async function heroTurn(u){current=u;for(const f of foes)f.touched=0;if(u.buff>0)u.buff--;u.def=false;if(u.cd>0)u.cd--;
+const touchedTiny=u=>opponents(u).some(f=>f.type==='batu'&&f.touched);
+async function heroTurn(u){current=u;for(const f of opponents(u))f.touched=0;if(u.buff>0)u.buff--;u.def=false;if(u.cd>0)u.cd--;
  if(u.form>0){u.form--;if(!u.form){revertForm(u);u.cd=u.d.cd}}
- if(u.stun){u.stun=0;pop(u,'PUSING...','#ffe14a');hud();await wait(.6);return}
+ const activeHaunt=u.key==='bayang'?u.haunt:null;
+ if(u.stun){u.stun=0;pop(u,'PUSING...','#ffe14a');hud();await wait(.6);
+  if(activeHaunt){await hauntAutoStrike(u,activeHaunt);await afterAction(u)}return}
  resetPose(u);marker(u);hud();const o=await command(u);current=u;
- if(o.t&&o.t.hp<=0)o.t=alive(foes)[0];
- await moveTo(u,u.hx-.6,u.hz,.12,.15);
+ if(o.t&&o.t.hp<=0)o.t=alive(opponents(u))[0];
+ await moveTo(u,u.hx+stepX(u)*.6,u.hz,.12,.15);
  if(o.c==='def'){await moveTo(u,u.hx,u.hz,.12,0);doDefend(u);await wait(.35)}
- else if(o.c==='skill'){await doSkill(u,o.t||alive(foes)[0])}
- else await doAttack(u,o.t||alive(foes)[0]);
- marker(null);
- for(const f of alive(foes))if(f.bsk>0&&f.touched&&u.hp>0)markAttack(f,u);
- if(touchedTiny()&&u.hp>0&&Math.random()<PUSING_TINY){u.stun=1;pop(u,'PUSING!','#ffe14a',1);toast('💫 '+u.name+' pusing setelah menghantam batu');hud()}
- for(const f of alive(foes))if(f.poked){f.poked=0;if(!f.stun&&!f.spun&&Math.random()<(f.imm>0?TORNADO_P:TORNADO_P_BIASA)){f.spun=1;const n=alive(allies).length;await tornado(f);tornadoMark(f);const ko=n-alive(allies).length;if(f.rage>0&&ko>0&&alive(allies).length){thirstUp(f,ko);thirstSay(f)}}}}
+ else if(o.c==='skill'){await doSkill(u,o.t||alive(opponents(u))[0])}
+ else await doAttack(u,o.t||alive(opponents(u))[0]);
+ if(activeHaunt&&(o.c==='def'||o.c==='skill'))await hauntAutoStrike(u,activeHaunt,o.t);
+ marker(null);await afterAction(u)
+}
+async function afterAction(u){
+ for(const f of alive(opponents(u)))if(f.bsk>0&&f.touched&&u.hp>0)markAttack(f,u);
+ if(touchedTiny(u)&&u.hp>0&&Math.random()<PUSING_TINY){u.stun=1;pop(u,'PUSING!','#ffe14a',1);toast('💫 '+u.name+' pusing setelah menghantam batu');hud()}
+ for(const f of alive(opponents(u)))if(f.poked){f.poked=0;if(!f.stun&&!f.spun&&Math.random()<(f.imm>0?TORNADO_P:TORNADO_P_BIASA)){f.spun=1;await tornado(f);tornadoMark(f)}}}
 
+
+async function heroTurnWithBayang(u){
+ if(u.key!=='bayang')return heroTurn(u);
+ const h=u.haunt,cd=u.hauntCd||0,marks=opponents(u).map(f=>[f,f.bayangMark]).filter(x=>x[1]);
+ try{await heroTurn(u)}finally{
+  if(h&&u.haunt===h&&--h.left<=0)dropHaunt(u);
+  if(cd>0&&u.hauntCd===cd)u.hauntCd--;
+  for(const [f,m] of marks)if(f.bayangMark===m&&--m.left<=0)dropBayangMark(f);
+  hud();
+ }
+}
 const done=()=>!alive(foes).length||!alive(allies).length;
 // pengaman kalau ada aksi yang error: semua unit dikembalikan ke tempatnya, giliran berikutnya jalan
 function recover(u){waitCmd=null;current=null;marker(null);for(const x of allies.concat(foes)){x.busy=false;if(x.hp>0){x.g.position.set(x.hx,0,x.hz);x.g.rotation.set(0,x.ry,0);resetPose(x)}}hud()}
 async function battle(){const g=G;music(bgm());
  toast(g.vs?'⚔ VS! '+(g.ctrl==='both'?'Dua pemain bergantian':g.ctrl==='f'?'Kamu memimpin hero lawan':'Kamu memimpin hero'):'Stage '+(g.stage+1)+': '+STAGES[g.stage].n);await wait(.9);
- const hints=g.ctrl==='f'?['Ketuk hero di arena untuk memilih sasaran']:[...new Set(foes.filter(f=>f.s.hint).map(f=>f.name+' · '+f.s.hint))];
+ const hints=g.ctrl==='f'?['Ketuk hero di arena untuk memilih sasaran']:[...new Set(foes.filter(f=>f.s?.hint).map(f=>f.name+' · '+f.s.hint))];
  if(hints.length){toast('⚠ '+hints[0]);await wait(1.6)}
  while(!done()&&g.round<80){g.round++;
   const order=allies.concat(foes).filter(u=>u.hp>0).map(u=>({u,v:u.spd*(u.buff>0?1.35:1)+Math.random()*3})).sort((a,b)=>b.v-a.v).map(o=>o.u);
   for(let i=0;i<order.length;i++){const u=order[i];if(done())break;if(u.hp<=0)continue;current=null;g.order=order.slice(i).filter(x=>x.hp>0);hud();
    try{
-   if(u.side==='h')await heroTurn(u);
-   else{current=null;if(u.stun){u.def=false;u.stun=0;if(u.type==='batu')tinyTick(u);if(u.broke>0)u.broke--;u.immCd--;if(u.imm>0&&!--u.imm&&u.aura){scene.remove(u.aura);u.aura=null}bskTick(u);pop(u,'PUSING...','#ffe14a');await wait(.45)}else{await foeTurn(u);for(let n=0;u.again&&u.hp>0&&!done()&&n<8;n++){u.again=0;await wait(.3);await foeTurn(u,true)}u.again=0}}
+   if(heroKit(u))await heroTurnWithBayang(u);
+   else{current=null;if(u.stun){u.def=false;u.stun=0;if(u.type==='batu')tinyTick(u);if(u.broke>0)u.broke--;u.immCd--;if(u.imm>0&&!--u.imm&&u.aura){scene.remove(u.aura);u.aura=null}bskTick(u);pop(u,'PUSING...','#ffe14a');await wait(.45)}else{for(const f of opponents(u))f.touched=0;await foeTurn(u);await afterAction(u);for(let n=0;u.again&&u.hp>0&&!done()&&n<8;n++){u.again=0;await wait(.3);for(const f of opponents(u))f.touched=0;await foeTurn(u,true);await afterAction(u)}u.again=0}}
    }catch(e){console.error(e);recover(u)}
    if(G!==g)return;
    await wait(.12)}}
@@ -1120,7 +1717,7 @@ function musStart(){if(!musName||muted||musOut||!AC)return;musOut=AC.createGain(
  if(!musTimer)musTimer=setInterval(musTick,90);musTick()}
 function musTick(){if(!musOut||!AC||AC.state!=='running')return;const s=SONGS[musName];if(musNext<AC.currentTime)musNext=AC.currentTime+.05;
  while(musNext<AC.currentTime+.4){songStep(AC,musOut,s,musStep,musNext);musNext+=30/s.bpm;musStep++}}
-const bgm=()=>allies.some(u=>u.form>0&&u.hp>0)?'ksatria':foes.some(f=>f.s.hero)?'boss':'battle';
+const bgm=()=>[...allies,...foes].some(u=>u.form>0&&u.hp>0)?'ksatria':foes.some(f=>f.s?.hero)?'boss':'battle';
 // browser baru mengizinkan suara setelah layar disentuh
 addEventListener('pointerdown',()=>{const a=ac();if(!a)return;if(a.state==='suspended')a.resume();musStart()},true);
 document.addEventListener('visibilitychange',()=>{if(!AC)return;if(document.hidden)AC.suspend();else AC.resume()});
@@ -1147,10 +1744,10 @@ function vicCam(k){const t=Math.tan(cam.fov*Math.PI/360),v=CAM.vic,d=Math.max(v.
  CAM.px=0;CAM.ty=lerp(v.ty,ty,k);CAM.py=lerp(v.py,ty+Math.sin(ph)*d,k);CAM.pz=lerp(v.pz,Math.cos(ph)*d,k);placeCam()}
 const VPOS=[[-2.4,.6],[-.85,2],[.85,2],[2.4,.6]];
 const VPOSN={1:[[0,1.4]],2:[[-1.7,1.2],[1.7,1.2]],3:[[-2.9,.4],[0,2],[2.9,.4]],4:[[-3.6,.2],[-1.25,2.2],[1.25,2.2],[3.6,.2]]};
-const armsUp=u=>{if(u.side==='h')straight(u);else resetPose(u);put(u.P,'armL',[0,0,-2.5]);put(u.P,'armR',[0,0,2.5])};
+const armsUp=u=>{if(heroKit(u))straight(u);else resetPose(u);put(u.P,'armL',[0,0,-2.5]);put(u.P,'armR',[0,0,2.5])};
 function confetti(g){if(G!==g||!g_over)return;for(let i=0;i<4;i++){const m=new T.Mesh(box(.13,.2,.03),fxMat([0xffd040,0xff5060,0x50c0ff,0x70e070,0xffffff][Math.random()*5|0])),x=rnd(-4.5,4.5),z=rnd(-1,3),y=rnd(5,7.5),w=rnd(3,9);m.position.set(x,y,z);
   temp(m,2.6,(o,k)=>{o.position.set(x+Math.sin(k*w)*.4,y*(1-k),z);o.rotation.set(k*w,k*w*.6,0);o.material.opacity=k>.85?(1-k)/.15:1})}wait(.14).then(()=>confetti(g))}
-async function cheer(u,i,g){const alivePose=()=>{if(u.side==='h')posePut(u,stance(u,'siaga'));else{resetPose(u);u.g.position.y=0}return u.g.position.y};
+async function cheer(u,i,g){const alivePose=()=>{if(heroKit(u))posePut(u,stance(u,'siaga'));else{resetPose(u);u.g.position.y=0}return u.g.position.y};
  const jump=async(h,spin,dur)=>{armsUp(u);sfx('gather');await tween(dur,k=>{u.g.position.y=h*Math.sin(Math.PI*k);u.g.rotation.set(0,spin*Math.PI*2*k,0)});dust(u.g.position.x,.1,u.g.position.z,0xffe090,5)};
  await wait(i*.16);await jump(1.7,1,.7);await jump(1,0,.45);
  while(G===g&&g_over){const y=alivePose();u.g.rotation.set(0,(i<2?.25:-.25),0);await tween(1.7,k=>{u.g.position.y=y+Math.abs(Math.sin(k*Math.PI*3))*.05});if(G!==g)return;await jump(.9,i%2?1:0,.55)}}
@@ -1160,11 +1757,11 @@ async function victory(g,win,happy){const team=win?allies:foes,pos=win?VPOS:VPOS
  const b=document.createElement('div');b.id='vic';b.textContent=g.vs?(win?'HERO MENANG!':'LAWAN MENANG!'):g.stage===STAGES.length-1?'TAMAT!':'MENANG!';$('stage').appendChild(b);if(happy)playFanfare();else loseTune();
  for(const u of win?foes:allies)u.g.visible=false;
  for(const u of team){if(u.aura){scene.remove(u.aura);u.aura=null}if(u.warn){scene.remove(u.warn);u.warn=null}u.wind=0;u.imm=0}
- for(const f of foes)clearMarks(f);team.forEach((u,i)=>{u.busy=true;u.def=false;rageOff(u);u.g.rotation.order='XYZ';u.g.visible=true;if(u.armor&&u.armor.fire)u.armor.fire.visible=false;flameOff(u);resetPose(u);u.g.rotation.set(0,0,0);
+ for(const f of [...allies,...foes])if(f.marks)clearMarks(f);team.forEach((u,i)=>{u.busy=true;u.def=false;rageOff(u);u.g.rotation.order='XYZ';u.g.visible=true;if(u.armor&&u.armor.fire)u.armor.fire.visible=false;flameOff(u);resetPose(u);u.g.rotation.set(0,0,0);
   const [x,z]=pos[i],ax=u.g.position.x,az=u.g.position.z;tween(.6,k=>{u.g.position.set(lerp(ax,x,ease(k)),Math.sin(Math.PI*k)*.8,lerp(az,z,ease(k)))})});
  tween(.9,k=>vicCam(ease(k)));await wait(.65);if(happy)confetti(g);team.forEach((u,i)=>cheer(u,i,g));await wait(2.4)}
 
-async function finish(win){const g=G;current=null;marker(null);g_over=true;music(null);
+async function finish(win){clearBayang();const g=G;current=null;marker(null);g_over=true;music(null);
  // happy: pihak pemain yang menang (2 pemain: selalu dirayakan)
  const happy=g.vs?g.ctrl==='both'||(g.ctrl==='h')===win:win,show=g.vs||win;
  if(!show){sfx('bad');loseTune()}else setTimeout(()=>{if(G===g&&g_over)music('menu')},5200);
@@ -1178,49 +1775,62 @@ let g_over=false;
 
 // ---------- tanda giliran & sasaran
 const arrow=new T.Mesh(new T.ConeGeometry(.28,.55,4),new T.MeshBasicMaterial({color:0xffd44a}));arrow.rotation.x=Math.PI;arrow.visible=false;scene.add(arrow);
-let marked=null;function marker(u){marked=u;arrow.visible=!!u}
+let marked=null;function marker(u){marked=u;arrow.visible=!!u&&u.spec!=='godai'}
 
 // ---------- HUD
 const myTeam=()=>G.ctrl==='f'?foes:allies;
 // wajah hero lawan untuk kartu bawah
-const BFACE={jagal:['#9ab880','#5a1a1a'],algojo:['#a87898','#14121a'],sentaur:['#8aa070','#2a1a10']};
+const BFACE={jagal:['#9ab880','#5a1a1a'],algojo:['#ca302b','#211f26'],sentaur:['#8aa070','#2a1a10']};
 function bossPortrait(cn,u){const x=cn.getContext('2d'),R=(c,a,b,w,h)=>{x.fillStyle=c;x.fillRect(a,b,w,h)};
  if(u.type==='batu'){R('#2a303c',0,0,64,58);R('#7d8288',8,6,48,50);R('#9aa0a6',14,2,28,12);R('#6a6e74',4,26,12,24);R('#6a6e74',48,22,12,26);R('#54585e',16,46,34,12);R('#ffa020',18,24,10,8);R('#ffa020',38,24,10,8);R('#3a3d42',24,40,18,4);return}
+ if(u.type==='jagal'){R('#302731',0,0,64,58);R('#465032',28,1,9,11);R('#b99a7e',10,13,44,28);R('#b99a7e',17,7,31,41);R('#73544c',15,36,34,17);R('#503535',14,20,16,9);R('#503535',34,20,16,9);R('#ffead1',17,24,11,5);R('#ffead1',36,24,11,5);R('#832221',23,24,4,5);R('#832221',37,24,4,5);R('#926753',26,27,13,9);R('#382529',21,38,23,8);for(const j of [22,29,36])R('#e0cca0',j,39,5,4);R('#c2c6c6',44,12,5,2);R('#c2c6c6',45,16,6,2);return}
  const [skin,hair]=BFACE[u.type];portrait(cn,{face:{zed:1,skin,mouth:'open',angry:1,brow:'#111',bt:7}});R(hair,0,0,64,u.type==='jagal'?10:15);
- if(u.type==='algojo'){R('#d8d0b8',6,0,7,18);R('#d8d0b8',51,0,7,18)}}
+ if(u.type==='algojo'){R('#38313d',14,1,12,5);R('#38313d',26,0,14,5);R('#27232e',40,3,12,5);R('#211f26',4,13,10,36);R('#211f26',50,13,10,36);R('#211f26',9,41,11,12);R('#211f26',44,41,11,12);R('#211f26',14,47,36,9);R('#16151c',19,51,26,7);R('#34303b',27,49,8,9)}}
 // tanda keadaan di kartu
-const tandaN=u=>{const f=foes.find(f=>f.marks.has(u));return f?f.marks.get(u).n:-1};
+const tandaN=u=>{const f=opponents(u).find(f=>f.marks?.has(u));return f?f.marks.get(u).n:-1};
 const foeMarks=u=>(u.bsk>0?'😡'+u.bsk:'')+(u.imm>0?'🛡'+u.ward:u.def?'🛡':'')+(u.broke>0?'💔'+u.broke:'')+(u.grow?'🪨'+u.big:'')+(u.wind?'⚠':'')+(u.stun?'💫':'');
 let tags=[];
 function buildHud(){$('tags').innerHTML='';tags=[];
  for(const u of foes.concat(allies)){const e=document.createElement('div');e.className='tag '+u.side;e.innerHTML=(u.side==='f'||G.ctrl==='f'?'<b></b>':'')+'<div class="bar"><i></i></div><em></em>'+(u.type==='algojo'?'<span class="bt"></span>':'');
   const nm=e.querySelector('b');if(nm)nm.textContent=u.name;
   if(u.side==='f'?G.ctrl!=='f':G.ctrl!=='h'){e.classList.add('aim');e.addEventListener('pointerdown',ev=>{ev.stopPropagation();chooseTarget(u)})}$('tags').appendChild(e);tags.push([u,e])}
- const p=$('party');p.innerHTML='';myTeam().forEach(u=>{const c=document.createElement('div');c.className='card '+u.side;c.innerHTML='<canvas width="64" height="58"></canvas><div class="nm"></div><div class="bar"><i></i></div><div class="hp"></div><div class="fxs"></div>'+(u.type==='algojo'?'<span class="bt"></span>':'');(u.side==='f'?bossPortrait:portrait)(c.querySelector('canvas'),u);c.querySelector('.nm').textContent=u.name;c.onclick=()=>chooseTarget(u);p.appendChild(c);u.card=c})}
+ const p=$('party');p.innerHTML='';myTeam().forEach(u=>{const c=document.createElement('div');c.className='card '+u.side;c.innerHTML='<canvas width="64" height="58"></canvas><div class="nm"></div><div class="bar"><i></i></div><div class="hp"></div><div class="fxs"></div>'+(u.type==='algojo'?'<span class="bt"></span>':'');(heroKit(u)?portrait:bossPortrait)(c.querySelector('canvas'),u);c.querySelector('.nm').textContent=u.name;c.onclick=()=>chooseTarget(u);p.appendChild(c);u.card=c})}
 function hud(){if(G&&!g_over&&allies.length)music(bgm());if(!G)return;
  for(const u of myTeam()){const c=u.card;if(!c)continue;const f=u.hp/u.max;c.classList.toggle('on',u===current&&!!marked);c.classList.toggle('ko',u.hp<=0);const i=c.querySelector('i');i.style.width=f*100+'%';i.style.background=f<=.25?'#ff4a3a':f<=.55?'#e8b848':'#5fd08f';
-  c.querySelector('.hp').textContent=u.hp<=0?'PINGSAN':u.hp+'/'+u.max;c.querySelector('.fxs').textContent=u.side==='f'?(u.hp>0?foeMarks(u):''):(u.hp>0&&u.hp<=u.max*CULL&&foes.some(f=>f.type==='algojo'&&f.hp>0)?'☠':'')+(u.def?'🛡':'')+(u.shield>0?'🔷':'')+(u.buff>0?'⬆':'')+(u.form>0?'⚫'+u.form:'')+(u.charge?'🔥':'')+(u.stun?'💫':'')+(tandaN(u)>=0?'🔻'+tandaN(u):'')}
- for(const u of foes){if(u.type!=='algojo')continue;for(const el of [u.card,(tags.find(t=>t[0]===u)||[])[1]]){const b=el&&el.querySelector('.bt');if(!b)continue;const on=u.hp>0&&u.rage>0;b.classList.toggle('on',on);b.textContent=on?'🩸'+(el===u.card?'':'THIRSTY ')+u.rage+' · x'+(u.stack||1):''}}
- for(const [u,e] of tags){e.classList.toggle('hide',u.hp<=0);e.querySelector('i').style.width=u.hp/u.max*100+'%';e.querySelector('em').textContent=(u.imm>0?'🛡'+u.ward+' ⏳'+u.imm+' ':'')+(u.side==='f'&&u.def?'🛡':'')+(u.broke>0?'💔'+u.broke+' ':'')+(u.side==='f'&&u.grow?'🪨'+u.big+' ':'')+(u.wind?'⚠ ':'')+(u.stun?'💫':'')+(G.ctrl==='f'&&u.side==='h'&&culled(u)&&foes.some(f=>f.type==='algojo'&&f.hp>0)?'☠':'')+(u.side==='h'&&tandaN(u)>=0?' 🔻'+Math.round(tandaN(u)*TANDA_PELUANG*100)+'%':'')+(u.side==='f'&&u.bsk>0?'😡'+u.bsk:'');
+  c.querySelector('.hp').textContent=u.hp<=0?'PINGSAN':u.hp+'/'+u.max;c.querySelector('.fxs').textContent=!heroKit(u)?(u.hp>0?foeMarks(u):''):(u.hp>0&&u.hp<=u.max*CULL&&opponents(u).some(f=>f.type==='algojo'&&f.hp>0)?'☠':'')+(u.def?'🛡':'')+(u.shield>0?'🔷':'')+(u.buff>0?'⬆':'')+(u.form>0?'⚫'+u.form:'')+(u.charge?'🔥':'')+(u.stun?'💫':'')+(tandaN(u)>=0?'🔻'+tandaN(u):'')}
+ for(const u of [...allies,...foes]){if(u.type!=='algojo')continue;for(const el of [u.card,(tags.find(t=>t[0]===u)||[])[1]]){const b=el&&el.querySelector('.bt');if(!b)continue;const on=u.hp>0&&u.rage>0;b.classList.toggle('on',on);b.textContent=on?'🩸'+(el===u.card?'':'THIRSTY ')+u.rage+' · x'+(u.stack||1):''}}
+ for(const [u,e] of tags){e.classList.toggle('hide',u.hp<=0);e.classList.toggle('spectral-mark',bayangMarked(u));e.querySelector('i').style.width=u.hp/u.max*100+'%';e.querySelector('em').textContent=(u.imm>0?'🛡'+u.ward+' ⏳'+u.imm+' ':'')+(u.side==='f'&&u.def?'🛡':'')+(u.broke>0?'💔'+u.broke+' ':'')+(u.side==='f'&&u.grow?'🪨'+u.big+' ':'')+(u.wind?'⚠ ':'')+(u.stun?'💫':'')+(G.ctrl==='f'&&u.side==='h'&&culled(u)&&opponents(u).some(f=>f.type==='algojo'&&f.hp>0)?'☠':'')+(u.side==='h'&&tandaN(u)>=0?' 🔻'+Math.round(tandaN(u)*TANDA_PELUANG*100)+'%':'')+(bayangMarked(u)?' DAGGER '+u.bayangMark.left:'')+(u.haunt?' HAUNT '+u.haunt.left:'')+(u.side==='f'&&u.bsk>0?'😡'+u.bsk:'');
   const side=current&&waitCmd?current.side:G.ctrl==='f'?'f':'h'; // pihak pemain yang sedang memilih sasaran
-  e.classList.toggle('lock',u.hp>0&&(u.side==='f'?side==='h'&&u===(taunter()||lock):side==='f'&&u===targetB()))}
+  const actor=current?.side===side?current:null;e.classList.toggle('lock',u.hp>0&&u.side!==side&&u===(side==='h'?target(actor):targetB(actor)))}
  const o=$('order');o.innerHTML='';(G.order||[]).slice(0,7).forEach((u,i)=>{const s=document.createElement('span');s.className=u.side+(i===0?' now':'');s.textContent=u.side==='h'?u.name.replace('Kang ','').replace('Pak ','').replace('Bu ','').replace('Roki ',''):u.name.replace('Zombie ','Z.').replace('Raksasa ','');o.appendChild(s)});
  const u=current,can=!!waitCmd&&!!u;$('cmd').classList.toggle('off',!can);
 
- const boss=!!u&&u.side==='f',mv=boss?bossMoves(u):null;
- $('bDef').innerHTML='🛡<b>Bertahan</b>'+(mv&&mv.def?'<small>'+mv.def+'</small>':u&&u.key==='godai'&&u.form>0&&!u.charge?'<small>isi api</small>':'');
+ const boss=!!u&&!heroKit(u),mv=boss?bossMoves(u):null;
+ $('bDef').innerHTML='🛡<b>Bertahan</b>'+(mv&&mv.def?'<small>'+mv.def+'</small>':u&&u.key==='godai'&&u.form>0&&!u.charge?'<small>isi api</small>':u?.key==='bayang'&&u.haunt&&!u.haunt.flanks?'<small>panggil 2 klon</small>':'');
  $('bAtk').classList.toggle('cool',boss&&!!u.wind);$('bDef').classList.toggle('cool',boss&&!!u.wind);
- if(boss){const t=targetB(),ok=skReady(u,t),ko=u.type==='algojo'&&t&&culled(t);
+ if(boss){const t=targetFor(u),ok=skReady(u,t),ko=u.type==='algojo'&&t&&culled(t);
   $('who').textContent='Giliran '+u.name+' (lawan) · '+u.hp+'/'+u.max+(t?' · 🎯 '+t.name+' '+t.hp+'/'+t.max:'');
   $('bSk').innerHTML='✨<b>'+mv.sk+'</b><small>'+(!ok?'tunggu '+skLeft(u):ko?'☠ pasti KO':u.type==='algojo'&&u.marks.get(t)&&u.marks.get(t).n?'KO '+Math.round(u.marks.get(t).n*TANDA_PELUANG*100)+'%':'siap')+'</small>';$('bSk').classList.toggle('cool',!ok);
   $('desc').textContent=mv.desc}
- else if(u&&human(u)){const burst=u.key==='godai'&&u.form>0,sk=burst?(u.charge?'HANTAM API':'BURST PUNCH'):u.d.sk;$('who').textContent='Giliran '+u.name+(u.cd>0?'':' · jurus siap')+(taunter()?' · 😤 terpancing Algojo':lock&&lock.hp>0?' · 🎯 '+lock.name:' · ketuk musuh = target');
-  $('bSk').innerHTML='✨<b>'+sk+'</b><small>'+(u.cd>0?'tunggu '+u.cd:'siap')+'</small>';$('bSk').classList.toggle('cool',u.cd>0);
-  $('desc').textContent=burst?(u.charge?'Seluruh badan berapi menabrak: damage +98%, lalu kembali jadi Godai.':'Tinju api: sasaran dan musuh di dekatnya. Bertahan = isi api.'):u.d.desc}
+ else if(u&&human(u)){const burst=u.key==='godai'&&u.form>0,sk=burst?(u.charge?'HANTAM API':'BURST PUNCH'):hauntSelected(u)?'HAUNT':u.d.sk;$('who').textContent='Giliran '+u.name+(heroSkillReady(u)?' | jurus siap':'')+(activeTauntFor(u)?' · 😤 terpancing Algojo':targetFor(u)?' | Target '+targetFor(u).name:' · ketuk musuh = target');
+  $('bSk').innerHTML='✨<b>'+sk+'</b><small>'+(!heroSkillReady(u)?'tunggu '+heroSkillWait(u):u.haunt?'klon '+u.haunt.left:'siap')+'</small>';$('bSk').classList.toggle('cool',!heroSkillReady(u));
+  $('desc').textContent=burst?(u.charge?'ATK biasa +10 selama berapi. Hantam Api menghabiskan charge dan mengembalikan wujud Godai.':'Tinju api: sasaran dan musuh di dekatnya. Bertahan menyalakan aura dan memberi ATK biasa +10.'):hauntSelected(u)?'Panggil klon gelap di belakang setiap lawan selama '+HAUNT_TURNS+' giliran. Haunt menyerang otomatis tiap giliran Bayang. Bertahan memanggil dua bayangan pendamping yang hanya ikut ATK.':u.haunt?'Haunt '+u.haunt.left+' giliran. '+(u.haunt.flanks?'Dua bayangan pendamping hanya ikut ATK. ':'Bertahan untuk memanggil dua klon pendamping. ')+'Haunt menyerang otomatis tiap giliran Bayang. Damage 25% per bayangan. Desolate +50 dan menembus Bertahan pada lawan bertanda.':u.d.desc}
  else{$('who').textContent=G.ctrl==='f'?'Giliran komputer...':'Giliran musuh...';$('desc').textContent=''}}
 function updateTags(){for(const [u,e] of tags){if(u.hp<=0)continue;const [x,y]=screenOf(u.g.position.x,u.h+(u.side==='f'?.25:.15),u.g.position.z);e.style.transform='translate('+x+'px,'+y+'px) translate(-50%,-100%)'}}
 
 $('bAtk').onclick=()=>setCmd('atk');$('bDef').onclick=()=>setCmd('def');$('bSk').onclick=()=>setCmd('skill');
+const battleKeys={KeyA:'atk',KeyD:'def',Space:'skill'};
+window.addEventListener('keydown',e=>{
+ if(e.defaultPrevented||e.isComposing||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||
+    e.target?.closest?.('input, textarea, select, [contenteditable]:not([contenteditable="false"])'))return;
+ const cmd=battleKeys[e.code];
+ if(!cmd||!G||g_over||$('play').classList.contains('hide')||
+    !$('menu').classList.contains('hide')||!$('end').classList.contains('hide'))return;
+ e.preventDefault();
+ if(e.repeat||AUTO||!waitCmd||!current)return;
+ setCmd(cmd);
+});
+
 
 $('stage').addEventListener('pointerdown',e=>{if(!G||e.target.closest('button'))return;const r=$('stage').getBoundingClientRect();let best=null,bd=70;
  const side=current&&waitCmd?current.side:G.ctrl==='f'?'f':'h';
@@ -1232,32 +1842,56 @@ $('bHome').onclick=()=>{if(confirm('Keluar ke menu? Pertarungan ini diulang dari
 
 // ---------- menu
 const sv0=loadSave();
-let PICK=(Q.get('pick')?Q.get('pick').split(','):sv0.pick||['godai','retrobro','girang','bewok']).filter(k=>HEROES[k]).slice(0,4);
+const DEFAULT_PICK=['godai','retrobro','girang','bewok'];
+let PICK=(Q.get('pick')?Q.get('pick').split(','):sv0.mode==='vs'?(sv0.vsPick||sv0.pick||DEFAULT_PICK):(sv0.campPick||sv0.pick||DEFAULT_PICK)).filter(k=>HEROES[k]||BOSS[k]).slice(0,4);
 let STAGE=Q.get('stage')?+Q.get('stage')-1:Math.min(STAGES.length-1,sv0.stage||0);
 if(sv0.speed===2){SPEED=2;$('bSpd').textContent='2x'}
-const BKEYS=['jagal','batu','algojo','sentaur'],BICON={jagal:'🪝',batu:'🪨',algojo:'🪓',sentaur:'🐎'};
+const BKEYS=[...HKEYS,...Object.keys(BOSS)],BICON={jagal:'🪝',batu:'🪨',algojo:'🪓',sentaur:'🐎'};
 let MODE=sv0.mode==='vs'?'vs':'camp',VSF=(sv0.vsf||['algojo','jagal']).filter(k=>BKEYS.includes(k)),CTRL=['h','f'].includes(sv0.ctrl)?sv0.ctrl:'h'; // 'both' (2 pemain) disembunyikan sampai ada versi online
-const canStart=()=>MODE==='vs'?PICK.length>0&&VSF.length>0:PICK.length===4;
-function drawMenu(){const l=$('heroes');l.innerHTML='';for(const k of HKEYS){const S=SPECS[k],d=HEROES[k],c=document.createElement('button');const i=PICK.indexOf(k);c.className='pk'+(i>=0?' on':'');
-  c.innerHTML='<canvas width="64" height="58"></canvas><div><b></b><span></span></div>'+(i>=0?'<u>'+(i+1)+'</u>':'');portrait(c.querySelector('canvas'),{face:S.face,spec:k});c.querySelector('b').textContent=S.name;c.querySelector('span').textContent=WEAP[k][0]+' ✨'+d.sk;
-  c.onclick=()=>{ac();sfx('ui');const j=PICK.indexOf(k);if(j>=0)PICK.splice(j,1);else{if(PICK.length>=4)PICK.shift();PICK.push(k)}drawMenu();$('info').textContent=S.name+' · '+d.sk+': '+d.desc};l.appendChild(c)}
+if(MODE==='camp')PICK=PICK.filter(k=>HEROES[k]);
+let campPick=(sv0.campPick||PICK.filter(k=>HEROES[k])).slice(),vsPick=(sv0.vsPick||PICK).slice();
+const canStart=()=>MODE==='vs'?PICK.length>0&&PICK.length<=4&&VSF.length>0&&VSF.length<=4:PICK.length===4&&PICK.every(k=>HEROES[k]);
+const infoFor=k=>HEROES[k]||BOSS[k],nameFor=k=>SPECS[k]?.name||FOES[k].n;
+function menuPick(l,k,selected,onClick){const b=document.createElement('button'),d=infoFor(k),i=selected.indexOf(k);b.className='pk'+(i>=0?' on':'');b.innerHTML='<canvas width="64" height="58"></canvas><div><b></b><span></span></div>'+(i>=0?'<u>'+(i+1)+'</u>':'');const cn=b.querySelector('canvas');if(HEROES[k])portrait(cn,{face:SPECS[k].face,spec:k});else bossPortrait(cn,{type:k});b.querySelector('b').textContent=nameFor(k);b.querySelector('span').textContent=(HEROES[k]?WEAP[k][0]:BICON[k])+' '+d.sk;b.onclick=()=>{ac();sfx('ui');if(i>=0)selected.splice(i,1);else{if(selected.length>=4)selected.shift();selected.push(k)}drawMenu();$(onClick).textContent=nameFor(k)+' | '+d.sk+': '+d.desc};l.appendChild(b)}
+
+function drawVsRoster(){
+ const root=$('vsRoster');root.replaceChildren();
+ const count=()=>{$('vsCount').textContent='Tim A '+PICK.length+'/4  |  Tim B '+VSF.length+'/4';updateStart(true)};
+ for(const k of BKEYS){
+  const row=document.createElement('div');row.className='vsRow';row.dataset.key=k;
+  const b=document.createElement('button');b.type='button';b.className='vsName';b.title=infoFor(k).sk;const pic=document.createElement('canvas');pic.width=64;pic.height=58;pic.setAttribute('aria-hidden','true');if(HEROES[k])portrait(pic,{face:SPECS[k].face,spec:k});else bossPortrait(pic,{type:k});const label=document.createElement('span');label.textContent=nameFor(k);b.append(pic,label);
+  b.onclick=()=>{const t=CTRL==='f'?'B':'A';row.querySelector('.team'+t+' input').click();const d=infoFor(k);$('bInfo').textContent=nameFor(k)+' | '+d.sk+': '+d.desc;$('bInfo').hidden=false};
+  row.append(b);
+  for(const [n,arr] of [['A',PICK],['B',VSF]]){
+   const lab=document.createElement('label');lab.className='vsCheck team'+n;
+   const c=document.createElement('input');c.type='checkbox';c.checked=arr.includes(k);c.setAttribute('aria-label',nameFor(k)+' di Tim '+n);
+   c.onchange=()=>{const i=arr.indexOf(k);if(c.checked&&i<0){if(arr.length>=4){c.checked=false;$('vsStatus').textContent='Tim '+n+' sudah penuh. Hapus satu centang dulu.';return}arr.push(k)}
+    else if(!c.checked&&i>=0)arr.splice(i,1);$('vsStatus').textContent='';ac();sfx('ui');count()};
+   lab.append(c,document.createTextNode(n));row.append(lab);
+  }
+  root.append(row);
+ }
+ count()
+}
+
+function drawMenu(){const l=$('heroes');l.innerHTML='';if(MODE==='camp')for(const k of HKEYS)menuPick(l,k,PICK,'info');
  const s=$('stages'),cl=new Set(loadSave().clear||[]);s.innerHTML='';STAGES.forEach((st,i)=>{const b=document.createElement('button');b.className='st'+(i===STAGE?' on':'');b.innerHTML='<b>'+(i+1)+(cl.has(i)?' ✓':'')+'</b><small>'+st.n+'</small>';b.onclick=()=>{STAGE=i;sfx('ui');drawMenu()};s.appendChild(b)});
  $('foeList').textContent='Musuh: '+STAGES[STAGE].f.map(k=>FOES[k].n).join(', ');
  const vs=MODE==='vs';$('mCamp').classList.toggle('on',!vs);$('mVs').classList.toggle('on',vs);$('campBox').classList.toggle('hide',vs);$('vsBox').classList.toggle('hide',!vs);
- $('hHero').textContent=vs?'1. Pilih hero (1 sampai 4)':'1. Pilih 4 hero';
- const bl=$('bosses');bl.innerHTML='';for(const k of BKEYS){const i=VSF.indexOf(k),b=document.createElement('button');b.className='pk'+(i>=0?' on':'');
-  b.innerHTML='<i>'+BICON[k]+'</i><div><b></b><span></span></div>'+(i>=0?'<u>'+(i+1)+'</u>':'');b.querySelector('b').textContent=FOES[k].n;b.querySelector('span').textContent='✨'+BOSS[k].sk;
-  b.onclick=()=>{ac();sfx('ui');const j=VSF.indexOf(k);if(j>=0)VSF.splice(j,1);else VSF.push(k);drawMenu();$('bInfo').textContent=FOES[k].n+' · '+BOSS[k].sk+': '+BOSS[k].desc};bl.appendChild(b)}
+ for(const id of ['hHero','heroes','info'])$(id).classList.toggle('hide',vs);
+ if(vs)drawVsRoster();
  for(const b of $('ctrl').children)b.classList.toggle('on',b.dataset.c===CTRL);
- $('bStart').disabled=!canStart();$('bStart').textContent=canStart()?(vs?'⚔ MULAI VS ('+PICK.length+' lawan '+VSF.length+')':'⚔ MULAI BERTARUNG'):vs?'Pilih minimal 1 hero dan 1 lawan':'Pilih 4 hero ('+PICK.length+'/4)'}
-$('mCamp').onclick=()=>{MODE='camp';ac();sfx('ui');drawMenu()};$('mVs').onclick=()=>{MODE='vs';ac();sfx('ui');drawMenu()};
-for(const b of $('ctrl').children)b.onclick=()=>{CTRL=b.dataset.c;ac();sfx('ui');drawMenu()};
+ updateStart(vs)}
+function updateStart(vs){$('bStart').disabled=!canStart();$('bStart').textContent=canStart()?(vs?'⚔ MULAI VS ('+PICK.length+' lawan '+VSF.length+')':'⚔ MULAI BERTARUNG'):vs?'Pilih minimal 1 karakter per tim':'Pilih 4 hero ('+PICK.length+'/4)'}
+function switchMode(next){if(next!==MODE){if(MODE==='vs'){vsPick=PICK.slice();PICK=campPick.slice()}else{campPick=PICK.slice();PICK=vsPick.slice()}MODE=next}ac();sfx('ui');drawMenu()}
+$('mCamp').onclick=()=>switchMode('camp');$('mVs').onclick=()=>switchMode('vs');
+for(const b of $('ctrl').children)b.onclick=()=>{CTRL=b.dataset.c;$('vsStatus').textContent='';ac();sfx('ui');drawMenu()};
 function setup(){for(const o of temps)scene.remove(o);temps.clear();stopFanfare();CAM.vic=null;$('play').classList.remove('vic');const old=$('vic');if(old)old.remove();clearUnits();for(const w of tweens.splice(0));$('pops').innerHTML='';
  const vs=MODE==='vs',st=vs?VS_BG:STAGE;buildWorld(STAGES[st]);
- PICK.forEach((k,i)=>{const u=mkHero(k);const p=HPOS[PICK.length][i];place(u,p[0],p[1],FACE_H);allies.push(u)});
- const f=vs?VSF:STAGES[STAGE].f;f.forEach((k,i)=>{const u=mkFoe(k);const p=FPOS[f.length][i];place(u,p[0],p[1],FACE_F);foes.push(u);});
+ PICK.forEach((k,i)=>{const u=HEROES[k]?mkHero(k,'h'):mkFoe(k,'h');const p=HPOS[PICK.length][i];place(u,p[0],p[1],FACE_H);allies.push(u)});
+ const f=vs?VSF:STAGES[STAGE].f;f.forEach((k,i)=>{const u=HEROES[k]?mkHero(k,'f'):mkFoe(k,'f');const p=FPOS[f.length][i];place(u,p[0],p[1],FACE_F);foes.push(u);});
  G={stage:st,vs,ctrl:vs?CTRL:'h',round:0,order:[]};g_over=false;current=null;waitCmd=null;lock=null;lockB=null}
-function start(){if(!canStart())return;ac();store({pick:PICK,stage:STAGE,mode:MODE,vsf:VSF,ctrl:CTRL});$('menu').classList.add('hide');$('end').classList.add('hide');$('play').classList.remove('hide');
+function start(){if(!canStart())return;ac();store({pick:PICK,campPick:MODE==='camp'?PICK:campPick,vsPick:MODE==='vs'?PICK:vsPick,stage:STAGE,mode:MODE,vsf:VSF,ctrl:CTRL});$('menu').classList.add('hide');$('end').classList.add('hide');$('play').classList.remove('hide');
  setup();resize();buildHud();hud();battle()}
 function toMenu(){const u=new URL(location.href);if(!DBG){u.search=''}location.replace(u.pathname+u.search)}
 $('bStart').onclick=start;
@@ -1267,13 +1901,13 @@ $('eMenu').onclick=()=>{if(G&&!G.vs&&window.__result&&STAGE<STAGES.length-1)stor
 
 // ---------- loop
 let last=performance.now();
-function step(real){const dt=real*SPEED*TURBO;clock+=real;stepTweens(dt);shake=Math.max(0,shake-real*2);if(G){idle();for(const u of allies)if(u.hands)handsStep(u);for(const f of foes)markStep(f);placeCam();updateTags();
+function step(real){const dt=real*SPEED*TURBO;clock+=real;stepTweens(dt);shake=Math.max(0,shake-real*2);if(G){idle();for(const u of [...allies,...foes]){if(u.hands)handsStep(u);if(u.chargeAura)chargeAuraStep(u);if(u.marks)markStep(u);}placeCam();bayangStep();updateTags();
   if(marked){arrow.position.set(marked.g.position.x,marked.h+1+Math.sin(clock*5)*.12,marked.g.position.z);arrow.rotation.y=clock*3}}}
 function frame(now){const real=Math.min(.05,(now-last)/1000);last=now;requestAnimationFrame(frame);try{step(real)}catch(e){console.error(e)}renderer.render(scene,cam)}
 
 drawMenu();buildWorld(STAGES[STAGE]);resize();requestAnimationFrame(frame);
 if(DBG){window.__D={step,start,render:()=>renderer.render(scene,cam),get allies(){return allies},get foes(){return foes},get G(){return G},get over(){return g_over},get waiting(){return !!waitCmd},get current(){return current},setCmd,chooseTarget,get song(){return musName},get mem(){let c=0;scene.traverse(()=>c++);return{geo:renderer.info.memory.geometries,tex:renderer.info.memory.textures,objs:c,temps:temps.size,tweens:tweens.length}},
-  set auto(v){AUTO=v},set stage(v){STAGE=v},set pick(v){PICK=v},set mode(v){MODE=v},set vsf(v){VSF=v},set ctrl(v){CTRL=v},doSkill};
+  set auto(v){AUTO=v},set stage(v){STAGE=v},set pick(v){PICK=v},set mode(v){MODE=v},set vsf(v){VSF=v},set ctrl(v){CTRL=v},doSkill,foeHit,hit};
  if(Q.get('go')==='1')start();if(Q.get('auto')==='1')AUTO=true}
 
 })();
