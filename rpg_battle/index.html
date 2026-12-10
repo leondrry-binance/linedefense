@@ -1035,7 +1035,7 @@ function chargeAuraOn(u){
 function chargeAuraOff(u){const g=u.chargeAura;if(!g)return;scene.remove(g);u.chargeAura=null}
 function chargeAuraStep(u){daggerAuraStep(u,u.chargeAura)}
 function flameOn(u){if(u.charge)return;u.charge=1;handsOn(u);chargeAuraOn(u);
- pop(u,'API TERISI! ATK +10','#ff7030',1);toast('🔥 Tenaga terisi: Burst Punch berikutnya jadi HANTAM API');sfx('horn');ring(u.hx,.2,u.hz,0xff2a14,.4,2.2,.5,.1);dust(u.hx,1,u.hz,0xff5a10,10)}
+ toast('🔥 Tenaga terisi: Burst Punch berikutnya jadi HANTAM API');sfx('horn');ring(u.hx,.2,u.hz,0xff2a14,.4,2.2,.5,.1);dust(u.hx,1,u.hz,0xff5a10,10)}
 function flameOff(u,keep){u.charge=0;chargeAuraOff(u);if(!keep)handsOff(u);const F=u.flame;if(!F)return;u.flame=null;u.g.remove(F.A);F.A.traverse(m=>{if(m.isMesh){m.geometry.dispose();m.material.dispose()}});if(u.armor.fire)u.armor.fire.visible=false}
 // aura merah ala Burst Punch: bulat di depan, memanjang mendatar ke belakang dengan ekor bergerigi (gambar pemilik)
 const AURA_WARNA=0xff2a10,AURA_PEKAT=.52;
@@ -1198,7 +1198,6 @@ function bayangStep(){
  for(const u of [...allies,...foes]){
   updateHauntReadyFire(u);const h=u.haunt;if(!h)continue;
   for(const c of h.clones){
-   if(c.flank&&h.flankStrike){followBayangAttack(u,c,h.flankStrike);continue}
    if(!c.moving)c.g.position.y=c.y+.035*Math.abs(Math.sin(clock*5+(c.t?.hz??c.z)));
   }
  }
@@ -1218,19 +1217,6 @@ function makeHaunt(u,t,flank=0){
  g.position.set(c.x,-1.25,c.z);scene.add(g);return c
 }
 function setHauntPose(c,k){const a=HS.bayang.siaga,b=HS.bayang.atk;for(const name in a){if(name==='lift')continue;const x=a[name],y=b[name];c.P[name].rotation.set(lerp(x[0],y[0],k),lerp(x[1],y[1],k),lerp(x[2],y[2],k))}}
-function followBayangAttack(u,c,t){
- const p=u.g.position,yaw=u.g.rotation.y,sx=p.x-u.hx,sz=p.z-u.hz;
- const travel=Math.hypot(t.hx-u.hx,t.hz-u.hz)||1;
- const k=Math.min(1,Math.hypot(sx,sz)/Math.max(1,travel*.72)),w=c.flank*lerp(1.65,.92,k),rear=lerp(.70,.17,k);
- c.g.position.set(p.x+Math.cos(yaw)*w-Math.sin(yaw)*rear,p.y,p.z-Math.sin(yaw)*w-Math.cos(yaw)*rear);
- c.g.rotation.copy(u.g.rotation);
- for(const name in HS.bayang.siaga)if(name!=='lift')c.P[name].rotation.copy(u.P[name].rotation);
-}
-function finishFlankAttack(h){
- if(!h?.flankStrike)return;
- h.flankStrike=null;
- for(const c of h.clones)if(c.flank){c.g.position.set(c.x,c.y,c.z);c.g.rotation.set(0,c.ry,0);setHauntPose(c,0)}
-}
 function hauntSwing(c,t=c.t){
  if(!c.g.parent||!t||t.hp<=0)return;
  c.moving=true;
@@ -1253,23 +1239,42 @@ function addHauntFlanks(u){
   bayangFire(c.x,.12,c.z,6,.65);
   tween(.28,k=>{c.g.position.y=lerp(-1.25,c.y,ease(k))}).then(()=>{c.moving=false});
  }
- toast('Dua bayangan pendamping siap ikut ATK');
+ toast('Dua bayangan pendamping siap ikut ATK atau Dagger');
 }
-function hauntAttack(owner,target,base,roll,includeCompanions=false){
+function hauntStrikeDamage(owner,t,base,roll){
+ const mark=bayangMarked(t);
+ hit(t,(base+(mark?DESOLATE_BONUS:0))*HAUNT_SHARE,{big:mark?1:0,source:owner,desolate:mark,roll});
+}
+function hauntAttack(owner,target,base,roll){
  const h=owner.haunt;if(!h)return [];
  const animations=[];
  for(const c of h.clones){
-  if(c.flank&&!includeCompanions)continue;
-  const t=c.t||target;if(!t||t.hp<=0||!c.g.parent)continue;
-  const mark=bayangMarked(t);
-  if(c.flank&&h.flankStrike){
-   followBayangAttack(owner,c,t);
-   const p=t.g.position;bayangFire(p.x,t.h*.36,p.z,5,.45);
-   slashFx(p.x+c.flank*.28,t.h*.52,p.z+c.flank*.16,0xb15aff);
-  }else animations.push(hauntSwing(c,t));
-  hit(t,(base+(mark?DESOLATE_BONUS:0))*HAUNT_SHARE,{big:mark?1:0,source:owner,desolate:mark,roll});
+  if(c.flank)continue;
+  const t=c.t;if(!t||t.hp<=0||!c.g.parent)continue;
+  animations.push(hauntSwing(c,t));
+  hauntStrikeDamage(owner,t,base,roll);
  }
  return animations;
+}
+async function strikeCompanions(owner,t,base,roll=rnd(.9,1.1)){
+ const h=owner.haunt;if(!h?.flanks||!t)return;
+ for(const c of h.clones){
+  if(!c.flank)continue;
+  if(owner.hp<=0||t.hp<=0||owner.haunt!==h)return;
+  if(!c.g.parent)continue;
+  const p=t.g.position,dx=p.x-c.x,dz=p.z-c.z,d=Math.hypot(dx,dz)||1;
+  const reach=Math.min(1.1,d),x=p.x-dx/d*reach,z=p.z-dz/d*reach;
+  c.moving=true;c.g.rotation.y=Math.atan2(dx,dz);
+  try{
+   await tween(.30,k=>{const l=ease(k);c.g.position.set(lerp(c.x,x,l),c.y+.16*Math.sin(Math.PI*k),lerp(c.z,z,l));setHauntPose(c,k*k)});
+   if(t.hp>0&&owner.hp>0&&owner.haunt===h){
+    const p=t.g.position;bayangFire(p.x,t.h*.36,p.z,5,.45);slashFx(p.x,t.h*.52,p.z,0xb15aff);sfx('slash');
+    hauntStrikeDamage(owner,t,base,roll);
+   }
+   await tween(.24,k=>{const l=ease(k);c.g.position.set(lerp(x,c.x,l),c.y+.08*Math.sin(Math.PI*k),lerp(z,c.z,l));setHauntPose(c,1-l)});
+  }finally{c.g.position.set(c.x,c.y,c.z);c.g.rotation.set(0,c.ry,0);setHauntPose(c,0);c.moving=false}
+  if(c.flank<0&&t.hp>0&&owner.haunt===h)await wait(.10);
+ }
 }
 async function hauntAutoStrike(u,h,preferred){
  if(!h||u.haunt!==h||u.hp<=0)return;
@@ -1282,7 +1287,8 @@ function heroImpact(u,t,d,echo){
  const mark=u.key==='bayang'&&bayangMarked(t)&&t.hp>0,roll=u.key==='bayang'?rnd(.9,1.1):undefined;
  if(mark){pop(t,'DESOLATE','#de8dff',1);bayangFire(t.g.position.x,t.h*.28,t.g.position.z,13,.75);ring(t.g.position.x,.22,t.g.position.z,BAYANG_LILAC,.3,1.65,.42,.11)}
  hit(t,d+(mark?DESOLATE_BONUS:0),{big:mark?1:0,source:u,desolate:mark,roll});
- if(echo&&u.key==='bayang'&&u.hp>0&&u.haunt)hauntAttack(u,t,d,roll,true);
+ if(echo&&u.key==='bayang'&&u.hp>0&&u.haunt)hauntAttack(u,t,d,roll);
+ return roll;
 }
 async function castHaunt(u){
  if(!hauntSelected(u)||!heroSkillReady(u))return;
@@ -1323,13 +1329,12 @@ async function castSpectralDagger(u,t){
   const fx=f.g.position.x,fz=f.g.position.z;
   bayangFire(fx,.11,fz,f===t?16:9,.85);ring(fx,.18,fz,0x601a7e,.3,f===t?1.85:1.25,.5,.12);
   hit(f,damage,{big:1,source:u});
- }if(u.hp>0)u.hauntArmed=true;hud();await wait(.32)
+ }if(u.hp>0)u.hauntArmed=true;hud();await wait(.32);
+ await strikeCompanions(u,t,power(u));
 }
 
 const headPos=u=>new T.Vector3(u.g.position.x,u.h*.6,u.g.position.z);
 async function doAttack(u,t){u.busy=true;
- const h=u.key==='bayang'&&u.haunt;
- if(h?.flanks)h.flankStrike=t;
  try{
  const go=(a,b,d,e)=>tween(d,k=>poseMix(u,a,b,e?e(k):k));
  if(u.d.ranged){faceTo(u,t.hx,t.hz);const H=HS[u.key];await go(H.siaga,H.atk,.18);
@@ -1346,10 +1351,11 @@ async function doAttack(u,t){u.busy=true;
   else{await moveTo(u,t.hx-stepX(u)*1.5,t.hz+.15,.28,.3);faceTo(u,t.hx,t.hz);const sq=k=>k*k;
    if(knight(u))await go(KS.siaga,KS.pukul,.2,sq);
    else{const H=HS[u.key];if(H.wind){await go(H.siaga,H.wind,.16);await go(H.wind,H.atk,.1,sq)}else await go(H.siaga,H.atk,.2,sq)}}
-  slashFx(t.g.position.x,t.h*.55,t.g.position.z,u.form>0?0xff4030:0xffffff);sfx('slash');heroImpact(u,t,power(u)+(knight(u)&&u.charge?CHARGE_ATK:0),true);await wait(.18);
-  u.g.rotation.x=0;u.P.armR.scale.y=1;await home(u)}
+  slashFx(t.g.position.x,t.h*.55,t.g.position.z,u.form>0?0xff4030:0xffffff);sfx('slash');const base=power(u)+(knight(u)&&u.charge?CHARGE_ATK:0),roll=heroImpact(u,t,base,true);await wait(.18);
+  u.g.rotation.x=0;u.P.armR.scale.y=1;await home(u);
+  if(u.key==='bayang')await strikeCompanions(u,t,base,roll)}
  u.g.rotation.set(0,u.ry,0);resetPose(u);
- }finally{finishFlankAttack(h);u.busy=false}}
+ }finally{u.busy=false}}
 function doDefend(u){addHauntFlanks(u);u.def=true;u.cd=Math.max(0,u.cd-1);if(knight(u))flameOn(u);pop(u,'BERTAHAN','#8fd0ff');ring(u.hx,.15,u.hz,0x70c0ff,.3,1.4,.45);sfx('build');hud();if(u.hp<u.max)wait(.3).then(()=>{heal(u,u.max*.13);dust(u.hx,1.2,u.hz,0x60ff90,6)})}
 
 function showFx(u){if(!u.fx)return;u.fx.visible=true;tween(.9,k=>{u.fx.scale.setScalar((.45+.55*Math.min(1,k*4))*(k>.7?.3+.7*(1-k)/.3:1))}).then(()=>{u.fx.visible=false})}
@@ -1814,7 +1820,7 @@ function hud(){if(G&&!g_over&&allies.length)music(bgm());if(!G)return;
   $('desc').textContent=mv.desc}
  else if(u&&human(u)){const burst=u.key==='godai'&&u.form>0,sk=burst?(u.charge?'HANTAM API':'BURST PUNCH'):hauntSelected(u)?'HAUNT':u.d.sk;$('who').textContent='Giliran '+u.name+(heroSkillReady(u)?' | jurus siap':'')+(activeTauntFor(u)?' · 😤 terpancing Algojo':targetFor(u)?' | Target '+targetFor(u).name:' · ketuk musuh = target');
   $('bSk').innerHTML='✨<b>'+sk+'</b><small>'+(!heroSkillReady(u)?'tunggu '+heroSkillWait(u):u.haunt?'klon '+u.haunt.left:'siap')+'</small>';$('bSk').classList.toggle('cool',!heroSkillReady(u));
-  $('desc').textContent=burst?(u.charge?'ATK biasa +10 selama berapi. Hantam Api menghabiskan charge dan mengembalikan wujud Godai.':'Tinju api: sasaran dan musuh di dekatnya. Bertahan menyalakan aura dan memberi ATK biasa +10.'):hauntSelected(u)?'Panggil klon gelap di belakang setiap lawan selama '+HAUNT_TURNS+' giliran. Haunt menyerang otomatis tiap giliran Bayang. Bertahan memanggil dua bayangan pendamping yang hanya ikut ATK.':u.haunt?'Haunt '+u.haunt.left+' giliran. '+(u.haunt.flanks?'Dua bayangan pendamping hanya ikut ATK. ':'Bertahan untuk memanggil dua klon pendamping. ')+'Haunt menyerang otomatis tiap giliran Bayang. Damage 25% per bayangan. Desolate +50 dan menembus Bertahan pada lawan bertanda.':u.d.desc}
+  $('desc').textContent=burst?(u.charge?'ATK biasa +10 selama berapi. Hantam Api menghabiskan charge dan mengembalikan wujud Godai.':'Tinju api: sasaran dan musuh di dekatnya. Bertahan menyalakan aura dan memberi ATK biasa +10.'):hauntSelected(u)?'Panggil klon gelap di belakang setiap lawan selama '+HAUNT_TURNS+' giliran. Haunt menyerang otomatis tiap giliran Bayang. Bertahan memanggil dua pendamping yang ikut ATK atau Dagger bergantian.':u.haunt?'Haunt '+u.haunt.left+' giliran. '+(u.haunt.flanks?'Pendamping ikut ATK atau Dagger secara bergantian. ':'Bertahan untuk memanggil dua klon pendamping. ')+'Haunt menyerang otomatis tiap giliran Bayang. Damage 25% per bayangan. Desolate +50 dan menembus Bertahan pada lawan bertanda.':u.d.desc}
  else{$('who').textContent=G.ctrl==='f'?'Giliran komputer...':'Giliran musuh...';$('desc').textContent=''}}
 function updateTags(){for(const [u,e] of tags){if(u.hp<=0)continue;const [x,y]=screenOf(u.g.position.x,u.h+(u.side==='f'?.25:.15),u.g.position.z);e.style.transform='translate('+x+'px,'+y+'px) translate(-50%,-100%)'}}
 
