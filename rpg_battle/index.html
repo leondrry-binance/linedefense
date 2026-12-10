@@ -706,7 +706,7 @@ let SPEED=1,AUTO=false,TURBO=DBG?(+Q.get('turbo')||1):1;
 
 // ---------- data hero (urutan sama dengan Benteng Fajar)
 const HEROES={
- bayang:{role:'Pemburu bayangan · sabit roh',hp:450,atk:53,spd:12,cd:4,sk:'DAGGER',desc:'Dispersion: 15% ke penyerang, lebih kecil ke yang lain. Dagger menyerang sepanjang jejak dan menandai lawan selama 5 giliran; Selama ada lawan bertanda, Bayang bebas memilih sasaran meski dipancing Algojo. Desolate: +50 damage dan menembus Bertahan pada target bertanda. Pasif menahan 15% damage; Bertahan menahan 90%. Pakai Dagger untuk membuka Haunt.'},
+ bayang:{role:'Pemburu bayangan · sabit roh',hp:450,atk:53,spd:12,cd:4,sk:'DAGGER',desc:'Dispersion: 15% ke penyerang, lebih kecil ke yang lain. Dagger menyerang sepanjang jejak dan menandai lawan selama 5 giliran; Selama ada lawan bertanda, Bayang bebas memilih sasaran meski dipancing Algojo. Desolate: +50 damage dan menembus Bertahan pada target bertanda. Pasif menahan 15% damage; Bertahan menahan 90%. Saat Haunt siap, pakai Dagger untuk membukanya.'},
  bagas:{role:'Tukang · palu',hp:330,atk:56,spd:8,cd:3,sk:'BANTING',desc:'Hantam tanah: semua musuh terluka, zombie bisa pusing 1 giliran.'},
  harsa:{role:'Insinyur · pistol',hp:250,atk:44,spd:9,cd:3,sk:'PERBAIKI',desc:'Perbaiki zirah tim: semua hero dapat perisai yang menahan damage.',ranged:1},
  wulan:{role:'Perawat · ketapel',hp:270,atk:36,spd:10,cd:3,sk:'RAWAT',desc:'Sembuhkan semua hero dan bangunkan yang pingsan.',ranged:1},
@@ -1070,8 +1070,9 @@ async function flameCrash(u,t){toast('🔥 HANTAM API!');faceTo(u,t.hx,t.hz);pos
 
 const BAYANG_TURNS=5,HAUNT_TURNS=5,HAUNT_CD=6,BAYANG_PURPLE=0xa842ff,BAYANG_LILAC=0xdb88ff;
 const bayangMarked=t=>!!(t&&t.bayangMark&&t.bayangMark.left>0);
-const hauntSelected=u=>u?.key==='bayang'&&!!u.hauntArmed;
-const heroSkillWait=u=>hauntSelected(u)?Math.max(u.hauntCd||0,u.haunt?.left||0):u.cd;
+const hauntAvailable=u=>u?.key==='bayang'&&!(u.hauntCd>0)&&!u.haunt;
+const hauntSelected=u=>hauntAvailable(u)&&!!u.hauntArmed;
+const heroSkillWait=u=>hauntSelected(u)?0:u.cd;
 const heroSkillReady=u=>heroSkillWait(u)<=0;
 function bayangFire(x,y,z,count,spread){
  for(let i=0;i<count;i++){
@@ -1173,7 +1174,7 @@ function clearHauntReadyFire(u){
 }
 function updateHauntReadyFire(u){
  const prop=u.P?.prop;
- const ready=u.key==='bayang'&&u.hp>0&&u.g.visible&&!u.busy&&!g_over&&prop&&!u.haunt&&!(u.hauntCd>0)&&heroSkillReady(u);
+ const ready=u.key==='bayang'&&u.hp>0&&u.g.visible&&!u.busy&&!g_over&&prop&&hauntAvailable(u)&&heroSkillReady(u);
  if(!ready){clearHauntReadyFire(u);return}
  let g=u.hauntReadyFire;
  if(!g){
@@ -1330,7 +1331,7 @@ async function castSpectralDagger(u,t){
   const fx=f.g.position.x,fz=f.g.position.z;
   bayangFire(fx,.11,fz,f===t?16:9,.85);ring(fx,.18,fz,0x601a7e,.3,f===t?1.85:1.25,.5,.12);
   hit(f,damage,{big:1,source:u});
- }if(u.hp>0)u.hauntArmed=true;hud();await Promise.all([wait(.32),strikeCompanions(u,t,power(u))]);
+ }if(u.hp>0)u.hauntArmed=hauntAvailable(u);hud();await Promise.all([wait(.32),strikeCompanions(u,t,power(u))]);
 }
 
 const headPos=u=>new T.Vector3(u.g.position.x,u.h*.6,u.g.position.z);
