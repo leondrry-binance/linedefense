@@ -97,11 +97,13 @@ body[data-screen=ending] .actions,body[data-screen=epilog] .actions{margin-top:1
 }
 
 .waiting{color:#eee9d8;font-size:.82rem;line-height:1.28;padding:7px 10px;margin:0;background:#101b1bdc;border-radius:7px;letter-spacing:.01em}
+#ambientCaption{position:absolute;z-index:2;top:calc(env(safe-area-inset-top) + 82px);left:max(16px,env(safe-area-inset-left));max-width:min(340px,calc(100% - 32px));padding:5px 9px;border-radius:6px;background:#101b1bb0;color:#f2ecda;font-size:.85rem;line-height:1.34;pointer-events:none}
+#ambientCaption:empty{display:none}
 </style>
 <main>
-<header class="header"><span>SIMULASI REALITY HORROR</span><span>PSYCHOLOGICAL HORROR · DEMO v0.2.2</span></header>
+<header class="header"><span>SIMULASI REALITY HORROR</span><span>PSYCHOLOGICAL HORROR · DEMO v0.2.3</span></header>
 <div class="frame" id="frame" data-zone="pos" role="region" aria-label="Pemandangan rumah sakit"><div class="atlas"></div><span class="place" id="place"></span><button class="hot" id="hot" hidden></button></div>
-<section class="panel" id="panel"></section><aside id="sceneDialog" role="region" aria-labelledby="sceneTitle" hidden></aside><div id="notice" role="status" aria-live="polite"></div>
+<div id="ambientCaption" role="status" aria-live="polite"></div><section class="panel" id="panel"></section><aside id="sceneDialog" role="region" aria-labelledby="sceneTitle" hidden></aside><div id="notice" role="status" aria-live="polite"></div>
 </main>
 <dialog id="modal" aria-labelledby="modalTitle"><h2 id="modalTitle"></h2><div id="slots" class="slots"></div><button id="modalClose" class="ghost">Kembali</button></dialog>
 <script>
@@ -451,6 +453,7 @@ const dialogueIds=new Set(['buku','tes','mira','radio','saksi','arsip','damar','
 let dialogPage=null;
 function closeScene(){dialogPage=null;const box=$('sceneDialog');box.hidden=true;box.replaceChildren();}
 function sceneCard(title,lines,tag,advance){
+ caption();
  const box=$('sceneDialog'),heading=el('h2',title);heading.id='sceneTitle';
  box.replaceChildren(el('p',tag,'tag'),heading,...lines.filter(Boolean).map(x=>el('p',x,'story')),...(advance?[btn('Lanjut',advance,'ghost')]:[]),btn('Tutup',closeScene,'ghost'));
  box.hidden=false;box.scrollTop=0;
@@ -499,6 +502,25 @@ function showHint(){dialogPage=null;
 }
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!modal.open)closeScene();});
 
+
+const idleTalk={
+ 7:['Damar: Kopinya masih hangat. Kalau mau, ambil saja.','Nara: Nanti, Pak. Saya selesaikan ronde dulu.'],
+ 10:['Mira: Kipas ujung sana masih bunyi, Pak?','Damar: Masih. Daftar perbaikannya di meja saya.'],
+ 13:['Mira: Lantainya baru dipel. Lewat sisi kiri saja, ya.','Nara: Siap, Bu. Terima kasih.'],
+ 16:['Nara: Air panas masih ada, Bu?','Mira: Ada. Termosnya di sebelah dispenser.'],
+ 19:['Damar: Kalau lampu pos silau, redupkan satu tingkat.','Nara: Begini sudah cukup, Pak.'],
+ 26:['Mira: Troli yang kosong saya taruh dekat lift, ya.','Nara: Iya, Bu. Jangan sampai menghalangi pintu.'],
+ 29:['Ratih: Saya taruh stempel di laci paling atas.','Nara: Baik, Bu. Saya ingat.'],
+ 31:['Damar: Petugas pagi biasanya lewat pintu depan.','Nara: Oke, Pak. Saya tunggu di pos.']
+};
+function caption(text=''){const box=$('ambientCaption');if(box.textContent!==text)box.textContent=text;}
+function ambientAt(){
+ const m=minute(),beat=idleTalk[m],fraction=state.ms/MINUTE_MS-m;
+ const actions=Array.from(panel.querySelectorAll('.choices button'));
+ const waiting=!actions.length||actions.every(x=>x.textContent.startsWith('Kembali'));
+ if(!beat||!waiting||paused||opened||!$('sceneDialog').hidden||fraction>.78){caption();return;}
+ caption(beat[fraction<.39?0:1]);
+}
 function isGame(){return screen==='game'&&state;}
 function putFlag(k){if(k&&!state.flags.includes(k))state.flags.push(k);}
 function focusScene(id,f){state.id=id;putFlag(f);dirty=true;closeScene();autosave();draw();audioScene(id);if(dialogueIds.has(id))sceneText(id);}
@@ -506,15 +528,15 @@ function drawPlace(){const tag=$('place');const c=el('span',time(minute())+(paus
 function labelClock(){if(isGame()&&!$('clock'))drawPlace();const c=$('clock');if(c)c.textContent=time(minute())+(paused?' JEDA':'');}
 function tick(){
  const now=performance.now(),dt=now-last;last=now;
- if(!isGame()||paused||opened||document.hidden)return;
+ if(!isGame()||paused||opened||document.hidden){caption();return;}
  state.ms=Math.min(SHIFT_END*MINUTE_MS,state.ms+Math.min(dt,1000));
- const m=minute();if(m===lastNum)return;
+ const m=minute();if(m===lastNum){ambientAt();return;}
  const was=lastNum;lastNum=m;dirty=true;
  if(was<21&&m>=21&&m<RADIO_AT){state.alarm='door';if(amb){amb.pause();audios.delete(amb);amb=null}focusScene('janggal');}
  else if(was<RADIO_AT&&m>=RADIO_AT){state.alarm='radio';focusScene('radio');}
  else if(was<SHIFT_END&&m>=SHIFT_END){focusScene('putusan');}
  else if([1,3,5,10,18,23,28,30].includes(m)){draw();audioScene();}
- labelClock();autosave();
+ labelClock();ambientAt();autosave();
 }
 function valid(x){return x&&x.v===1&&typeof x.id==='string'&&Object.hasOwn(data,x.id)&&Array.isArray(x.flags)&&x.flags.every(f=>Object.hasOwn(flags,f))&&Number.isFinite(x.ms)&&x.ms>=0&&x.ms<=SHIFT_END*MINUTE_MS&&Number.isFinite(x.at);}
 function autosave(){if(!isGame())return;try{localStorage.setItem(key+'.auto',JSON.stringify(copy({...state,at:Date.now()})));}catch{}}
@@ -531,8 +553,8 @@ modal.addEventListener('close',()=>{opened=false;last=performance.now();audioSce
 function openNew(){closeScene();state={v:1,id:'intro',flags:[],ms:0,at:0,alarm:''};lastNum=0;last=performance.now();dirty=true;paused=false;screen='game';autosave();draw();audioScene();}
 function togglePause(){paused=!paused;last=performance.now();if(paused)resetAudio();else audioScene();draw();tell(paused?'Jam dan suara dijeda.':'Shift dilanjutkan.');}
 function toggleAudio(){muted=!muted;if(muted)resetAudio();else audioScene(state?.id);draw();}
-function goEnd(id){closeScene();screen=id==='epilog'?'epilog':'ending';state.id=id;resetAudio();if(id==='epilog'){const before=screen;screen='game';audioScene('epilog');screen=before;}draw();window.scrollTo(0,0);}
-function showMenu(){closeScene();document.body.dataset.screen='menu';screen='menu';state=null;paused=false;resetAudio();tell('');$('frame').dataset.zone='pos';$('frame').dataset.scene='menu';$('place').textContent='Rumah Sakit Sela · Fiksi';$('hot').hidden=true;
+function goEnd(id){caption();closeScene();screen=id==='epilog'?'epilog':'ending';state.id=id;resetAudio();if(id==='epilog'){const before=screen;screen='game';audioScene('epilog');screen=before;}draw();window.scrollTo(0,0);}
+function showMenu(){caption();closeScene();document.body.dataset.screen='menu';screen='menu';state=null;paused=false;resetAudio();tell('');$('frame').dataset.zone='pos';$('frame').dataset.scene='menu';$('place').textContent='Rumah Sakit Sela · Fiksi';$('hot').hidden=true;
  panel.replaceChildren(el('div','Episode 01 · Uji suasana','tag'),el('h1','Serah Terima 00.17'),el('p','Satu shift malam. Satu lorong yang tidak sepakat dengan buku jaga.','soft'));
  const cards=el('div',null,'menu');cards.append(btn('01  Rumah Sakit · Mulai demo',openNew,'primary'));const m=el('div',null,'card');m.append(el('strong','02  Gunung Gede'),el('div','Akan datang','soft sub'));cards.append(m);panel.append(cards);
  const row=el('div',null,'controls'),a=saves(),x=[autoSlot(),...a].filter(Boolean).sort((a,b)=>b.at-a.at)[0],more=btn('Pilih Simpanan',()=>{closeScene();slots('load');},'ghost'),cont=btn('Lanjutkan Shift',()=>resume(x),'ghost');
