@@ -1266,14 +1266,14 @@ async function strikeCompanions(owner,t,base,roll=rnd(.9,1.1)){
   const reach=Math.min(1.1,d),x=p.x-dx/d*reach,z=p.z-dz/d*reach;
   c.moving=true;c.g.rotation.y=Math.atan2(dx,dz);
   try{
-   await tween(.30,k=>{const l=ease(k);c.g.position.set(lerp(c.x,x,l),c.y+.16*Math.sin(Math.PI*k),lerp(c.z,z,l));setHauntPose(c,k*k)});
+   await tween(.17,k=>{const l=ease(k);c.g.position.set(lerp(c.x,x,l),c.y+.16*Math.sin(Math.PI*k),lerp(c.z,z,l));setHauntPose(c,k*k)});
    if(t.hp>0&&owner.hp>0&&owner.haunt===h){
     const p=t.g.position;bayangFire(p.x,t.h*.36,p.z,5,.45);slashFx(p.x,t.h*.52,p.z,0xb15aff);sfx('slash');
     hauntStrikeDamage(owner,t,base,roll);
    }
-   await tween(.24,k=>{const l=ease(k);c.g.position.set(lerp(x,c.x,l),c.y+.08*Math.sin(Math.PI*k),lerp(z,c.z,l));setHauntPose(c,1-l)});
+   await tween(.13,k=>{const l=ease(k);c.g.position.set(lerp(x,c.x,l),c.y+.08*Math.sin(Math.PI*k),lerp(z,c.z,l));setHauntPose(c,1-l)});
   }finally{c.g.position.set(c.x,c.y,c.z);c.g.rotation.set(0,c.ry,0);setHauntPose(c,0);c.moving=false}
-  if(c.flank<0&&t.hp>0&&owner.haunt===h)await wait(.10);
+  if(c.flank<0&&t.hp>0&&owner.haunt===h)await wait(.03);
  }
 }
 async function hauntAutoStrike(u,h,preferred){
@@ -1329,8 +1329,7 @@ async function castSpectralDagger(u,t){
   const fx=f.g.position.x,fz=f.g.position.z;
   bayangFire(fx,.11,fz,f===t?16:9,.85);ring(fx,.18,fz,0x601a7e,.3,f===t?1.85:1.25,.5,.12);
   hit(f,damage,{big:1,source:u});
- }if(u.hp>0)u.hauntArmed=true;hud();await wait(.32);
- await strikeCompanions(u,t,power(u));
+ }if(u.hp>0)u.hauntArmed=true;hud();await Promise.all([wait(.32),strikeCompanions(u,t,power(u))]);
 }
 
 const headPos=u=>new T.Vector3(u.g.position.x,u.h*.6,u.g.position.z);
@@ -1351,9 +1350,8 @@ async function doAttack(u,t){u.busy=true;
   else{await moveTo(u,t.hx-stepX(u)*1.5,t.hz+.15,.28,.3);faceTo(u,t.hx,t.hz);const sq=k=>k*k;
    if(knight(u))await go(KS.siaga,KS.pukul,.2,sq);
    else{const H=HS[u.key];if(H.wind){await go(H.siaga,H.wind,.16);await go(H.wind,H.atk,.1,sq)}else await go(H.siaga,H.atk,.2,sq)}}
-  slashFx(t.g.position.x,t.h*.55,t.g.position.z,u.form>0?0xff4030:0xffffff);sfx('slash');const base=power(u)+(knight(u)&&u.charge?CHARGE_ATK:0),roll=heroImpact(u,t,base,true);await wait(.18);
-  u.g.rotation.x=0;u.P.armR.scale.y=1;await home(u);
-  if(u.key==='bayang')await strikeCompanions(u,t,base,roll)}
+  slashFx(t.g.position.x,t.h*.55,t.g.position.z,u.form>0?0xff4030:0xffffff);sfx('slash');const base=power(u)+(knight(u)&&u.charge?CHARGE_ATK:0),roll=heroImpact(u,t,base,true);
+  await Promise.all([(async()=>{await wait(.18);u.g.rotation.x=0;u.P.armR.scale.y=1;await home(u)})(),u.key==='bayang'?strikeCompanions(u,t,base,roll):null])}
  u.g.rotation.set(0,u.ry,0);resetPose(u);
  }finally{u.busy=false}}
 function doDefend(u){addHauntFlanks(u);u.def=true;u.cd=Math.max(0,u.cd-1);if(knight(u))flameOn(u);pop(u,'BERTAHAN','#8fd0ff');ring(u.hx,.15,u.hz,0x70c0ff,.3,1.4,.45);sfx('build');hud();if(u.hp<u.max)wait(.3).then(()=>{heal(u,u.max*.13);dust(u.hx,1.2,u.hz,0x60ff90,6)})}
