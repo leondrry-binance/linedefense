@@ -428,7 +428,7 @@ function makeGodaiXKit(u){
  };
  sweptCrest(-1);sweptCrest(1);
 
- const visor=[0x443952,0x504260,0x372f46,0x302837].map(color=>new T.MeshLambertMaterial({color,side:T.DoubleSide,emissive:0x2c203b,emissiveIntensity:.23}));
+ const visor=[0x514465,0x534667,0x4f4262,0x4d4060].map(color=>new T.MeshPhongMaterial({color,side:T.DoubleSide,flatShading:false,specular:0x292237,shininess:11,emissive:0x332046,emissiveIntensity:.19}));
  for(const q of [-1,1]){
   const Mir=poly=>poly.map(([x,y])=>[q*x,y]);
   const patch=(p0,c,d,m,s)=>skinPanel(Mir(p0),[q*c[0],c[1]],d,m,s);
@@ -965,7 +965,7 @@ const FOES={
  algojo:{n:'Algojo',hp:1100,atk:54,spd:10,sc:1.4,hero:1,hint:'Dipukul bisa membalas Putaran Maut + tanda. Bertahan = perisai + memancing. Hero bertanda ☠ pasti KO ditebas, cepat pulihkan'},
  sentaur:{n:'Sentaur',hp:1250,atk:46,spd:9,sc:1.15,hero:1,hint:'Double Edge juga melukai dirinya, Bertahan membuatnya rugi. Sesudah ia Bertahan, awas TEROBOS'}};
 
-const RAGE_TURNS=3,RAGE_ATK=1.25,THIRST_IN=[.4,.3,.2]; // BLOOD THIRSTY (nama dari pemilik): setelah Tebasan Maut membuat KO; damage masuk 40%, 30%, 20% (menumpuk tiap KO, maks 3), tiap KO mengisi penuh lagi
+const RAGE_TURNS=3,THIRST_STEP=.10;
 const KEBAL=230,TAHAN=.7,KEBAL_GILIRAN=2,KEBAL_ISI=1,PECAH_CD=1,KEBAL_PECAH_CD=6,PECAH_PULIH=.12; // KEBAL Algojo: 2 giliran, 30% damage masuk selama kapasitas cukup, isi ulang 1 giliran; daya tahan 230 menumpuk antar pemakaian, habis = pecah (berserk), pecah mengunci perisai selama 6 giliran Algojo
 const SLAM_ATK=1.5,THIRST_CD=3; // Tebasan Maut ke hero yang HP-nya masih di atas batas KO
 const TORNADO_P=.65,TORNADO_P_BIASA=.4,TORNADO_ATK=.7; // Putaran Maut (pasif): peluang tiap hero yang memukul algojo, 65% saat kebal, 40% tanpa kebal (maks sekali tiap giliran algojo)
@@ -1096,14 +1096,16 @@ function endCullShot(s){
 }
 function placeCam(){
  const s=shake>0?shake:0,shot=CAM.vic||(reduceCamera.matches&&!ultraShot?.faceMix)?null:ultraShot;
- const k=shot?.mix||0,pull=1-.46*k,fx=(shot?.x||0)*k,fy=lerp(CAM.ty,shot?.y??CAM.ty,k),fz=(shot?.z||0)*k;
+ const k=shot?.mix||0,pull=1-(shot?.tight?.54:.46)*k,fx=(shot?.x||0)*k,fy=lerp(CAM.ty,shot?.y??CAM.ty,k),fz=(shot?.z||0)*k;
  const yaw=(shot?.yaw||0)*k,cs=Math.cos(yaw),sn=Math.sin(yaw),dx=(CAM.px*cs+CAM.pz*sn)*pull,dz=(CAM.pz*cs-CAM.px*sn)*pull;
  const cameraPos=new T.Vector3(fx+dx+(Math.random()-.5)*s,fy+(CAM.py-CAM.ty)*pull*(1-.40*k)+(Math.random()-.5)*s,fz+dz),aim=new T.Vector3(fx,fy,fz);
  const face=shot?.face,fm=shot?.faceMix||0;
  if(face&&fm){cameraPos.lerp(face.pos,fm);aim.lerp(face.aim,fm)}
+ if(shot?.follow)shot.follow(cameraPos,aim);
  if(cullShot&&!CAM.vic){cullCamera(cullShot,cameraPos,aim);cullFraming(cullShot)}
  if(fireShot&&!CAM.vic)flameCamera(fireShot,cameraPos,aim);
- cam.position.copy(cameraPos);cam.lookAt(aim);cam.updateMatrixWorld();
+ cam.position.copy(cameraPos);cam.lookAt(aim);cam.updateMatrixWorld();shot?.placeBackdrop?.(cam);
+ for(const u of [...allies,...foes])u.koFlashDraw?.();
  if(DBG&&cullShot){const s=cullShot,onscreen=v=>{const p=v.project(cam);return Math.abs(p.x)<.99&&Math.abs(p.y)<.99&&p.z<1};if(s.phase==='jump'&&s.f.g.position.y>.25&&s.f.g.position.y<3.9){const feet=s.f.g.position.clone().add(new T.Vector3(0,.08,0));const start=s.start.clone().setY(.04);if(onscreen(feet)&&onscreen(start))s.groundFramed=true;s.launchFrameCount=(s.launchFrameCount||0)+1}
   if(s.phase==='jump'||s.phase==='apex'){s.fullShotFrames=(s.fullShotFrames||0)+1;if(!s.frameCorners.every(v=>onscreen(v.clone())))s.clippedFrames=(s.clippedFrames||0)+1;}
   if(s.phase==='flight'&&s.flightMix>.99&&s.t.g.position.y>4&&onscreen(s.t.g.position.clone().add(new T.Vector3(0,s.t.h*.45,0))))s.flightFramed=true;}
@@ -1146,6 +1148,16 @@ function slashFx(x,y,z,c){for(const s of[-1,1]){const m=new T.Mesh(new T.BoxGeom
 const V=new T.Vector3();
 function screenOf(x,y,z){V.set(x,y,z).project(cam);const s=$('stage');return [(V.x+1)/2*s.clientWidth,(1-V.y)/2*s.clientHeight]}
 function pop(u,txt,col,big){const [x,y]=screenOf(u.g.position.x+rnd(-.35,.35),u.h*.85,u.g.position.z);const e=document.createElement('div');e.className='pop'+(big?' big':'');e.textContent=txt;e.style.color=col||'#fff';e.style.left=x+'px';e.style.top=y+'px';$('pops').appendChild(e);setTimeout(()=>e.remove(),950/Math.max(1,SPEED*TURBO*.7))}
+function povDamagePop(u,txt,col,big){
+ const s=$('stage'),w=s.clientWidth,h=s.clientHeight;
+ const [px,py]=screenOf(u.g.position.x,u.h*.85,u.g.position.z);
+ const behind=V.z< -1||V.z>1,edge=Math.min(64,w*.24),roof=Math.min(112,h*.28);
+ const x=clamp(!behind&&Number.isFinite(px)?px:w*.55,edge,w-edge);
+ const y=clamp(!behind&&Number.isFinite(py)?py:h*.36,roof,h-Math.min(40,h*.14));
+ const e=document.createElement('div');e.className='pop pov-impact'+(big?' big':'');
+ e.textContent=txt;e.style.color=col||'#fff';e.style.left=x+'px';e.style.top=y+'px';
+ e.style.animationDuration='1.15s';$('pops').appendChild(e);setTimeout(()=>e.remove(),1150);
+}
 let toastTm=0;
 function toast(t){const e=$('toast');e.textContent=t;e.classList.remove('hide');clearTimeout(toastTm);toastTm=setTimeout(()=>e.classList.add('hide'),2600)}
 
@@ -1179,7 +1191,7 @@ const alive=a=>a.filter(u=>u.hp>0);
 const HPOS={1:[[2.9,0]],2:[[3,-3],[2.8,3]],3:[[2.3,-5.4],[3.4,-.2],[2.2,5]],4:[[1.7,-5.4],[3.7,-2.2],[1.8,1.4],[3.8,4.8]]};
 const FPOS={1:[[-2.9,0]],2:[[-3,-3],[-2.8,3]],3:[[-2.3,-5.4],[-3.4,-.2],[-2.2,5]],4:[[-1.9,-5.4],[-3.8,-2.2],[-1.9,1.5],[-3.7,5]]};
 
-function clearUnits(){clearBayang();for(const u of allies.concat(foes)){dropUltraCombo(u);chargeAuraOff(u);if(u.hands)handsOff(u);scene.remove(u.g);if(u.warn)scene.remove(u.warn);if(u.aura)scene.remove(u.aura);if(u.marks)clearMarks(u)}allies=[];foes=[]}
+function clearUnits(){clearBayang();for(const u of allies.concat(foes)){dropUltraCombo(u);clearUltraWard(u);chargeAuraOff(u);if(u.hands)handsOff(u);scene.remove(u.g);if(u.warn)scene.remove(u.warn);if(u.aura)scene.remove(u.aura);if(u.marks)clearMarks(u)}allies=[];foes=[]}
 
 // ---------- pose
 // kuda-kuda Ksatria (pose A pilihan pemilik): buas rendah, tangan kiri maju di depan dada, tangan kanan terbuka
@@ -1280,7 +1292,7 @@ const poseHeight=(u,p)=>(u.ky.get(p)??0)*(ultraOn(u)&&p!==ULTRA_STANDBY?1.18:1);
 const stance=(u,n)=>knight(u)?KS[n]:n==='siaga'&&u.key==='godaix'?(ultraOn(u)?ULTRA_STANDBY:GODAIX_STANDBY):HS[u.key][n];
 function posePut(u,p){for(const k in p)put(u.P,k,p[k]);u.g.position.y=poseHeight(u,p)}
 function poseMix(u,a,b,k){for(const n in a)if(n!=='lift'){const z=b[n]||a[n];put(u.P,n,[lerp(a[n][0],z[0],k),lerp(a[n][1],z[1],k),lerp(a[n][2],z[2],k)])}u.g.position.y=lerp(poseHeight(u,a),poseHeight(u,b),k)}
-function resetPose(u){const P=u.P;if(!P)return;
+function resetPose(u){const P=u.P;if(!P||(u.ultraKoSequence&&u.hp<=0))return;
  if(heroKit(u)){straight(u);u.g.rotation.order='XYZ';posePut(u,stance(u,'siaga'))}
  else{if(u.tree)u.tree.rotation.x=TREE_HOLD;for(const k of['legL','legR','armL','armR','head','body'])if(P[k])P[k].rotation.set(0,0,0);if(!u.s.hero){P.armL.rotation.x=P.armR.rotation.x=-1.4}}}
 let clock=0;
@@ -1291,10 +1303,14 @@ function rageOn(f){if(f.rageAura)return;const s=f.g.scale.y||1,a=new T.Group();
 function thirstFx(f){const x=f.g.position.x,z=f.g.position.z;
  for(const [r,c,o] of[[.7,0xff3020,.75],[1.7,0xff1008,.4]]){const m=new T.Mesh(new T.CylinderGeometry(r*.7,r,11,20,1,true),fxMat(c,o));m.position.set(x,5.5,z);temp(m,1.1,(q,k)=>{q.scale.set(1+k*.5,1,1+k*.5);q.material.opacity=o*(1-k*k)})}
  ring(x,.2,z,0xff2010,.3,4.2,.8,.14);dust(x,f.h*.6,z,0xff2010,22);sfx('horn');shake=.5;pop(f,'BLOOD THIRSTY x'+(f.stack||1)+'!','#ff3020',1)}
-const thirstIn=f=>THIRST_IN[(f.stack||1)-1],thirstTxt=f=>'-'+Math.round(100-thirstIn(f)*100)+'%';
-// n KO oleh Algojo: tumpukan naik (kalau Blood Thirsty sudah padam mulai dari awal) dan waktunya penuh lagi
-function thirstUp(f,n){f.stack=Math.min(THIRST_IN.length,(f.rage>0?f.stack:0)+n);f.rage=RAGE_TURNS;f.exe=0;f.smash=0;rageOn(f)} // tiap KO: Tebasan Maut langsung siap lagi (cooldown hanya kalau gagal KO)
-function thirstSay(f){thirstFx(f);toast('🩸 BLOOD THIRSTY x'+f.stack+'! '+RAGE_TURNS+' giliran, damage masuk '+thirstTxt(f));hud()}
+const THIRST_HEAL=.35;
+const thirstStacks=f=>f.rage>0?(f.stack||0):0;
+const thirstAtk=f=>1+THIRST_STEP*thirstStacks(f);
+const thirstIn=f=>1/thirstAtk(f);
+const thirstTxt=f=>Math.round(THIRST_STEP*thirstStacks(f)*100);
+const thirstCd=(f,base)=>Math.max(0,base-thirstStacks(f));
+function thirstUp(f,n){f.stack=thirstStacks(f)+n;f.rage=RAGE_TURNS;f.exe=thirstCd(f,f.exe||0);f.smash=thirstCd(f,f.smash||0);rageOn(f);if(f.hp<f.max)heal(f,f.max*THIRST_HEAL)}
+function thirstSay(f){thirstFx(f);toast('🩸 BLOOD THIRSTY x'+f.stack+'! '+RAGE_TURNS+' giliran: damage & armor +'+thirstTxt(f)+'%');hud()}
 function rageOff(f){f.stack=0;if(f.rageAura){f.g.remove(f.rageAura);f.rageAura=null}}
 // denyut aura dan bara merah yang naik
 function rageFx(f){f.rageAura.scale.setScalar((1+Math.sin(clock*9)*.08)*(1+.12*((f.stack||1)-1)));if(Math.random()<.35){const m=new T.Mesh(box(.13,.13,.13),fxMat(Math.random()<.5?0xff2010:0xff8030)),x=f.g.position.x+rnd(-1,1),y=f.g.position.y+rnd(0,f.h*.6),z=f.g.position.z+rnd(-.8,.8);m.position.set(x,y,z);
@@ -1303,7 +1319,7 @@ function idle(){for(const u of allies.concat(foes)){if(u.rageAura&&u.hp>0)rageFx
   if(!heroKit(u)){if(u.wind){u.P.armL.rotation.x=-2.8;u.P.armR.rotation.x=-2.8}else if(u.cabik)raiseBlades(u,1);else if(!u.s.hero){u.P.armL.rotation.x=-1.4+Math.sin(t)*.15;u.P.armR.rotation.x=-1.4-Math.sin(t)*.15}u.P.head.rotation.z=u.stun?Math.sin(clock*9)*.2:Math.sin(t*.5)*.06}
   else{const bob=u.key==='godaix'?0:u.g.position.y;posePut(u,stance(u,u.def?'guard':'siaga'));u.g.position.y+=bob*.6;u.P.head.rotation.z=u.stun?Math.sin(clock*9)*.2:0}}}
 
-async function moveTo(u,x,z,dur,hop){const ax=u.g.position.x,az=u.g.position.z,P=u.P;if(heroKit(u))for(const k of['kneeL','kneeR','footL','footR'])put(P,k,[0,0,0]);await tween(dur,k=>{const e=ease(k);u.g.position.set(lerp(ax,x,e),(hop||0)*Math.sin(Math.PI*k),lerp(az,z,e));const sw=Math.sin(k*Math.PI*4)*.8;P.legL.rotation.x=sw;P.legR.rotation.x=-sw;if(u.legs)u.legs.forEach((l,i)=>l.rotation.x=Math.sin(k*20+(i===1||i===2?Math.PI:0))*.7)});P.legL.rotation.x=P.legR.rotation.x=0;if(u.legs)u.legs.forEach(l=>l.rotation.x=0)}
+async function moveTo(u,x,z,dur,hop,armTrack){const ax=u.g.position.x,az=u.g.position.z,P=u.P;if(heroKit(u))for(const k of['kneeL','kneeR','footL','footR'])put(P,k,[0,0,0]);await tween(dur,k=>{const e=ease(k);u.g.position.set(lerp(ax,x,e),(hop||0)*Math.sin(Math.PI*k),lerp(az,z,e));const sw=Math.sin(k*Math.PI*4)*.8;P.legL.rotation.x=sw;P.legR.rotation.x=-sw;if(u.legs)u.legs.forEach((l,i)=>l.rotation.x=Math.sin(k*20+(i===1||i===2?Math.PI:0))*.7);if(armTrack)armTrack(k)});P.legL.rotation.x=P.legR.rotation.x=0;if(u.legs)u.legs.forEach(l=>l.rotation.x=0)}
 async function home(u,hop){await moveTo(u,u.hx,u.hz,.3,hop==null?.4:hop);u.g.rotation.set(0,u.ry,0);resetPose(u)}
 const faceTo=(u,x,z)=>{u.g.rotation.y=Math.atan2(x-u.g.position.x,z-u.g.position.z)};
 
@@ -1341,7 +1357,7 @@ function flash(u){const list=[];u.g.traverse(o=>{if(o.isMesh&&o.visible&&!Array.
 const FLASH=new T.MeshBasicMaterial({color:0xffffff});
 function damageBeforeBarriers(t,dmg,roll,source,desolate=false){
  const guard=t.def&&!(desolate&&source?.key==='bayang');let d=dmg*roll;
- if(!heroKit(t)){if(!(t.imm>0)){if(t.rage>0)d*=thirstIn(t);else if(guard)d*=.4}}
+ if(!heroKit(t)){if(!(t.imm>0)){if(guard)d*=.4;if(t.rage>0)d*=thirstIn(t)}}
  else{if(t.key==='bayang')d*=guard?.20:.70;else if(guard)d*=knight(t)?.37*.85:.37;if(t.form>0)d*=ultraOn(t)?.75:.7}
  return Math.max(1,Math.round(d));
 }
@@ -1352,20 +1368,43 @@ function hit(t,dmg,opt){opt=opt||{};if(t.hp<=0&&!t.ultraFinisherHold)return;
   if(t.ward<=0){pecah=t.type==='algojo';t.imm=0;t.broke=PECAH_CD;if(pecah)t.immCd=KEBAL_PECAH_CD+1; // immCd ticks before the next action
    if(t.aura){scene.remove(t.aura);t.aura=null}ring(t.hx,.9,t.hz,0xff9040,.4,3,.5,.1);dust(t.hx,t.h*.6,t.hz,0xffb060,16);sfx('crash');pop(t,'PERTAHANAN PECAH!','#ffb060',1);toast('💥 Pertahanan Algojo pecah! perisai cooldown '+KEBAL_PECAH_CD+' giliran')}}
  if(t.shield>0){const a=Math.min(t.shield,d);t.shield-=a;d-=a;pop(t,'🛡 '+a,'#8fd0ff')}
- if(d>0){t.hp=Math.max(opt.min||0,t.hp-d);pop(t,'-'+d,t.side==='h'?'#ff7a6a':'#ffe14a',opt.big);flash(t)}
+ d=absorbUltraWard(t,d);
+ if(d>0){t.hp=Math.max(opt.min||0,t.hp-d);(opt.povDamage?povDamagePop:pop)(t,'-'+d,t.side==='h'?'#ff7a6a':'#ffe14a',opt.big);flash(t)}
  dust(t.g.position.x,t.h*.55,t.g.position.z,t.side==='h'?0xcc2222:0x77aa55,5);sfx('hit');shake=Math.max(shake,opt.big?.4:.15);
  if(t.key==='bayang')bayangDispersion(t,source,hpBefore-t.hp);if(t.hp<=0&&!t.ultraFinisherHold)die(t,opt.launchDir);else if(pecah)markHero(t);hud()}
-function die(u,launchDir){for(const actor of opponents(u))if(actor.ultraCombo?.anchor===u)dropUltraCombo(actor);u.dispersionAttackers=null;clearHauntReadyFire(u);dropBayangMark(u);dropHaunt(u);u.hauntArmed=false;for(const a of opponents(u)){if(a.haunt)for(const c of a.haunt.clones)if(c.t===u)scene.remove(c.g)}u.def=false;u.wind=0;u.stun=0;rageOff(u);u.rage=0;if(u.warn){scene.remove(u.warn);u.warn=null}if(u.aura){scene.remove(u.aura);u.aura=null}u.imm=0;
+function die(u,launchDir){for(const actor of opponents(u)){if(actor.ultraCombo?.anchor===u)actor.ultraCombo.anchor=null;if(actor.bayangMark?.trail?.owner===u)dropBayangMark(actor)}u.dispersionAttackers=null;clearHauntReadyFire(u);dropBayangMark(u);dropHaunt(u);u.hauntArmed=false;for(const a of opponents(u)){if(a.haunt)for(const c of a.haunt.clones)if(c.t===u)scene.remove(c.g)}u.def=false;u.wind=0;u.stun=0;rageOff(u);u.rage=0;if(u.warn){scene.remove(u.warn);u.warn=null}if(u.aura){scene.remove(u.aura);u.aura=null}u.imm=0;
  if(u.marks){clearMarks(u);u.penyerang.clear();u.bsk=0}for(const f of opponents(u)){if(f.marks){dropMark(f,u);f.penyerang.delete(u)}}
  if(!heroKit(u)&&!u.fling){sfx('groan');tween(.8,k=>{u.g.rotation.x=-1.5*Math.min(1,k*1.6);u.g.position.y=k>.6?-(k-.6)*5:0}).then(()=>{u.g.visible=false})}
  else{u.def=false;u.shield=0;u.buff=0;sfx('bad');toast(u.name+' pingsan!');
-  if(u.form>0)revertForm(u);
-  if(u.fling){u.fling=0;u.flight=flingKO(u,launchDir)}else tween(.5,k=>{u.g.rotation.x=-1.5*k;u.g.position.y=.25*k})}}
+  const fallenUltra=ultraOn(u);
+  if(fallenUltra){u.ultraKoPending=true;dropUltraCombo(u);clearUltraWard(u)}
+  else if(u.form>0)revertForm(u);
+  const thrown=!!u.fling;u.fling=0;
+  const fall=thrown?flingKO(u,launchDir,fallenUltra):tween(.5,k=>{if(u.hp>0)return;u.g.rotation.x=-1.5*k;u.g.position.y=.25*k});
+  if(fallenUltra){
+   // Keep the armor and portrait through the full fall/landing. Revive and restarts cancel the late swap.
+   u.ultraKoSequence=fall.then(async()=>{if(!u.ultraKoPending||u.hp>0||!u.g.parent)return;
+    await godaiXRevert(u);u.ultraKoPending=false;if(u.g.parent)hud();
+   });
+  }
+  if(thrown)u.flight=fall;
+ }}
 // terpental ke udara sambil jungkir balik, jatuh telentang, memantul, lalu KO (Culling Blade algojo)
-async function flingKO(u,dir){const g=u.g,P=u.P,bx=g.position.x,bz=g.position.z,c=u.h*.45,v=new T.Vector3();g.rotation.order='YXZ';g.rotation.set(0,u.ry,0);
+async function flingKO(u,dir,keepInView=false){const g=u.g,P=u.P,bx=g.position.x,bz=g.position.z,c=u.h*.45,v=new T.Vector3();
+ let dx=dir?dir.x*3.5:.7,dz=(dir?.z??0)*3.5;
+ if(keepInView&&dir){
+  // Keep the regular arena camera; only shorten the horizontal throw if it would land outside its portrait frame.
+  const regular=cam.clone(),probe=new T.Vector3(),bodyMid=new T.Vector3(0,c,0).applyEuler(new T.Euler(-1.5,u.ry,0,'YXZ'));
+  regular.position.set(CAM.px,CAM.py,CAM.pz);regular.lookAt(0,CAM.ty,0);regular.updateMatrixWorld(true);
+  const endX=bx+dx,endZ=bz+dz;
+  for(let k=1;k>=0;k-=.05){const x=lerp(-bodyMid.x,endX,k),z=lerp(-bodyMid.z,endZ,k);probe.set(x+bodyMid.x,.65,z+bodyMid.z).project(regular);
+   if(Math.abs(probe.x)<=.61&&Math.abs(probe.y)<=.76){dx=x-bx;dz=z-bz;break}
+  }
+ }
+g.rotation.order='YXZ';g.rotation.set(0,u.ry,0);
  put(P,'armL',[-2.6,0,-.7]);put(P,'armR',[-2.6,0,.7]);put(P,'legL',[-.7,0,-.3]);put(P,'legR',[.5,0,.3]);sfx('skill');
  await tween(dir?CULL_KO_FLIGHT-.30:1.35,k=>{const air=Math.sin(Math.PI*k);g.rotation.x=-(Math.PI*2+1.5)*k;v.set(0,c,0).applyEuler(g.rotation);
-  g.position.set(bx+k*(dir?dir.x*3.5:.7)-v.x*air,6*air+.25*k+(c-v.y)*air,bz+k*(dir?.z??0)*3.5-v.z*air)});
+  g.position.set(bx+k*dx-v.x*air,6*air+.25*k+(c-v.y)*air,bz+k*dz-v.z*air)});
  sfx('crash');shake=.6;dust(g.position.x,.2,g.position.z,0xc8b080,16);ring(g.position.x,.1,g.position.z,0xc8b080,.3,2,.45);
  await tween(.3,k=>{g.position.y=.25+.7*Math.sin(Math.PI*k)});dust(g.position.x,.2,g.position.z,0xc8b080,6)}
 function revertForm(u){if(u.key==='godaix')return godaiXRevert(u);u.form=0;flameOff(u);resetPose(u);const g=new T.Mesh(new T.SphereGeometry(1,20,14),fxMat(0xff2418,.4));g.position.set(u.g.position.x,.7,u.g.position.z);
@@ -1373,7 +1412,7 @@ function revertForm(u){if(u.key==='godaix')return godaiXRevert(u);u.form=0;flame
  wait(.6).then(()=>{setForm(u,false);toast('✨ '+u.name+' kembali ke wujud biasa')})}
 // animasi berubah balik sesudah HANTAM API: Ksatria lemas jatuh jongkok, cahaya singkat, Godai muncul lalu bangkit (tanpa putaran, permintaan pemilik)
 const JONGKOK=hpose(.38,0,[-1.5,.24,2.35],[-.55,.24,2.3],[-1,.22,-.45],[-.2,.45,-.15],{head:.2});
-async function revertAnim(u,fromUltra=false){u.form=0;if(fromUltra)dropUltraCombo(u);else flameOff(u);const x=u.g.position.x,z=u.g.position.z,P=u.P,ks=Object.keys(JONGKOK).filter(k=>k!=='lift');
+async function revertAnim(u,fromUltra=false){u.form=0;if(fromUltra){dropUltraCombo(u);clearUltraWard(u)}else flameOff(u);const x=u.g.position.x,z=u.g.position.z,P=u.P,ks=Object.keys(JONGKOK).filter(k=>k!=='lift');
  const awal={},y0=u.g.position.y;for(const k of ks)awal[k]=[P[k].rotation.x,P[k].rotation.y,P[k].rotation.z];
  const groundCrouch=()=>{u.g.position.y=0;u.g.updateMatrixWorld(true);const bb=new T.Box3();bb.expandByObject(P.legL);bb.expandByObject(P.legR);return -bb.min.y};
  for(const k of ks)put(P,k,JONGKOK[k]);let yj=groundCrouch();
@@ -1385,7 +1424,7 @@ async function revertAnim(u,fromUltra=false){u.form=0;if(fromUltra)dropUltraComb
  await wait(.28);if(fromUltra){godaiXDisplay(u,false);sy=u.g.scale.y;gepeng(1)}else setForm(u,false);for(const k of ks)put(P,k,JONGKOK[k]);if(fromUltra){yj=groundCrouch();u.g.position.y=yj}dust(x,.9,z,fromUltra?0xc57cff:0x14141a,12);ring(x,.2,z,fromUltra?0xcf8cff:0xffffff,.3,1.8,.4,.08);await wait(.65);
  const akhir=fromUltra?GODAIX_STANDBY:HS[u.key].siaga;sfx('build');await tween(.55,k=>{mix(JONGKOK,akhir,yj,u.ky.get(akhir),ease(k));gepeng(1-ease(k))});u.g.scale.y=sy;resetPose(u);await wait(.2)}
 function heal(u,n){if(u.hp<=0)return;const a=Math.min(u.max-u.hp,Math.round(n));u.hp+=a;pop(u,'+'+a,'#6aff9a');hud()}
-function revive(u,frac){u.hp=Math.round(u.max*frac);u.g.visible=true;u.g.rotation.set(0,u.ry,0);u.g.position.set(u.hx,0,u.hz);resetPose(u);pop(u,'BANGKIT','#6aff9a',1);hud()}
+function revive(u,frac){if(u.ultraKoPending){u.ultraKoPending=false;u.form=0;godaiXDisplay(u,false)}u.hp=Math.round(u.max*frac);u.g.visible=true;u.g.rotation.set(0,u.ry,0);u.g.position.set(u.hx,0,u.hz);resetPose(u);pop(u,'BANGKIT','#6aff9a',1);hud()}
 const power=u=>u.atk*(u.buff>0?1.5:1)*(u.form>0?(ultraOn(u)?1.25:1.45):1);
 
 // ---------- aksi hero
@@ -1583,7 +1622,7 @@ function bayangDispersion(u,attacker,lost){
  bayangFire(x,.25,z,12,1.2);
  const share=Math.floor(pool/victims.length), remainder=pool%victims.length;
  for(const [i,f] of victims.entries()){
-  const n=Math.min(f.hp,share+(i<remainder?1:0));
+  const n=Math.min(f.hp,absorbUltraWard(f,share+(i<remainder?1:0)));
   if(!n)continue;
   bayangFire(f.g.position.x,f.h*.24,f.g.position.z,5,.53);
   f.hp-=n;pop(f,'-'+n,'#d887ff');flash(f);
@@ -1626,7 +1665,7 @@ function daggerTrail(x,z,tx,tz){
   const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(verts,3));geo.setDrawRange(0,0);
   g.add(new T.Mesh(geo,material));
  }
- scene.add(g);return {g,x,z,tx,tz,targets:new Set(),reveal(k){for(const m of g.children)m.geometry.setDrawRange(0,6*Math.min(n,Math.ceil(k*n)))}};
+ const surfaces=g.children.slice();scene.add(g);return {g,x,z,tx,tz,targets:new Set(),reveal(k){for(const m of surfaces)m.geometry.setDrawRange(0,6*Math.min(n,Math.ceil(k*n)))}};
 }
 function daggerAura(f,material=daggerSmokeMat){
  const g=new T.Group();g.name='spectral-dagger-aura';
@@ -1897,7 +1936,242 @@ async function castSpectralDagger(u,t){
 }
 
 const headPos=u=>new T.Vector3(u.g.position.x,u.h*.6,u.g.position.z);
-async function doAttack(u,t){u.busy=true;
+// Visual-only short cue before the original last U.Dagger attack.
+function ultraReadyArutoTexture(){return new T.TextureLoader().load("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAFgAAABYAQAAAABZ7g2ZAAAB60lEQVR42l3SMY7UaBAF4M/VXrqDkbrDTnbbAQfokACpDeIgHIF4g1mTcQwOskKWBgnI5gTIiISN1qAJPMi4NrB7mKWkX3r69f7316tX3Ks9niuxt0dnjX2gQIMoiW6vpgqUjBUi2LQP7agDO0+nDRw4uCwGBgdO0sgQmllUIdRqGmIIx61QR38hXByVuDhubDNznZ8ysw94ZQcxoBa4jvGnlZiwd4OWzPyc7zJTaPjobxKnTClzFDo/pNqN0Bs1OkRtU6L61Efk1zG8UXfVnw79KpvHRbbbIfoLLl1yHGKIpYO6j7FggqYLWrSult7magPXIzcI3NBdz7ie0E6E21klK2HuHE3ciy5I5ynitbBaOK9L1fdF/44fy/ipQ+noZf1KJcoQwTM163Qa8zTKLkb80Cl05aTJ4cGLoI1U6w0iG05dXuVVrkfB70o8GoUutP7QEno2dgzYZh5yyOyEgUp59rKqxROwHovMbE6tYHzgrecdwT+DNw4vKqxfZsosWpAp857fM26Gu1nxwcZPzniH2zmxWPa9uKeR876zujydOVmqFkoxbYv+r7POLjfnLO4YFDnJnO/nL+pfcoFJu+DS8j64ndOaORVu5zn4spxYjHQLnublPzs8+WUHVvDt/b+3Zzx8+e27/9d/EEHN8SyX458AAAAASUVORK5CYII=");}
+function ultraArutoBoomSamples(rate){
+ const out=new Float32Array(Math.round(rate*1.23));let seed=46271,low=0,body=0,phase=0;
+ for(let i=0;i<out.length;i++){
+  const t=i/rate;seed=(Math.imul(seed,1664525)+1013904223)>>>0;const random=seed/2147483648-1;
+  low+=(random-low)*.035;body+=(random-body)*.13;
+  phase+=Math.PI*2*(39+151*Math.exp(-t*19))/rate;
+  const attack=Math.min(1,t*260),tail=Math.min(1,(out.length-i)/(.09*rate));
+  const sub=Math.sin(phase)*.64*Math.exp(-t*5.1);
+  const rumble=low*.87*Math.exp(-t*4.1)+(body-low)*1.01*Math.exp(-t*7.0);
+  const crack=(random-body)*.68*Math.exp(-t*31);
+  const sparks=(random-body)*.10*Math.pow(.5+.5*Math.sin(158*t+8*Math.sin(29*t)),5)*Math.exp(-t*4.2);
+  const slap=Math.max(0,t-.095),echo=t>.095?(Math.sin(slap*282)*.19+body*.38)*Math.exp(-slap*11)*Math.min(1,slap*180):0;
+  const punch=Math.sin(2*Math.PI*(210*t-280*t*t))*.16*Math.exp(-t*22);
+  out[i]=Math.tanh((sub+rumble+crack+sparks+echo+punch)*1.47)*attack*tail*.92;
+ }
+ return out;
+}
+let ultraArutoBoomBuffer=null;
+function ultraPlayArutoBoom(){
+ const a=ac();if(!a||muted)return;
+ if(!ultraArutoBoomBuffer){const wave=ultraArutoBoomSamples(a.sampleRate);ultraArutoBoomBuffer=a.createBuffer(1,wave.length,a.sampleRate);ultraArutoBoomBuffer.getChannelData(0).set(wave)}
+ const source=a.createBufferSource(),volume=a.createGain();source.buffer=ultraArutoBoomBuffer;volume.gain.value=.78;
+ source.connect(volume);volume.connect(a.destination);source.start();
+}
+function ultraArutoShockwave(point,size){
+ const group=new T.Group();group.name='ultra-aruto-impact-shockwave';group.position.copy(point);scene.add(group);
+ const geometry=new T.PlaneGeometry(2,2);
+ const material=new T.ShaderMaterial({side:T.DoubleSide,transparent:true,depthTest:false,depthWrite:false,blending:T.AdditiveBlending,
+ uniforms:{age:{value:0}},
+ vertexShader:'varying vec2 v;void main(){v=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+ fragmentShader:`
+ varying vec2 v;uniform float age;
+ float halo(float r,float w){return exp(-pow(r/w,2.));}
+ void main(){
+  float a=atan(v.y,v.x),r=length(v),t=age;
+  float rad=.06+.79*(1.-pow(1.-t,2.7));
+  float rim=r-rad*(1.+.052*sin(a*9.+t*11.)+.03*sin(a*17.-t*13.));
+  float fade=pow(1.-t,1.23);
+  float wave=halo(rim,.030+.020*t)*fade;
+  float envelope=sin(3.14159*clamp(t*2.5,0.,1.));
+  float inner=halo(rim+.134,.047)*fade*.52;
+  float rays=pow(.5+.5*sin(a*16.+.65*sin(a*7.)),8.)*smoothstep(.03,.28,r)*(1.-smoothstep(rad,rad+.14,r))*fade*envelope;
+  float core=halo(r,.23+.22*t)*exp(-12.*t)*smoothstep(0.,.09,t);
+  vec3 glow=vec3(.53,.084,1.)*(wave*.84+inner*.67+rays);
+  vec3 hot=vec3(1.,.64,1.)*(wave*.67+core*.83);
+  gl_FragColor=vec4(glow+hot,1.);
+ }`});
+ const wave=new T.Mesh(geometry,material);wave.renderOrder=32;wave.scale.setScalar(4.7*size);group.add(wave);
+ const lamp=new T.PointLight(0xce62ff,0,5.1*size,1.6);group.add(lamp);
+ const boltGeo=new T.CylinderGeometry(.017,.036,1,4),init=new T.Vector3(0,1,0);
+ const emberMat=fxMat(0xdb96ff,0),boltMat=fxMat(0xa639ff,0);
+ emberMat.blending=boltMat.blending=T.AdditiveBlending;
+ const rays=Array.from({length:19},(_,i)=>{
+  const a=i*2.399963,z=((i*7)%17)/8-.92,flat=Math.sqrt(1-z*z),dir=new T.Vector3(Math.cos(a)*flat,z*.74,Math.sin(a)*flat);
+  const m=new T.Mesh(boltGeo,i%3?boltMat:emberMat);m.quaternion.setFromUnitVectors(init,dir.clone().normalize());group.add(m);return {m,dir,s:1.07+i%6*.18};
+ });
+ return tween(.51,k=>{
+  material.uniforms.age.value=k;wave.quaternion.copy(cam.quaternion);
+  lamp.intensity=7.3*size*Math.sin(Math.PI*clamp(k*2.45,0,1))*(1-k);
+  emberMat.opacity=.86*(1-k);boltMat.opacity=.66*(1-k);
+  for(const {m,dir,s} of rays){m.position.copy(dir).multiplyScalar((.32+4.6*k)*s*size);m.scale.set(1.1*(1-k)+.4,(.18+1.43*k)*s*size,1.1*(1-k)+.4)}
+ }).finally(()=>{group.removeFromParent();geometry.dispose();boltGeo.dispose();material.dispose();emberMat.dispose();boltMat.dispose()});
+}
+function ultraArutoFlameMaterial(map){return new T.ShaderMaterial({
+ uniforms:{mask:{value:map},time:{value:0},amount:{value:0}},
+ transparent:true,depthWrite:false,depthTest:true,side:T.FrontSide,blending:T.AdditiveBlending,
+ vertexShader:'varying vec2 vUV;void main(){vUV=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+ fragmentShader:`
+ uniform sampler2D mask;uniform float time,amount;varying vec2 vUV;
+ float glyph(vec2 uv){
+   vec2 bounds=step(vec2(0.),uv)*step(uv,vec2(1.));
+   return texture2D(mask,uv).g*bounds.x*bounds.y;
+ }
+ void main(){
+  vec2 p=vUV;float t=time;
+  vec2 uv=(p-vec2(.50,.48))*vec2(1.53,1.61)+.5;
+  uv.x+=.028*sin(p.y*29.-t*10.)+.013*sin(p.y*64.-t*17.);
+  uv.y+=.019*sin(p.x*38.+t*11.);
+  float core=glyph(uv),trail=0.,glow=0.;
+  for(int i=1;i<7;i++){
+   float f=float(i);
+   float curl=.020*sin(t*8.+p.y*39.+f*.67)+.011*sin(p.x*50.+f);
+   trail=max(trail,glyph(uv-vec2(curl*f*.39,f*.068))*(1.-f*.139));
+  }
+  glow=.25*(glyph(uv+vec2(.026,0.))+glyph(uv-vec2(.026,0.))+glyph(uv+vec2(0.,.032))+glyph(uv-vec2(0.,.032)));
+  float pulse=.78+.22*sin(p.x*61.+sin(t*12.+p.y*13.)*2.-p.y*33.+t*17.);
+  float wick=exp(-pow((p.x-.5)*5.,2.))*smoothstep(.05,.25,p.y)*(1.-smoothstep(.27,.58,p.y));
+  float edge=smoothstep(.02,.12,p.x)*smoothstep(.02,.12,1.-p.x)*smoothstep(.02,.12,p.y)*smoothstep(.01,.21,1.-p.y);
+  vec3 c=vec3(.65,.11,1.)*max(glow*.36,trail*pulse*.83)+vec3(.87,.42,1.)*core*(.55+.28*pulse)+vec3(.56,.075,1.)*wick*.55;
+  gl_FragColor=vec4(c*amount*edge,1.);
+ }`
+ });}
+// Only suppress the target in an actual tight shot, never while the full arena is framed.
+function ultraTightTarget(shot,t,k){
+ if(k>=.90&&t?.g.parent){
+  if(!shot.tightTarget){
+   const tag=tags.find(([u])=>u===t)?.[1];
+   shot.tightTarget={g:t.g,visible:t.g.visible,tag,tagVisibility:tag?.style.visibility};
+  }
+  shot.tightTarget.g.visible=false;if(shot.tightTarget.tag)shot.tightTarget.tag.style.visibility='hidden';
+ }else if(shot.tightTarget){
+  const s=shot.tightTarget;s.g.visible=s.visible;if(s.tag)s.tag.style.visibility=s.tagVisibility;
+  shot.tightTarget=null;
+ }
+}
+function ultraReadyHand(u,target){
+ const c=u.ultraCombo;
+ if(!ultraOn(u)||c?.shadows.length!==U_DAGGER_SHADOWS||!c.trail.g.parent||target?.hp<=0||
+    !(target===c.anchor||onDaggerLane([c.trail],target.g.position.x,target.g.position.z)))return;
+ const arm=u.P.armR,elbow=u.P.elbowR;if(!arm||!elbow)return;
+ const head=u.P.head;if(!head)return;
+ const restArm=u.P.armL,restElbow=u.P.elbowL;
+ const shadowBackdrop=c.shadows.map(s=>s.mesh),fistSideShadowHome=new T.Vector3();
+ let fistSideShadowShifted=false;
+ const saved=[arm.rotation.clone(),elbow.rotation.clone(),restArm.rotation.clone(),restElbow.rotation.clone()];const charge=(c.fire?.children||[]).map(o=>[o,o.visible]);for(const [i,[o]] of charge.entries())if(i===1)o.visible=false;
+ const fire=new T.Group();fire.name="ultra-ready-right-hand-fire";
+ const violet=fxMat(0x8f28eb,0),lilac=fxMat(0xbe6dff,0),materials=[violet,lilac];
+ const flames=Array.from({length:5},(_,i)=>{const m=new T.Mesh(ultraFistTongue,materials[i%2]);fire.add(m);return m});
+ const glow=ultraFistSprite.clone();glow.opacity=0;const haze=new T.Sprite(glow);haze.scale.setScalar(1.18);fire.add(haze);
+ const light=new T.PointLight(0xa339ff,0,1.55,1.45);fire.add(light);scene.add(fire);
+ const old=ultraShot,cinematic=!reduceCamera.matches;
+ const shot={mix:0,faceMix:0,face:{pos:new T.Vector3(),aim:new T.Vector3(),forward:new T.Vector3()},visorIsolated:false};
+ if(cinematic){
+  ultraShot=shot;
+  const heroBox=new T.Box3(),axis=new T.Vector3(),front=new T.Vector3(),side=new T.Vector3(),localAxis=new T.Vector3(),inv=new T.Quaternion();
+  const dotEdge=(b,n,max)=>(max===(n.x>=0)?b.max.x:b.min.x)*n.x+(max===(n.y>=0)?b.max.y:b.min.y)*n.y+(max===(n.z>=0)?b.max.z:b.min.z)*n.z;
+  shot.placeBackdrop=camera=>{
+   camera.getWorldDirection(axis).negate();front.set(axis.x,0,axis.z).normalize();side.set(front.z,0,-front.x);
+   const p=u.g.position,rear=dotEdge(heroBox.setFromObject(u.g),axis,false)-p.dot(axis),flat=Math.max(.14,axis.dot(front));
+   let minGap=Infinity;
+   for(const [i,m] of shadowBackdrop.entries()){
+    if(!m.parent||!m.visible)continue;
+    if(!m.geometry.boundingBox)m.geometry.computeBoundingBox();
+    localAxis.copy(axis).applyQuaternion(inv.copy(m.quaternion).invert()).multiply(m.scale);
+    const tip=dotEdge(m.geometry.boundingBox,localAxis,true);
+    const distance=Math.max(1.85+i*.24,(tip+(.03-p.y)*axis.y-rear+.36)/flat);
+    m.position.copy(p).addScaledVector(front,-distance).addScaledVector(side,i===0?-1.10:1.10);m.position.y=.03;
+    if(i===1){
+     // Keep the flame-side shadow tucked behind Ultra's helmet in the portrait,
+     // not in the open space beside the raised fist.
+     fistSideShadowHome.copy(m.position);fistSideShadowShifted=true;
+     const tuck=ease(shot.faceMix);
+     m.position.addScaledVector(side,-1.04*tuck).addScaledVector(front,-.50*tuck);
+    }
+    minGap=Math.min(minGap,rear-(m.position.clone().sub(p).dot(axis)+tip));
+   }
+   if(DBG)shot.backdropGap=minGap;
+  };
+ }
+ const map=ultraReadyArutoTexture(),badgeGeo=new T.PlaneGeometry(.62,.71);
+ const badgeMat=ultraArutoFlameMaterial(map);
+ const badge=new T.Mesh(badgeGeo,badgeMat);badge.name='ultra-aruto-right-gauntlet';badge.position.set(0,-.305,.28);badge.renderOrder=8;badge.visible=false;elbow.add(badge);
+ const forward=shot.face.forward.set(Math.sin(u.g.rotation.y),0,Math.cos(u.g.rotation.y));
+ const side=new T.Vector3(forward.z,0,-forward.x);
+ const aim=shot.face.aim,view=shot.face.pos;
+ if(DBG)u.qaReadyHand={joint:"elbowR",duration:1.65,done:false};
+ return tween(1.65,k=>{
+  const lift=ease(clamp(k/.22,0,1)),a=arm.rotation,b=elbow.rotation;
+  restArm.rotation.set(lerp(saved[2].x,.04,lift),lerp(saved[2].y,0,lift),lerp(saved[2].z,-.19,lift));
+  restElbow.rotation.set(lerp(saved[3].x,-.30,lift),lerp(saved[3].y,0,lift),lerp(saved[3].z,0,lift));
+  a.set(lerp(saved[0].x,-1.53,lift),lerp(saved[0].y,.10,lift),lerp(saved[0].z,.39,lift));
+  b.set(lerp(saved[1].x,-1.23,lift),saved[1].y,saved[1].z);
+  const zoom=ease(clamp(k/.22,0,1));
+  u.g.updateMatrixWorld(true);
+  const grip=elbow.localToWorld(new T.Vector3(0,-.33,0));
+  const face=head.localToWorld(new T.Vector3(0,.40,.13));
+  if(k<=.82||!shot.held){aim.copy(face).lerp(grip,.31);aim.y-=.17;
+  const distance=clamp(2.93/Math.max(cam.aspect,.42),5.1,7.0);
+  view.copy(aim).addScaledVector(forward,distance).addScaledVector(side,.85);view.y+=.36;if(k>=.65)shot.held=true;}
+  const localView=elbow.worldToLocal(view.clone()).sub(new T.Vector3(0,-.33,0));
+  elbow.rotateY(Math.atan2(localView.x,localView.z)*lift);
+  u.g.updateMatrixWorld(true);fire.position.copy(elbow.localToWorld(new T.Vector3(0,-.39,.035)));
+  // Face the back of the gauntlet toward the camera; keep the flame rising in world-up.
+  const back=new T.Vector3(0,0,1).transformDirection(elbow.matrixWorld);
+  const qr=elbow.getWorldQuaternion(new T.Quaternion()).invert();
+  const badgeAt=elbow.localToWorld(badge.position.clone());
+  const flameTurn=new T.Matrix4().lookAt(badgeAt.clone().add(back),badgeAt,new T.Vector3(0,1,0));
+  badge.quaternion.setFromRotationMatrix(flameTurn).premultiply(qr);
+  if(cinematic){shot.faceMix=zoom;ultraTightTarget(shot,target,zoom)}
+  const burn=ease(clamp((k-.15)/.24,0,1))*(1-.22*ease(clamp((k-.84)/.16,0,1)));violet.opacity=.94*burn;lilac.opacity=.82*burn;glow.opacity=.66*burn;light.intensity=(1.55+.3*Math.sin(k*44))*burn;
+  for(let i=0;i<flames.length;i++){const m=flames[i],angle=i*2.39,v=.85+.15*Math.sin(k*21+i);
+   m.position.set(Math.cos(angle)*.11,.08+i%2*.07,Math.sin(angle)*.12);m.rotation.z=.36*Math.cos(angle);m.scale.set(1.38*v,1.78*v,1.38*v);}
+  badgeMat.uniforms.time.value=k*1.65;badgeMat.uniforms.amount.value=burn;badge.visible=burn>.04;
+  for(const m of flames){m.position.x*=1.48;m.position.z*=.94;m.scale.set(m.scale.x*.84,m.scale.y*.91,m.scale.z*.84);}
+  if(DBG)Object.assign(u.qaReadyHand,{progress:k,zoom:shot.faceMix,emblem:badge.visible,clear:!target.g.visible});
+ }).finally(()=>{
+  if(fistSideShadowShifted)shadowBackdrop[1].position.copy(fistSideShadowHome);
+  const continuing=u.hp>0&&target.hp>0&&!!u.g.parent&&u.ultraCombo===c;
+  if(continuing){
+   const joints=[arm,elbow,restArm,restElbow],start=joints.map(j=>j.rotation.toArray().slice(0,3));
+   const wind=[[.18,.07,.36],[-1.67,-.46,.04],[.04,0,-.19],[-.30,0,0]];
+   const strike=[[-1.76,-.13,.02],[-.04,0,0],[.04,0,-.19],[-.30,0,0]];
+   const blend=(from,to,k)=>joints.forEach((j,i)=>j.rotation.set(...from[i].map((a,q)=>lerp(a,to[i][q],k))));
+   const frame=()=>{u.g.updateMatrixWorld(true);fire.position.copy(elbow.localToWorld(new T.Vector3(0,-.38,.055)))};
+   let fxLive=true;const finishFx=()=>{if(!fxLive)return;fxLive=false;fire.removeFromParent();haze.material.dispose();materials.forEach(m=>m.dispose())};
+   const shadows=c.shadows.map(s=>[s.mesh,s.mesh.visible]);for(const [mesh] of shadows)mesh.visible=false;
+   const restoreShadows=()=>{for(const [mesh,visible] of shadows)mesh.visible=visible;};
+   const attackPose={...HS.godaix.atk,armR:strike[0],elbowR:strike[1],armL:strike[2],elbowL:strike[3]};const contact=new T.Vector3();
+   u.ultraSameHand={
+    dash:k=>{blend(start,wind,ease(clamp(k/.8,0,1)));u.P.body.rotation.x=lerp(.12,.38,ease(k));frame();if(DBG)u.qaReadyHand.dashArm="elbowR";},
+    async hit(){const y=u.g.position.y;await tween(.20,k=>{
+      const e=ease(k);blend(wind,strike,e);u.P.body.rotation.set(lerp(.38,.27,e),lerp(.23,-.50,e),0);u.g.position.y=lerp(y,poseHeight(u,HS.godaix.atk),e);frame();
+      contact.copy(elbow.localToWorld(new T.Vector3(0,-.43,0)));
+      if(DBG){u.qaReadyHand.beat='punch';u.qaReadyHand.punchArm="elbowR";u.qaReadyHand.punchProgress=k;
+       const fw=new T.Vector3(Math.sin(u.g.rotation.y),0,Math.cos(u.g.rotation.y)),other=restElbow.localToWorld(new T.Vector3(0,-.33,0));u.qaReadyHand.leadFist=fire.position.clone().sub(other).dot(fw);}
+    });restoreShadows();finishFx();},
+    get flameActive(){return fxLive},contact,attackPose,close(){restoreShadows();finishFx();}
+   };
+  }else{
+   [arm,elbow,restArm,restElbow].forEach((j,i)=>j.rotation.copy(saved[i]));fire.removeFromParent();materials.forEach(m=>m.dispose());glow.dispose();
+  }badge.removeFromParent();badgeGeo.dispose();badgeMat.dispose();map.dispose();shot.placeBackdrop=null;ultraTightTarget(shot,target,0);if(ultraShot===shot){
+   if(u.hp<=0||!u.g.parent||target.hp<=0)ultraShot=old;
+   else{
+    const from=u.g.position.clone(),to=new T.Vector3(target.hx-stepX(u)*1.5,0,target.hz+.15);
+    const span=Math.max(.025,from.distanceTo(to)),baseAim=aim.clone(),baseView=view.clone();
+    const toward=new T.Vector3(target.hx-from.x,0,target.hz-from.z).normalize();
+    const cross=new T.Vector3(toward.z,0,-toward.x);
+    const camSide=new T.Vector3(CAM.px,0,CAM.pz).dot(cross)<0?-1:1;
+    const sideReach=clamp(3.15/Math.max(cam.aspect,.42),5.6,7.8);
+    shot.follow=(pos,look)=>{
+     const slide=ease(clamp(from.distanceTo(u.g.position)/span,0,1));
+     const shift=u.g.position.clone().sub(from);
+     const middle=u.g.position.clone().lerp(target.g.position,.43);middle.y=Math.max(1.35,Math.min(u.h,target.h)*.58);
+     const angle=middle.clone().addScaledVector(cross,camSide*sideReach).addScaledVector(toward,-1.8);angle.y+=1.1;
+     look.copy(baseAim).add(shift).lerp(middle,slide);pos.copy(baseView).add(shift).lerp(angle,slide);
+     aim.copy(look);view.copy(pos);
+     if(DBG){if(!u.qaReadyHand.punchArm)u.qaReadyHand.beat='dash';Object.assign(u.qaReadyHand,{zoom:1,travel:slide,cameraGap:pos.distanceTo(look)});}
+    };
+    shot.faceMix=1;u.ultraZoomLead=shot;
+   }
+  }for(const [o,wasVisible] of charge)o.visible=wasVisible;if(DBG)u.qaReadyHand.done=true});
+}
+
+async function doAttack(u,t,daggerPov=false){u.busy=true;if(ultraOn(u))stageUltraWardAttack(u,t);
  try{
  const go=(a,b,d,e)=>tween(d,k=>poseMix(u,a,b,e?e(k):k));
   if(u.key==='bayang'&&u.haunt?.flanks){await bayangFormation(u,t,false,()=>{
@@ -1914,15 +2188,15 @@ async function doAttack(u,t){u.busy=true;
    faceTo(u,t.hx,t.hz);const ax=u.g.position.x,az=u.g.position.z,y=u.ky.get(HS.bewok.atk);
    u.g.rotation.order='YXZ';posePut(u,HS.bewok.atk);u.P.armR.scale.y=1.75;sfx('skill');
    await tween(.34,k=>{u.g.rotation.x=.8*Math.min(1,k*3);u.g.position.set(lerp(ax,t.hx-stepX(u)*1.7,k*k),y,lerp(az,t.hz+.1,k*k))})}
-  else{await moveTo(u,t.hx-stepX(u)*1.5,t.hz+.15,.28,.3);faceTo(u,t.hx,t.hz);const sq=k=>k*k;
-   if(knight(u))await go(KS.siaga,KS.pukul,.2,sq);
+  else{const cue=daggerPov&&ultraReadyHand(u,t);if(cue)await cue;await moveTo(u,t.hx-stepX(u)*1.5,t.hz+.15,.28,.3,u.ultraSameHand?.dash);faceTo(u,t.hx,t.hz);const sq=k=>k*k;
+   if(u.ultraSameHand){await u.ultraSameHand.hit()}else if(knight(u))await go(KS.siaga,KS.pukul,.2,sq);
    else{const H=HS[u.key];if(H.wind){await go(H.siaga,H.wind,.16);await go(H.wind,H.atk,.1,sq)}else await go(stance(u,'siaga'),H.atk,.2,sq)}}
-  slashFx(t.g.position.x,t.h*.55,t.g.position.z,ultraOn(u)?0xb995ff:u.form>0?0xff4030:0xffffff);sfx('slash');const base=power(u)+(knight(u)&&u.charge?CHARGE_ATK:0);let finisher=false;if(ultraOn(u))finisher=await ultraLaneAttack(u,t,base);else heroImpact(u,t,base,true);
+  slashFx(t.g.position.x,t.h*.55,t.g.position.z,ultraOn(u)?0xb995ff:u.form>0?0xff4030:0xffffff);sfx('slash');const base=power(u)+(knight(u)&&u.charge?CHARGE_ATK:0);let finisher=false;if(ultraOn(u))finisher=await ultraLaneAttack(u,t,base,daggerPov);else heroImpact(u,t,base,true);
   await wait(.18);u.g.rotation.x=0;u.P.armR.scale.y=1;await home(u);
   if(finisher&&u.hp>0&&ultraOn(u)){u.cd=u.d.cd;await revertAnim(u,true);hud()}}
  u.g.rotation.set(0,u.ry,0);resetPose(u);
- }finally{u.busy=false}}
-function doDefend(u){resetUltraChain(u);addHauntFlanks(u);u.def=true;if(u.key==='godaix'){u.cd=Math.max(0,u.cd-2);u.defCdPaid=true}else u.cd=Math.max(0,u.cd-1);if(knight(u))flameOn(u);pop(u,'BERTAHAN','#8fd0ff');ring(u.hx,.15,u.hz,0x70c0ff,.3,1.4,.45);sfx('build');hud();if(u.hp<u.max)wait(.3).then(()=>{heal(u,u.max*(ultraOn(u)?.30:.13));dust(u.hx,1.2,u.hz,0x60ff90,6)})}
+ }finally{if(u.ultraSameHand){u.ultraSameHand.close();u.ultraSameHand=null}if(u.ultraZoomLead){if(ultraShot===u.ultraZoomLead)ultraShot=null;u.ultraZoomLead=null}u.busy=false}}
+function doDefend(u){if(ultraOn(u))armUltraWard(u);else resetUltraChain(u);addHauntFlanks(u);u.def=true;if(!ultraOn(u)){if(u.key==='godaix'){u.cd=Math.max(0,u.cd-2);u.defCdPaid=true}else u.cd=Math.max(0,u.cd-1);}if(knight(u))flameOn(u);pop(u,'BERTAHAN','#8fd0ff');ring(u.hx,.15,u.hz,0x70c0ff,.3,1.4,.45);sfx('build');hud();if(u.hp<u.max)wait(.3).then(()=>{heal(u,u.max*(ultraOn(u)?.30:.13));dust(u.hx,1.2,u.hz,0x60ff90,6)})}
 
 function showFx(u){if(!u.fx)return;u.fx.visible=true;tween(.9,k=>{u.fx.scale.setScalar((.45+.55*Math.min(1,k*4))*(k>.7?.3+.7*(1-k)/.3:1))}).then(()=>{u.fx.visible=false})}
 const needsTarget=u=>ultraOn(u)||u.key==='bayang'||u.key==='retrobro'||u.key==='bewok'||(u.key==='godai'&&u.form>0);
@@ -1934,12 +2208,44 @@ const LOMPAT_ALGOJO=.5;
 const ULTRA_TURNS=6;
 const ultraOn=u=>u?.key==='godaix'&&u.form>0;
 async function godaiXRevert(u){
- dropUltraCombo(u);u.form=0;
+ dropUltraCombo(u);clearUltraWard(u);u.form=0;
  const ko=u.hp<=0,x=u.g.position.x,z=u.g.position.z;
+ if(ko){
+  // The meshes themselves light up; the soft halo follows the body without touching the camera.
+  const stage=$('stage'),layer=document.createElement('div'),core=document.createElement('div');
+  layer.className='godaix-ko-flash';layer.setAttribute('aria-hidden','true');
+  layer.style.cssText='position:absolute;inset:0;z-index:2;pointer-events:none;opacity:0;';
+  core.style.cssText='position:absolute;border-radius:50%;background:radial-gradient(ellipse,#f6caff65 0%,#dd9dff50 33%,#a43cff36 54%,transparent 72%);';
+  layer.appendChild(core);stage.appendChild(layer);
+  const lit=new T.MeshBasicMaterial({color:0xb451ff}),saved=[];
+  u.g.traverse(o=>{if(o.isMesh){saved.push([o,o.material])}});
+  const restore=()=>{for(const [o,mat] of saved)if(o.material===lit)o.material=mat};
+  const low=new T.Vector3(),high=new T.Vector3();
+  u.koFlashDraw=()=>{
+   if(!u.g.parent||u.hp>0){layer.remove();return}
+   const w=stage.clientWidth,h=stage.clientHeight,sc=u.g.scale.y;
+   u.g.localToWorld(low.set(0,.16/sc,0));u.g.localToWorld(high.set(0,u.h*.94/sc,0));
+   const [x0,y0]=screenOf(low.x,low.y,low.z),[x1,y1]=screenOf(high.x,high.y,high.z);
+   if(![x0,y0,x1,y1].every(Number.isFinite))return;
+   const stretch=clamp(Math.hypot(x1-x0,y1-y0),w*.15,w*.96);
+   const diameter=clamp(stretch+w*.12,w*.22,w*.55);core.style.width=core.style.height=diameter+'px';
+   core.style.left=clamp((x0+x1)/2,w*.05,w*.95)+'px';core.style.top=clamp((y0+y1)/2,h*.07,h*.93)+'px';
+   core.style.transform='translate(-50%,-50%) rotate('+Math.atan2(y1-y0,x1-x0)+'rad)';
+  };
+  const pulse=(alpha)=>{layer.style.opacity=String(alpha);u.koFlashDraw()};
+  try{
+   sfx('build');
+   await tween(.17,k=>{if(k>=.26){for(const [o] of saved)o.material=lit;const white=ease(clamp((k-.62)/.38,0,1));lit.color.setRGB(lerp(.60,1,white),lerp(.15,.95,white),1)}pulse(ease(k)*.95)});
+   await wait(.08);if(!u.g.parent||u.hp>0)return;
+   godaiXDisplay(u,false);
+   await tween(.20,k=>{if(k>.28)restore();pulse(.95*(1-ease(k)))});
+  }finally{restore();lit.dispose();u.koFlashDraw=null;layer.remove()}
+  return;
+ }
  const aura=new T.Mesh(new T.SphereGeometry(1,16,12),fxMat(0x9b42ef,.08));aura.name='godaix-purple-revert';aura.position.set(x,u.h*.52,z);
  temp(aura,.64,(o,k)=>{o.position.set(u.g.position.x,u.g.position.y+u.h*.52,u.g.position.z);const b=Math.sin(Math.PI*k);o.scale.set(.5+.85*b,.68+1.04*b,.5+.85*b);o.material.color.setHex(k>.42&&k<.58?0xe4baff:0x9b42ef);o.material.opacity=.56*b;if(k===1)o.geometry.dispose()});
  ring(x,.12,z,0x9f50ff,.22,1.95,.58,.11);sfx('build');
- await wait(.28);if(!u.g.parent)return;godaiXDisplay(u,false);
+ await wait(.28);if(!u.g.parent||(ko&&u.hp>0))return;godaiXDisplay(u,false);
  if(!ko&&u.hp>0){resetPose(u);toast('GodaiX kembali ke wujud manusia')}
  dust(u.g.position.x,.65,u.g.position.z,0xc57cff,10);await wait(.23);
 }
@@ -1951,7 +2257,7 @@ function ultraFx(u,on){
   temp(beam,.58,(o,k)=>{o.material.opacity=.46*Math.sin(k*Math.PI);o.rotation.y=1.8*k;o.scale.set(1+.36*k,1,1+.36*k)})}
 }
 
-const U_DAGGER_CD=3,U_DAGGER_SHADOWS=2,U_DAGGER_BOOST=[1.20,1.40];
+const U_DAGGER_CD=2,U_DAGGER_TRAIL_TURNS=4,U_DAGGER_SHADOWS=2,ULTRA_POV_VISUAL_SHADOWS=3;
 const ultraShadowMask=new T.MeshBasicMaterial({transparent:true,colorWrite:false,depthWrite:true,side:T.DoubleSide});
 const ultraFistGlow=tex(cv(64,64,x=>{
  const r=x.createRadialGradient(32,32,1,32,32,31);r.addColorStop(0,'rgba(240,190,255,.97)');r.addColorStop(.25,'rgba(193,74,255,.84)');r.addColorStop(.66,'rgba(125,30,228,.53)');r.addColorStop(1,'rgba(110,20,220,0)');x.fillStyle=r;x.fillRect(0,0,64,64)
@@ -1961,7 +2267,7 @@ const ultraFistSprite=new T.SpriteMaterial({map:ultraFistGlow,transparent:true,d
 const ultraFistTongue=new T.ConeGeometry(.1,.32,5);
 const ultraFistViolet=fxMat(0x9419ef,.78),ultraFistLilac=fxMat(0xde8aff,.84);
 function dropUltraShadow(s){if(!s||!s.mesh.parent)return;scene.remove(s.mesh);s.mesh.material.dispose();}
-function dropUltraCombo(u){const c=u.ultraCombo;if(!c)return;u.ultraCombo=null;if(c.fire)scene.remove(c.fire);
+function dropUltraCombo(u){const c=u.ultraCombo;if(!c)return;u.ultraCombo=null;clearUltraWard(u);if(c.fire)scene.remove(c.fire);
  for(const s of c.shadows)dropUltraShadow(s);
  if(c.opener)dropUltraShadow(c.opener);if(c.active)dropUltraShadow(c.active);if(c.finisher)for(const j of c.finisher)dropUltraShadow(j);c.geo?.dispose();
  if(c.trail){scene.remove(c.trail.g);for(const m of c.trail.g.children){m.geometry.dispose();m.material.dispose();}}
@@ -1976,7 +2282,7 @@ function ultraSilhouetteGeo(u){
 }
 function addUltraShadow(u,c,pos=u.g.position){
  if(!c.geo)c.geo=ultraSilhouetteGeo(u);
- const mat=fxMat(0x8026dc,[.44,.61][c.shadows.length]);mat.depthFunc=T.EqualDepth;
+ const mat=fxMat(0x8026dc,[.48,.56,.64][c.shadows.length]);mat.depthFunc=T.EqualDepth;
  const m=new T.Mesh(c.geo,mat);m.name='u-dagger-shadow';m.renderOrder=12;m.position.copy(pos);m.quaternion.copy(u.g.quaternion);m.scale.copy(u.g.scale);
  const d=new T.Mesh(c.geo,ultraShadowMask);d.renderOrder=10;m.add(d);scene.add(m);c.shadows.push({mesh:m});c.history.push({position:m.position.clone(),scale:m.scale.clone()});
 }
@@ -1986,10 +2292,10 @@ function resetUltraChain(u,dim=false){const c=u.ultraCombo;if(!c)return;
  c.chainBroken=true;c.freshFire=false;c.streak=0;c.target=null;if(c.dimTarget)growUltraFire(u,c);else if(c.fire)c.fire.visible=false
 }
 function ultraFireStep(u){
- const c=u.ultraCombo;if(!c?.fire)return;const dim=!!(c.dimTarget&&c.shadows.length);c.fire.visible=ultraOn(u)&&u.hp>0&&(c.freshFire||c.streak>0||dim);if(!c.fire.visible)return;
- u.g.updateMatrixWorld(true);const s=dim?.27:c.streak>1?1.03:c.streak===1?.94:.53,v=new T.Vector3();
+ const c=u.ultraWardAura;if(!c?.fire)return;const n=ultraWardCount(u),dim=n<U_DAGGER_SHADOWS;c.fire.visible=ultraOn(u)&&u.hp>0&&n>0;if(!c.fire.visible)return;
+ u.g.updateMatrixWorld(true);const s=[0,.57,1.10][n],v=new T.Vector3();
  c.fire.children.forEach((g,i)=>{
-  u.P[i?'elbowR':'elbowL'].localToWorld(v.set(0,-.31,.025));g.position.copy(v);g.position.y+=s<.85?.13:.04;g.scale.setScalar(s);g.children.forEach((o,k)=>{const color=k?(k%2?1:2):0;o.material=(dim?ultraDimFist:[ultraFistSprite,ultraFistViolet,ultraFistLilac])[color];if(k)o.scale.y=1+.15*Math.sin(clock*15+k*1.7+i);});
+  u.P[i?'elbowR':'elbowL'].localToWorld(v.set(0,-.31,.025));g.position.copy(v);g.position.y+=s<.85?.13:.04;g.scale.setScalar(s);if(u.ultraSameHand)g.visible=i===0||!u.ultraSameHand.flameActive;g.children.forEach((o,k)=>{const color=k?(k%2?1:2):0;o.material=(dim?ultraDimFist:[ultraFistSprite,ultraFistViolet,ultraFistLilac])[color];if(k)o.scale.y=1+.15*Math.sin(clock*15+k*1.7+i);});
  });
 }
 function growUltraFire(u,c){
@@ -1998,6 +2304,39 @@ function growUltraFire(u,c){
    for(let j=0;j<5;j++){const t=j*2.39996,m=new T.Mesh(ultraFistTongue,j%2?ultraFistLilac:ultraFistViolet);m.position.set(Math.cos(t)*.17,.13+j%2*.09,Math.sin(t)*.17);m.rotation.z=Math.cos(t)*.26;g.add(m)}
   }
  }ultraFireStep(u);
+}
+function ultraWardCount(u){return ultraOn(u)?(u.ultraWard?.length||0):0}
+function clearUltraWard(u){u.ultraWard=[];u.ultraWardPrimed=false;if(u.ultraWardAura?.fire)scene.remove(u.ultraWardAura.fire);u.ultraWardAura=null}
+function addUltraWard(u,c){
+ if(!c?.trail.g.parent||c.wardCalls>=U_DAGGER_SHADOWS)return;
+ c.wardCalls+=1;
+ (u.ultraWard??=[]).push({hp:Math.max(1,Math.round(u.max*.20))});
+ growUltraFire(u,u.ultraWardAura??={fire:null});
+}
+function armUltraWard(u){addUltraWard(u,u.ultraCombo)}
+function ageUltraLane(u,c){
+ // Count GodaiX turns after the cast, independently of cooldown.
+ if(c&&u.ultraCombo===c&&++c.age>=U_DAGGER_TRAIL_TURNS){dropUltraCombo(u);hud()}
+}
+function ultraWardHitFx(u,entry,broken,index){
+ if(!u.g.parent)return;
+ const geo=ultraSilhouetteGeo(u),material=fxMat(broken?0xca6aff:0x9c3ef8,.82),m=new T.Mesh(geo,material),pos=u.g.position.clone();
+ const side=index%2?-1:1;pos.x+=side*.48;pos.z+=.34+index*.13;
+ m.name=broken?'ultra-ward-break':'ultra-ward-hit';m.scale.copy(u.g.scale);m.quaternion.copy(u.g.quaternion);m.position.copy(pos);m.renderOrder=13;
+ const scale=m.scale.x;
+ temp(m,.28,(o,k)=>{o.position.copy(pos);o.position.x+=side*.35*ease(k);o.position.y+=.16*Math.sin(Math.PI*k);o.scale.setScalar(scale*(1+(broken?.17:.06)*k));o.material.opacity=.88*(1-k);if(k===1)o.geometry.dispose()});
+ slashFx(pos.x,u.h*.49,pos.z,broken?0xe0a3ff:0xa95bff);
+ if(broken){dust(pos.x,u.h*.46,pos.z,0xb34bff,10);ring(pos.x,.13,pos.z,0xa95bff,.22,1.45,.35,.07)}
+}
+function absorbUltraWard(u,damage){
+ if(!(damage>0&&ultraWardCount(u)))return damage;
+ let i=0;
+ while(damage>0&&u.ultraWard.length){
+  const w=u.ultraWard[0],n=Math.min(w.hp,damage);w.hp-=n;damage-=n;
+  const broken=w.hp===0;ultraWardHitFx(u,w,broken,i++);
+  if(broken){u.ultraWard.shift();const c=u.ultraCombo;const gone=c?.shadows.find(s=>s.ward===w);if(gone){dropUltraShadow(gone);c.shadows=c.shadows.filter(s=>s!==gone)}}
+ }
+ ultraFireStep(u);return damage;
 }
 function ultraDashFists(u){
  u.g.updateMatrixWorld(true);
@@ -2009,34 +2348,48 @@ function ultraDashFists(u){
 
 const ULTRA_FINISH_BY_SHADOWS=[0,6,8,10];
 async function ultraShadowBlast(u,t,c,blastDamage,base,roll,shadowCount){
- if(u.ultraCombo!==c||u.hp<=0||c.history.length!==U_DAGGER_SHADOWS||c.blastUsed)return;
+ if(u.ultraCombo!==c||u.hp<=0||c.history.length!==ULTRA_POV_VISUAL_SHADOWS||c.blastUsed)return;
  c.blastUsed=true;
  const center=new T.Vector3(t.g.position.x,0,t.g.position.z);
+ const fistContact=u.ultraSameHand?.contact;
+ const bodyPoint=center.clone();bodyPoint.y=t.g.position.y+t.h*.43;
+ if(fistContact){
+  const reach=fistContact.clone().sub(center);reach.y=0;reach.clampLength(0,t.h*.21);bodyPoint.add(reach);
+  bodyPoint.y=clamp(fistContact.y,t.g.position.y+t.h*.34,t.g.position.y+t.h*.47);
+ }
+ if(DBG&&fistContact)u.qaReadyHand.anchor={bodyHeight:(bodyPoint.y-t.g.position.y)/t.h,xyz:bodyPoint.toArray()};
  const yaw=(u.side==='h'?1:-1)*.56,az=(reduceCamera.matches?0:yaw)+Math.atan2(CAM.px,CAM.pz);
  const front=new T.Vector3(Math.sin(az),0,Math.cos(az)),across=new T.Vector3(front.z,0,-front.x);
- const placeFrom=(f,s,y)=>center.clone().addScaledVector(front,f).addScaledVector(across,s).setY(y);
+ const actorStart=u.g.position.clone(),wasBusy=u.busy,punchPose=u.ultraSameHand?.attackPose||HS.godaix.atk;
+ const heading=new T.Vector3(Math.sin(u.g.rotation.y),0,Math.cos(u.g.rotation.y));
+ const right=new T.Vector3(heading.z,0,-heading.x);
+ const armSpan=u.P.armR.getWorldPosition(new T.Vector3()).sub(u.P.armL.getWorldPosition(new T.Vector3()));
+ if(armSpan.dot(right)<0)right.negate();
+ const fromUltra=(longitudinal,lateral,lift)=>actorStart.clone().addScaledVector(heading,longitudinal).addScaledVector(right,lateral).add(new T.Vector3(0,lift,0));
  const approaches=[
-  {name:'atas',from:placeFrom(-.20,-.24,3.0),end:placeFrom(-.13,-.12,.06)},
-  {name:'belakang',from:placeFrom(-2.85,-.92,.18),end:placeFrom(-.28,-.16,.06)},
-  {name:'depan layar',from:placeFrom(3.45,1.02,.26),end:placeFrom(.28,.16,.06)}
+  {name:'kiri',from:fromUltra(.38,-1.74,.25),arc:.54},
+  {name:'kanan',from:fromUltra(.38,1.74,.25),arc:.60},
+  {name:'belakang',from:fromUltra(-1.38,-.12,1.23),arc:.84}
  ];
- const actorStart=u.g.position.clone(),wasBusy=u.busy,punchPose=HS.godaix.atk;
  const saved=Object.entries(u.P).filter(([n,m])=>Array.isArray(punchPose[n])&&m?.rotation).map(([n,m])=>[m,m.rotation.clone()]);
  posePut(u,punchPose);const punchGeo=ultraSilhouetteGeo(u);
+ const hitHand=u.ultraSameHand?u.P.elbowR:u.P.elbowL;
+ const strikeTip=u.g.worldToLocal(hitHand.localToWorld(new T.Vector3(0,-.32,.035)));
  for(const [m,rotation] of saved)m.rotation.copy(rotation);u.g.position.copy(actorStart);
  // Only the shadows earned by the uninterrupted combo return for the finisher.
  const routes=approaches.slice(-shadowCount);
- const snapshots=[c.openerSnap,c.history[1],c.history[0]].slice(-shadowCount);
- const joins=routes.map(({name,from,end},i)=>{
+ const snapshots=c.history.slice(0,shadowCount);
+ const joins=routes.map(({name,from,arc},i)=>{
   const snap=snapshots[i];
   const a=fxMat(0x8026dc,.61);a.depthFunc=T.EqualDepth;
   const m=new T.Mesh(c.geo,a);m.name='u-dagger-finisher-shadow';m.renderOrder=12;m.scale.copy(snap.scale);m.position.copy(snap.position);
   const mask=new T.Mesh(c.geo,ultraShadowMask);mask.renderOrder=10;m.add(mask);scene.add(m);
-  const delta=center.clone().sub(from);
-  m.userData.direction=name;m.visible=false;m.position.copy(from);m.rotation.y=Math.atan2(delta.x,delta.z);return {mesh:m,from,end};
+  const delta=bodyPoint.clone().sub(from),orientation=new T.Euler(0,Math.atan2(delta.x,delta.z),0,'YXZ');
+  const end=bodyPoint.clone().sub(strikeTip.clone().multiply(m.scale).applyEuler(orientation));
+  m.userData.direction=name;m.visible=false;m.position.copy(from);m.rotation.copy(orientation);return {mesh:m,from,end,arc,name};
  });
  c.finisher=joins;
- const core=new T.Group();core.name='u-dagger-core-light';core.position.y=t.h*.53;core.visible=false;t.g.add(core);
+ const core=new T.Group();core.name='u-dagger-core-light';core.position.copy(t.g.worldToLocal(bodyPoint.clone()));core.visible=false;t.g.add(core);
  const haloMat=ultraFistSprite.clone();haloMat.color.setHex(0xcf79ff);haloMat.depthTest=false;
  const halo=new T.Sprite(haloMat);halo.renderOrder=16;halo.scale.setScalar(1.75);core.add(halo);
  const orbMat=fxMat(0xd7a0ff,.83);orbMat.depthTest=false;
@@ -2047,33 +2400,38 @@ async function ultraShadowBlast(u,t,c,blastDamage,base,roll,shadowCount){
   core.visible=true;core.scale.setScalar(coreSizes[i]);core.userData.stage=i+1;lamp.intensity=1.1+i*.8;
  }
  function clearCore(){if(!core.parent)return;core.removeFromParent();haloMat.dispose();orb.geometry.dispose();orbMat.dispose()}
- const shot={mix:0,yaw,x:center.x,y:Math.max(1.4,t.h*.72),z:center.z};
+ const lead=u.ultraZoomLead,linked=!!lead&&!reduceCamera.matches;
+ const shot={mix:linked?1:0,tight:linked,yaw,x:center.x,y:Math.max(1.4,t.h*.72),z:center.z};
+ if(linked){shot.face={aim:lead.face.aim.clone(),pos:lead.face.pos.clone(),forward:lead.face.forward.clone()};shot.faceMix=1}
  ultraShot=shot;
  try{
   const beats=[],hitLoss=[],ok=()=>u.ultraCombo===c&&u.hp>0&&!!u.g.parent;
-  const impact=(name,color,big=false,quiet=false)=>{
+  const impact=(name,color,big=false,quiet=false,dealDamage=true)=>{
    if(!ok())return;
    beats.push(name);
-   if(t.hp>0||t.ultraFinisherHold){const before=t.hp;hit(t,base,{source:u,roll});if(DBG)hitLoss.push(before-t.hp)}
+   if(dealDamage&&(t.hp>0||t.ultraFinisherHold)){const before=t.hp;hit(t,base,{source:u,roll});if(DBG)hitLoss.push(before-t.hp)}
    if(quiet)return;
-   slashFx(center.x,t.h*.54,center.z,color);ring(center.x,t.h*.49,center.z,color,.10,big?1.5:.84,.23,.07);
-   dust(center.x,t.h*.46,center.z,color,big?10:4);sfx(big?'crash':'slash');if(!reduceCamera.matches)shake=Math.max(shake,big?.36:.11);
+   const hitAt=bodyPoint;slashFx(hitAt.x,hitAt.y,hitAt.z,color);ring(hitAt.x,hitAt.y,hitAt.z,color,.10,big?1.5:.84,.23,.07);
+   dust(hitAt.x,hitAt.y,hitAt.z,color,big?10:4);sfx(big?'crash':'slash');if(!reduceCamera.matches)shake=Math.max(shake,big?.36:.11);
   };
   const setPunch=(j,on)=>{const geo=on?punchGeo:c.geo;j.mesh.geometry=geo;j.mesh.children[0].geometry=geo};
   const swing=(j,k)=>{
-   const a=ease(k);j.mesh.position.lerpVectors(j.from,j.end,a);j.mesh.position.y+=Math.sin(Math.PI*a)*.60;
-   j.mesh.rotation.x=-.24-.39*a;setPunch(j,k>.49);
+   const a=ease(k),rise=Math.sin(Math.PI*a);j.mesh.position.lerpVectors(j.from,j.end,a);j.mesh.position.y+=rise*j.arc;
+   j.mesh.rotation.x=-.31*rise;setPunch(j,k>.47);
   };
   u.busy=true;
-  await tween(.30,k=>{shot.mix=ease(k)});
+  await tween(.30,k=>{if(linked){shot.faceMix=1-ease(k);if(DBG)u.qaReadyHand.beat='shadow'}else shot.mix=ease(k)});
   for(const [i,j] of joins.entries()){
    if(!ok())return;
-   j.mesh.visible=true;let landed=false;await tween(.44,k=>{
+   j.mesh.visible=true;
+   const qa=DBG&&u.qaReadyHand;if(qa){qa.shadowPath??=[];const offset=j.from.clone().sub(actorStart);qa.shadowPath.push({name:j.name,lateral:offset.dot(right),forward:offset.dot(heading)});qa.shadowStage=j.name;}
+   let landed=false;await tween(.44,k=>{
     if(!ok())return;
     if(!landed&&k<.69)swing(j,k/.69);
     if(k>=.69&&!landed){
-     landed=true;dropUltraShadow(j);growCore(i);
-     impact('solo-'+(i+1),sealColors[i]);
+     landed=true;swing(j,1);if(qa){const at=strikeTip.clone().multiply(j.mesh.scale).applyEuler(j.mesh.rotation).add(j.mesh.position);const check=qa.shadowPath.at(-1);check.contactError=at.distanceTo(bodyPoint);check.orbSize=coreSizes[i];}
+     dropUltraShadow(j);growCore(i);
+     impact('solo-'+(i+1),sealColors[i],false,false,i<U_DAGGER_SHADOWS);
     }
    });
   }
@@ -2083,7 +2441,7 @@ async function ultraShadowBlast(u,t,c,blastDamage,base,roll,shadowCount){
    if(!ok())return;
    for(const [i,j] of joins.entries()){
     const beat=.42+i*.13;
-    if(k>=beat&&!struck.has(i)){struck.add(i);impact('chain-'+(i+1),sealColors[i],false,true)}
+    if(k>=beat&&!struck.has(i)){struck.add(i);beats.push('chain-'+(i+1))}
    }
   });
   if(!ok())return;
@@ -2091,56 +2449,55 @@ async function ultraShadowBlast(u,t,c,blastDamage,base,roll,shadowCount){
   if(DBG)shot.beats=beats;
   {
    const head=u.P.head,yaw=u.g.rotation.y,forward=new T.Vector3(Math.sin(yaw),0,Math.cos(yaw)),side=new T.Vector3(forward.z,0,-forward.x);
-   const faceAim=head.localToWorld(new T.Vector3(0,.47,.18));
+   const faceAim=head.localToWorld(new T.Vector3(0,linked?.71:.28,.18));
    const angle=.30,dir=forward.clone().multiplyScalar(Math.cos(angle)).addScaledVector(side,Math.sin(angle)*(u.side==='h'?-1:1));
-   const d=clamp(2.20/Math.max(cam.aspect,.42),3.4,4.7);
+   if(linked)faceAim.addScaledVector(side,.15);
+   const d=linked?clamp(2.72/Math.max(cam.aspect,.40),3.95,6.62):clamp(3.0/Math.max(cam.aspect,.40),4.5,7.5);
    shot.face={aim:faceAim,forward,pos:faceAim.clone().addScaledVector(dir,d).add(new T.Vector3(0,.22,0))};
    const poseKey=()=>u.g.position.toArray().concat(saved.flatMap(([m])=>[m.rotation.x,m.rotation.y,m.rotation.z])).join(',');
    const held=DBG?poseKey():null;
    const keyLight=new T.PointLight(0xe4d5ff,0,6,1.6);keyLight.position.copy(shot.face.pos);scene.add(keyLight);
    const violet=new T.PointLight(0xaa41ff,0,4,1.7);violet.name='ultra-visor-violet';
-   violet.position.copy(faceAim).addScaledVector(forward,.95).addScaledVector(side,u.side==='h'?-.29:.29).y-=.63;
+   violet.position.copy(faceAim).addScaledVector(forward,.64).addScaledVector(side,u.side==='h'?-1.10:1.10).y+=.16;
    const haloMaterial=ultraFistSprite.clone();haloMaterial.opacity=0;
    const halo=new T.Sprite(haloMaterial);halo.position.copy(violet.position).y-=.30;scene.add(violet,halo);
    let charge=.14;
-   const lightPulse=k=>{charge=k;violet.intensity=(.7+4.8*charge)*shot.faceMix;haloMaterial.opacity=(.12+.25*charge)*shot.faceMix;halo.scale.setScalar(.40+.58*charge);if(DBG)shot.violetPeak=Math.max(shot.violetPeak||0,violet.intensity)};
+   const lightPulse=k=>{charge=k;violet.intensity=(.35+1.55*charge)*shot.faceMix;haloMaterial.opacity=(.025+.075*charge)*shot.faceMix;halo.scale.setScalar(.40+.58*charge);if(DBG)shot.violetPeak=Math.max(shot.violetPeak||0,violet.intensity)};
 
-   const tags=$('tags'),original=tags.style.opacity,to=$('toast'),toOpacity=to?.style.opacity;
-   // Give the helmet its own camera pass; no combatant, prop, or arena mesh can cover the visor.
-   const enemies=[...allies,...foes].filter(e=>e!==u).map(e=>[e.g,e.g.visible]);
-   const faceLayer=7,oldMask=cam.layers.mask,oldBg=scene.background,cutBg=new T.Color(0x1b1426),savedLayers=new Map();
-   const onFaceLayer=o=>{savedLayers.set(o,o.layers.mask);o.layers.enable(faceLayer)};
-   const portraitMeshes=o=>{if(o.isMesh)onFaceLayer(o)};
-   head.traverseVisible(portraitMeshes);
-   for(const armor of u.ultraKit.ultra)if(armor.parent===u.P.body)armor.traverseVisible(portraitMeshes);
-   for(const o of scene.children)if(o.isLight||o===halo)onFaceLayer(o);
-   const framing=k=>{shot.faceMix=k;shot.visorIsolated=k>=.82;if(shot.visorIsolated){cam.layers.set(faceLayer);scene.background=cutBg}else{cam.layers.mask=oldMask;scene.background=oldBg}keyLight.intensity=2*k;tags.style.opacity=String(1-k);lightPulse(charge)};
+   const tags=$('tags'),original=tags.style.opacity,to=$('toast'),toOpacity=to?.style.opacity,pops=$('pops'),popOpacity=pops.style.opacity;
+   // Keep the arena and the target rendered while the camera closes in on the visor.
+   const oldMask=cam.layers.mask,oldBg=scene.background;
+   const forearms=linked?[u.P.elbowL,u.P.elbowR].filter(Boolean).map(a=>[a,a.visible]):[];
+   const framing=k=>{shot.faceMix=k;shot.visorIsolated=k>=.82;ultraTightTarget(shot,t,k);cam.layers.mask=oldMask;scene.background=oldBg;for(const [a,old] of forearms)a.visible=old&&!shot.visorIsolated;keyLight.intensity=1.85*k;tags.style.opacity=String(1-k);pops.style.opacity=shot.visorIsolated?'0':String(1-k);lightPulse(charge)};
+   const soft=k=>k*k*k*(k*(6*k-15)+10);
    try{
     if(to)to.style.opacity='0';
-    for(const [m] of enemies)m.visible=false;
     if(reduceCamera.matches){framing(1);lightPulse(.63);await wait(1)}
     else{
-     await tween(.27,k=>framing(ease(k)));if(DBG)shot.actorsClear=enemies.every(([m])=>!m.visible);
-     await tween(.50,k=>{if(ok())lightPulse(.14+.86*ease(k))});
+     await tween(.31,k=>framing(soft(k)));if(DBG)shot.actorsClear=t.g.visible;
+     if(DBG&&linked)u.qaReadyHand.beat='portrait';await tween(.48,k=>{if(ok())lightPulse(.14+.86*soft(k))});
     }
     if(DBG)shot.poseHeld=held===poseKey();
     if(!ok())return;
-    if(!reduceCamera.matches)await tween(.23,k=>framing(1-ease(k)));
-   }finally{framing(0);for(const [o,mask] of savedLayers)o.layers.mask=mask;scene.remove(keyLight,violet,halo);haloMaterial.dispose();for(const [m,v] of enemies)m.visible=v;tags.style.opacity=original;if(to)to.style.opacity=toOpacity}
+    if(!reduceCamera.matches)await tween(.24,k=>framing(1-soft(k)));
+   }finally{framing(0);scene.remove(keyLight,violet,halo);haloMaterial.dispose();tags.style.opacity=original;pops.style.opacity=popOpacity;if(to)to.style.opacity=toOpacity}
   }
   if(!ok())return;
   if(DBG)shot.orbScale=core.scale.x;
   clearCore();
-  if(DBG)shot.impactMix=shot.mix;
+  if(DBG){shot.impactMix=shot.mix;if(linked)u.qaReadyHand.beat='blast'}
   const blastScale=[.53,.76,1][shadowCount-1];
  if(DBG)shot.blastScale=blastScale;
- const impactY=t.h*.50;slashFx(center.x,impactY,center.z,0xe6bdff);
-  ring(center.x,impactY,center.z,0xf1caff,.16,1.55*blastScale,.26,.13);dust(center.x,impactY,center.z,0xcf85ff,Math.round(18*blastScale));
-  const blast=new T.Mesh(new T.SphereGeometry(1,24,16),fxMat(0xb65bff,.73));blast.name='u-dagger-finisher-blast';blast.position.set(center.x,t.h*.33,center.z);blast.scale.setScalar(.18);
-  temp(blast,.52,(o,k)=>{o.scale.setScalar((.18+2.55*ease(k))*blastScale);o.material.opacity=.65*(1-k)*(1-k);if(k===1)o.geometry.dispose()});
-  const plume=new T.Group();plume.name='u-dagger-finisher-flame';plume.position.copy(center);plume.scale.setScalar(blastScale);
+ const burstScale=blastScale*(linked?1.38:1);
+ if(DBG&&linked)u.qaReadyHand.burstScale=burstScale;
+ if(linked&&fistContact){ultraArutoShockwave(bodyPoint,burstScale*.86);if(DBG)u.qaReadyHand.shockwave=true;}
+ const impactAt=fistContact?bodyPoint:new T.Vector3(center.x,t.h*.50,center.z);slashFx(impactAt.x,impactAt.y,impactAt.z,0xe6bdff);
+  ring(impactAt.x,impactAt.y,impactAt.z,0xf1caff,.16,1.55*burstScale,.26,.13);dust(impactAt.x,impactAt.y,impactAt.z,0xcf85ff,Math.round(18*burstScale));
+  const blast=new T.Mesh(new T.SphereGeometry(1,24,16),fxMat(0xb65bff,.73));blast.name='u-dagger-finisher-blast';blast.position.copy(fistContact?bodyPoint:new T.Vector3(center.x,t.h*.33,center.z));blast.scale.setScalar(.18);
+  temp(blast,.52,(o,k)=>{o.scale.setScalar((.18+2.55*ease(k))*burstScale);o.material.opacity=.65*(1-k)*(1-k);if(k===1)o.geometry.dispose()});
+  const plume=new T.Group();plume.name='u-dagger-finisher-flame';plume.position.copy(fistContact?bodyPoint:center);if(fistContact)plume.position.y-=.57;plume.scale.setScalar(burstScale);
   const glow=new T.Sprite(ultraFistSprite);glow.position.y=.82;plume.add(glow);
-  for(let i=0;i<Math.round(16*blastScale);i++){const a=i*2.39996,m=new T.Mesh(ultraFistTongue,fxMat(i%3?0xa921f8:0xecb1ff,.94));m.rotation.set(Math.cos(a)*.29,0,Math.sin(a)*.34);m.userData.theta=a;plume.add(m)}
+  for(let i=0;i<Math.round(16*burstScale);i++){const a=i*2.39996,m=new T.Mesh(ultraFistTongue,fxMat(i%3?0xa921f8:0xecb1ff,.94));m.rotation.set(Math.cos(a)*.29,0,Math.sin(a)*.34);m.userData.theta=a;plume.add(m)}
   temp(plume,.77,(o,k)=>{
    const flare=Math.sin(Math.PI*Math.min(1,k))**.58;
    glow.scale.setScalar(.25+4.12*flare);
@@ -2150,14 +2507,35 @@ async function ultraShadowBlast(u,t,c,blastDamage,base,roll,shadowCount){
     m.scale.set(.74*flare+.02,(3.4+i%4*.85)*flare+.03,.74*flare+.02);m.material.opacity=.94*(1-k);
    }
   });
-  ring(center.x,.11,center.z,0xdc9dff,.22,3.36*blastScale,.54,.23);ring(center.x,.27,center.z,0x7820dd,.18,2.47*blastScale,.49,.15);
-  if(shadowCount>1)wait(.09).then(()=>ring(center.x,.15,center.z,0xa23af5,.38,3.88*blastScale,.57,.30));
-  bayangFire(center.x,.13,center.z,Math.round(32*blastScale),1.48*blastScale);sfx('crash');shake=.72*blastScale;
-  if(t.hp>0||t.ultraFinisherHold)hit(t,blastDamage,{source:u,big:1,roll:1});
+  ring(center.x,.11,center.z,0xdc9dff,.22,3.36*burstScale,.54,.23);ring(center.x,.27,center.z,0x7820dd,.18,2.47*burstScale,.49,.15);
+  if(shadowCount>1)wait(.09).then(()=>ring(center.x,.15,center.z,0xa23af5,.38,3.88*burstScale,.57,.30));
+  bayangFire(center.x,.13,center.z,Math.round(32*burstScale),1.48*burstScale);if(fistContact)ultraPlayArutoBoom();else sfx('crash');shake=(linked?.84:.72)*burstScale;
+  if(t.hp>0||t.ultraFinisherHold)hit(t,blastDamage,{source:u,big:1,roll:1,povDamage:true});
   if(DBG)shot.hitLoss=hitLoss;
   for(const j of joins)dropUltraShadow(j);
-  if(!reduceCamera.matches)await tween(.58,k=>{shot.mix=1-ease(clamp((k-.18)/.82,0,1))});
-  await wait(reduceCamera.matches?.77:.19);
+  if(linked){
+   await wait(.55);
+   const sealMap=ultraReadyArutoTexture(),sealMat=ultraArutoFlameMaterial(sealMap);if(DBG)u.qaReadyHand.sealAnchor=bodyPoint.toArray();
+   sealMat.depthTest=false;const sealGeo=new T.PlaneGeometry(4.10,4.45),seal=new T.Mesh(sealGeo,sealMat);
+   seal.name='u-dagger-aruto-flame-end';seal.renderOrder=35;seal.position.copy(bodyPoint);seal.quaternion.copy(cam.quaternion);scene.add(seal);
+   const haloMat=ultraFistSprite.clone();haloMat.depthTest=false;haloMat.color.setHex(0x9c42fc);
+   const light=new T.Sprite(haloMat);light.position.copy(seal.position);light.renderOrder=34;scene.add(light);
+   if(DBG)u.qaReadyHand.beat='seal';
+   try{
+    await tween(.82,k=>{
+     const glow=ease(clamp(k/.27,0,1))*(1-ease(clamp((k-.73)/.27,0,1)));
+     seal.quaternion.copy(cam.quaternion);seal.scale.setScalar(.62+.43*ease(clamp(k/.40,0,1))+.05*k);
+     sealMat.uniforms.time.value=k*1.6;sealMat.uniforms.amount.value=glow;
+     light.scale.setScalar((.73+k*.15)*4.0);haloMat.opacity=.18*glow;
+     if(DBG)u.qaReadyHand.sealPeak=Math.max(u.qaReadyHand.sealPeak||0,glow);
+    });
+   }finally{scene.remove(seal,light);sealGeo.dispose();sealMat.dispose();sealMap.dispose();haloMat.dispose();}
+   if(DBG)u.qaReadyHand.beat='return';
+   await tween(.35,k=>{shot.mix=1-ease(k);if(DBG)u.qaReadyHand.zoom=shot.mix});
+  }else{
+   if(!reduceCamera.matches)await tween(.58,k=>{shot.mix=1-ease(clamp((k-.18)/.82,0,1))});
+   await wait(reduceCamera.matches?.77:.19);
+  }
   return true;
   }finally{if(DBG)c.cinematicTest={minDistance:shot.minDistance,impactMix:shot.impactMix,beats:shot.beats,hitLoss:shot.hitLoss,orbit:shot.orbit,orbScale:shot.orbScale,blastScale:shot.blastScale,faceDist:shot.faceDist,faceFacing:shot.faceFacing,poseHeld:shot.poseHeld,actorsClear:shot.actorsClear,violetPeak:shot.violetPeak,front:joins.at(-1).from.clone().sub(center).dot(front),rear:joins.length>1?joins.at(-2).from.clone().sub(center).dot(front):null};if(ultraShot===shot)ultraShot=null;
   u.busy=wasBusy;if(u.hp>0&&u.g.parent){u.g.position.copy(actorStart);resetPose(u)}
@@ -2165,44 +2543,81 @@ async function ultraShadowBlast(u,t,c,blastDamage,base,roll,shadowCount){
  }
 }
 
-async function ultraLaneAttack(u,t,base){
+function ultraChargedLane(u,t){
  const c=u.ultraCombo;
- // The live U.Dagger mark is tied to its original target, not the target's animated position.
- const inLane=!!(c?.trail.g.parent&&t?.hp>0&&(t===c.anchor||onDaggerLane([c.trail],t.g.position.x,t.g.position.z)));
- if(!(ultraOn(u)&&inLane&&c.shadows.length)){if(!inLane)resetUltraChain(u);heroImpact(u,t,base,true);return}
- c.streak=c.target===t?c.streak+1:1;c.target=t;const n=Math.min(U_DAGGER_SHADOWS,c.streak),last=c.shadows.length===1,roll=rnd(.9,1.1);
- if(t!==c.anchor)c.chainBroken=true;
- const full=last&&!c.chainBroken&&!!c.openerSnap&&n===U_DAGGER_SHADOWS;
- const boost=last?(full?U_DAGGER_BOOST[1]:1):U_DAGGER_BOOST[0];
- const dmg=base*boost,mainPart=.65,echoPart=.50,main=last?dmg*mainPart:dmg,echo=last?dmg*echoPart:dmg;
- const shadowCount=last?(full?3:Math.min(2,n)):0;
- // The package includes the last hit, its echo, and the blast; the cinematic hits are separate.
- const blast=last?Math.max(1,Math.round(base*ULTRA_FINISH_BY_SHADOWS[shadowCount]*roll)-Math.round(main*roll)-Math.round(echo*roll)):0;
- c.dimTarget=null;growUltraFire(u,c);const s=c.active=c.shadows.pop(),m=s.mesh,from=m.position.clone();
- if(n===U_DAGGER_SHADOWS){ring(t.hx,.12,t.hz,0xb96af7,.25,1.55,.4,.10)}
- // Keep a lethal target standing at zero HP until the cinematic explosion is finished.
- let finished=false;
- if(last)t.ultraFinisherHold=true;
- try{
- hit(t,main,{source:u,big:last,roll});
- if((t.hp>0||last)&&u.hp>0&&m.parent){
-  const end=new T.Vector3(t.g.position.x,from.y,t.g.position.z),q=end.clone().sub(from),a=Math.min(1.02,q.length()*.36);q.normalize();end.addScaledVector(q,-a);
-  m.rotation.y=Math.atan2(q.x,q.z);
-  await tween(.16,k=>{if(m.parent)m.position.lerpVectors(from,end,ease(k))});
-  if((t.hp>0||last)&&u.hp>0&&m.parent){slashFx(t.g.position.x,t.h*.47,t.g.position.z,0xba69ff);hit(t,echo,{source:u,big:last,roll})}
+ return !!(c?.trail.g.parent&&t?.hp>0&&
+  onDaggerLane([c.trail],t.g.position.x,t.g.position.z));
+}
+function ultraPovReady(u,t){return ultraWardCount(u)===U_DAGGER_SHADOWS&&ultraChargedLane(u,t)}
+function stageUltraWardAttack(u,t){
+ const c=u.ultraCombo;
+ if(!c?.trail.g.parent||!t||t.hp<=0||!ultraWardCount(u)||c.shadows.length)return;
+ const p=u.g.position,q=t.g.position,dx=q.x-p.x,dz=q.z-p.z,d=Math.max(.01,Math.hypot(dx,dz));
+ for(const [i,ward] of u.ultraWard.entries()){
+  const side=[.86,-.86,.14][i],back=[.54,.62,1.08][i];
+  addUltraShadow(u,c,new T.Vector3(p.x-(dx*back+dz*side)/d,.03,p.z-(dz*back-dx*side)/d));
+  c.shadows.at(-1).ward=ward;
  }
- 
- dropUltraShadow(s);
- if(!c.shadows.length&&u.ultraCombo===c){
-  finished=await ultraShadowBlast(u,t,c,blast,base,roll,shadowCount);
-  if(u.ultraCombo===c){
-   const fade=c.trail.g.children.map(m=>m.material.opacity);
-   await tween(.20,k=>{if(u.ultraCombo===c)c.trail.g.children.forEach((m,i)=>{m.material.opacity=fade[i]*(1-k)})});
-   if(u.ultraCombo===c)dropUltraCombo(u);
+}
+async function ultraLaneAttack(u,t,base,daggerPov){
+ const c=u.ultraCombo;
+ const armed=!!(c?.trail.g.parent&&t?.hp>0);
+ if(!armed||!c.shadows.length||!ultraWardCount(u)){heroImpact(u,t,base,true);return false}
+ const shadows=c.shadows.filter(s=>u.ultraWard.includes(s.ward));
+ if(!shadows.length){heroImpact(u,t,base,true);return false}
+ const full=daggerPov&&shadows.length===U_DAGGER_SHADOWS&&ultraChargedLane(u,t),roll=rnd(.9,1.1);
+ c.history=shadows.map(s=>({position:s.mesh.position.clone(),scale:s.mesh.scale.clone()}));
+ if(full)c.history.push({position:c.history[0].position.clone(),scale:c.history[0].scale.clone()}); // visual-only third shadow
+ const used=new Set(shadows.map(s=>s.ward));u.ultraWard=u.ultraWard.filter(w=>!used.has(w));ultraFireStep(u);
+ if(full){
+  t.ultraFinisherHold=true;
+  try{
+   hit(t,base,{source:u,roll});
+   for(const s of shadows)dropUltraShadow(s);c.shadows=[];
+   return !!(await ultraShadowBlast(u,t,c,Math.max(1,Math.round(10*base*roll)-Math.round(base*roll)),base,roll,3));
+  }finally{t.ultraFinisherHold=false;if(t.hp<=0&&t.g.parent)die(t);if(u.ultraCombo===c)dropUltraCombo(u);hud()}
+ }
+ try{
+  heroImpact(u,t,base,true);
+  for(const s of shadows){
+   const m=s.mesh;if(!m.parent||t.hp<=0||u.hp<=0)break;
+   const start=m.position.clone(),end=new T.Vector3(t.g.position.x,start.y,t.g.position.z);
+   m.rotation.y=Math.atan2(end.x-start.x,end.z-start.z);
+   await tween(.18,k=>{if(m.parent){m.position.lerpVectors(start,end,ease(k));m.position.y+=Math.sin(Math.PI*k)*.30}});
+   if(t.hp>0&&u.hp>0&&m.parent){slashFx(t.g.position.x,t.h*.45,t.g.position.z,0xb66cff);sfx('hit');hit(t,base,{source:u,roll})}
+   dropUltraShadow(s);await wait(.10);
   }
- }else if(u.ultraCombo===c)c.active=null;
- }finally{if(last){t.ultraFinisherHold=false;if(t.hp<=0&&t.g.parent)die(t);hud()}}
- return finished;
+ }finally{if(u.ultraCombo===c){for(const s of c.shadows)dropUltraShadow(s);c.shadows=[];c.history=[]}hud()}
+ return false;
+}
+
+function ultraEnergyTrail(u,t,x,z,tx,tz){
+ const trail=daggerTrail(x,z,tx,tz),g=trail.g,endpoints=[];
+ g.name='ultra-dagger-trail';
+ for(const [i,color,opacity] of [[0,0x9d4bff,.56],[1,0x5e18a0,.86]]){
+  const m=g.children[i],mat=m.material.clone();mat.color.setHex(color);mat.transparent=true;mat.depthWrite=false;mat.opacity=opacity;m.material=mat;
+  m.name=i===0?'ultra-original-path-fringe':'ultra-original-path-floor';
+ }
+ for(const [px,pz,unit,arrival] of [[u.hx,u.hz,u,false],[tx,tz,t,true]]){
+  const radius=clamp(.43+unit.h*.26,.78,1.42);
+  const glow=new T.Mesh(new T.PlaneGeometry(radius*3.3,radius*3.3),new T.MeshBasicMaterial({
+   map:ultraFistGlow,color:0xb578ff,transparent:true,opacity:0,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide
+  }));
+  const edge=new T.Mesh(new T.RingGeometry(radius*.87,radius,42),fxMat(0xc380ff,0));
+  for(const [m,y,opacity] of [[glow,.045,.92],[edge,.054,.72]]){
+   m.name=arrival?'ultra-aura-target-foot':'ultra-aura-origin-foot';m.rotation.x=-Math.PI/2;
+   m.position.set(px,y,pz);m.renderOrder=6;m.visible=false;g.add(m);endpoints.push({m,arrival,opacity});
+  }
+ }
+ const revealFloor=trail.reveal;
+ trail.reveal=k=>{
+  revealFloor(k);
+  for(const {m,arrival,opacity} of endpoints){
+   const q=arrival?clamp((k-.76)/.24,0,1):clamp(k*5,0,1);m.visible=q>0;m.material.opacity=opacity*q;m.userData.auraAmount=q;
+  }
+ };
+ trail.pulse=()=>{const q=.5+.5*Math.sin(clock*7);for(const {m,opacity} of endpoints){const k=m.userData.auraAmount||0;if(k){m.material.opacity=opacity*k*(.78+.22*q);m.scale.setScalar(.96+.10*q)}}};
+ return trail;
 }
 
 async function useGodaiX(u,t){
@@ -2212,15 +2627,14 @@ async function useGodaiX(u,t){
   u.form=ULTRA_TURNS+1;godaiXDisplay(u,true);posePut(u,stance(u,'siaga'));u.cd=1;shake=.23;hud();await wait(.36);return
  }
  if(!t||t.hp<=0)return;
+ if(ultraPovReady(u,t)){await doAttack(u,t,true);return}
 
  toast('U.DAGGER!');faceTo(u,t.hx,t.hz);posePut(u,HS.godaix.atk);sfx('skill');
  const x=u.g.position.x,z=u.g.position.z,tx=t.g.position.x,tz=t.g.position.z;
  dropUltraCombo(u);
- {const trail=daggerTrail(x,z,tx,tz);trail.g.name='ultra-dagger-trail';u.ultraCombo={trail,anchor:t,shadows:[],history:[],opener:null,openerSnap:null,chainBroken:false,streak:0,target:null,fire:null,geo:null,active:null,blastUsed:false,finisher:null};}
- const combo=u.ultraCombo,trail=combo.trail;combo.freshFire=true;growUltraFire(u,combo);
- for(const [i,color] of [[0,0x9d4bff],[1,0x5e18a0]]){
-  const mat=trail.g.children[i].material.clone();mat.color.setHex(color);mat.transparent=true;mat.depthWrite=false;mat.opacity=i===0?.56:.86;trail.g.children[i].material=mat;
- }
+ {const trail=ultraEnergyTrail(u,t,x,z,tx,tz);u.ultraCombo={trail,anchor:t,age:0,wardCalls:0,shadows:[],history:[],opener:null,openerSnap:null,chainBroken:false,streak:0,target:null,fire:null,geo:null,active:null,blastUsed:false,finisher:null};}
+ const combo=u.ultraCombo,trail=combo.trail;
+
  const blade=new T.Mesh(bayangSpikeGeo,fxMat(0xd68aff,.98));blade.name='ultra-dagger-projectile';
  blade.position.set(x,.10,z);blade.lookAt(tx,.10,tz);blade.rotateX(Math.PI/2);blade.scale.set(1,2.3,1);
  let tick=-1;temp(blade,.245,(o,k)=>{
@@ -2229,34 +2643,20 @@ async function useGodaiX(u,t){
  });
  const d=Math.max(.01,Math.hypot(tx-x,tz-z)),dx=(tx-x)/d,dz=(tz-z)/d,gap=Math.min(1.12,d*.48),ex=tx-dx*gap,ez=tz-dz*gap;
  const backMax=Math.min(3.05,Math.max(.21,d-gap-.10));
- const putShadow=()=>{if(u.ultraCombo!==combo||t.hp<=0||u.hp<=0)return;const i=combo.shadows.length,b=backMax*[.77,.31][i],side=[.25,-.29][i];addUltraShadow(u,combo,new T.Vector3(ex-dx*b-dz*side,.03,ez-dz*b+dx*side))};
  await wait(.245);trail.reveal(1);if(u.hp<=0){resetPose(u);return}
  const daggerATK=skp(u),daggerRoll=rnd(.9,1.1);
- if(t.hp>0){ring(tx,.12,tz,0xb462ff,.19,1.10,.31,.10);hit(t,daggerATK,{source:u,big:0,roll:daggerRoll})}
+ if(t.hp>0){ring(tx,.12,tz,0xb462ff,.19,1.10,.31,.10);hit(t,daggerATK,{source:u,roll:daggerRoll})}
  if(t.hp<=0||u.hp<=0||u.ultraCombo!==combo){resetPose(u);return}
-
- if(!combo.geo)combo.geo=ultraSilhouetteGeo(u);
- const openFrom=new T.Vector3(x-dz*.59,.03,z+dx*.59),openTo=new T.Vector3(ex-dz*.42,.03,ez+dx*.42);
- const openMesh=new T.Mesh(combo.geo,fxMat(0x8026dc,.60));openMesh.name='u-dagger-opener-shadow';openMesh.renderOrder=12;openMesh.material.depthFunc=T.EqualDepth;
- const openMask=new T.Mesh(combo.geo,ultraShadowMask);openMask.renderOrder=10;openMesh.add(openMask);
- openMesh.scale.copy(u.g.scale);openMesh.position.copy(openFrom);openMesh.rotation.y=Math.atan2(tx-openFrom.x,tz-openFrom.z);scene.add(openMesh);combo.opener={mesh:openMesh};
  let pulse=-1;await tween(.24,k=>{
-  const q=ease(k);u.g.position.set(lerp(x,ex,q),Math.sin(Math.PI*k)*.10,lerp(z,ez,q));
-  if(openMesh.parent){openMesh.position.lerpVectors(openFrom,openTo,q);openMesh.position.y+=Math.sin(Math.PI*k)*.23}
-  if(k>=[.29,.70][combo.shadows.length]&&combo.shadows.length<U_DAGGER_SHADOWS)putShadow();
+  const q=ease(k);if(u.hp<=0)return;u.g.position.set(lerp(x,ex,q),Math.sin(Math.PI*k)*.10,lerp(z,ez,q));
   if(Math.floor(k*9)>pulse){pulse=Math.floor(k*9);ultraDashFists(u);ring(u.g.position.x,.08,u.g.position.z,0x8526e5,.23,.84,.43,.08)}
  });
  if(t.hp>0&&u.hp>0){faceTo(u,tx,tz);posePut(u,HS.godaix.atk);sfx('crash');shake=.24;
   ring(tx,.14,tz,0xb462ff,.24,1.65,.48,.10);slashFx(tx,t.h*.55,tz,0xb995ff);
   hit(t,daggerATK,{source:u,big:1,roll:daggerRoll});
-  if(t.hp>0&&u.hp>0&&openMesh.parent){
-   combo.openerSnap={position:openMesh.position.clone(),scale:openMesh.scale.clone()};
-   slashFx(tx,t.h*.55,tz,0xcb91ff);hit(t,daggerATK,{source:u,roll:daggerRoll});
-  }
  }
- dropUltraShadow(combo.opener);combo.opener=null;
- while(u.hp>0&&t.hp>0&&u.ultraCombo===combo&&combo.shadows.length<U_DAGGER_SHADOWS)putShadow();
- await wait(.24);await home(u,.13);
+ await wait(.24);if(u.hp>0)await home(u,.13);hud();
+
 }
 
 const SKILL={
@@ -2372,7 +2772,7 @@ async function tornado(f){const P=f.P,list=alive(opponents(f));if(!list.length)r
  temp(m0,1.5,(o,k)=>{const go=ease(Math.min(1,k*1.7));w.position.set(lerp(f.hx,cx,go),0,lerp(f.hz,cz,go));w.scale.setScalar((.5+.8*Math.min(1,k*2))*(k>.8?(1-k)/.2*.7+.3:1));
   rings.forEach((r,i)=>{r.rotation.z=clock*14+i*1.3;r.position.x=Math.sin(clock*8+i*.7)*.18;r.material.opacity=.75*(k>.75?(1-k)/.25:1)})});
  await tween(.8,k=>{f.g.rotation.y=f.ry+Math.PI*4*k;dust(w.position.x,.3,w.position.z,0xc8d8e8,1);
-  if(!struck&&k>.65){struck=true;shake=.7;sfx('crash');for(const a of alive(opponents(f)))foeHit(f,a,f.atk*TORNADO_ATK*(f.rage>0?RAGE_ATK:1))}});
+  if(!struck&&k>.65){struck=true;shake=.7;sfx('crash');for(const a of alive(opponents(f)))foeHit(f,a,f.atk*TORNADO_ATK*thirstAtk(f))}});
  await wait(.6);f.g.rotation.set(0,f.ry,0);resetPose(f);f.busy=false}
 async function jagalHook(f,t){f.sk=3;const guard=t.def;toast('🪝 Jagal melempar kail ke '+t.name+'!');f.P.armR.rotation.x=-2.9;sfx('groan');await wait(.4);
  const a=new T.Vector3(f.hx+stepX(f)*.5,f.h*.6,f.hz);await tween(.3,k=>{tracer(a,a.clone().lerp(headPos(t),k),0xc0c4c8,.1)});
@@ -2442,26 +2842,26 @@ async function senRun(f){f.sk=RUSH_CD;toast('🐎 Sentaur TEROBOS!');sfx('horn')
  f.g.position.set(-9*dir,0,0);await Promise.all(flights);await home(f,0);f.legs.forEach(l=>l.rotation.x=0)}
 async function algoShield(f){if(f.aura){scene.remove(f.aura);f.aura=null}f.imm=KEBAL_GILIRAN;if(!(f.ward>0))f.ward=KEBAL;f.immCd=KEBAL_GILIRAN+KEBAL_ISI;sfx('skill');toast('🛡 Perisai Algojo menyerap 70% damage dan MEMANCING serangan!');pop(f,'SINI KALIAN!','#ff9a40',1);ring(f.hx,.2,f.hz,0xff7030,.3,2.4,.6,.1);
  f.aura=new T.Mesh(new T.SphereGeometry(1,14,10),fxMat(0xff7030,.28));f.aura.scale.set(1.5,f.h*.62,1.5);f.aura.position.set(f.hx,f.h*.5,f.hz);scene.add(f.aura);await wait(.8)}
-const culled=t=>!!t.isCullTester||t.hp<=t.max*CULL;
-const slamPower=(f,ready)=>f.atk*SLAM_ATK*(ready?RAGE_ATK:1)*(f.bsk>0?BERSERK_DMG:1);
+const culled=t=>!ultraWardCount(t)&&(!!t.isCullTester||t.hp<=t.max*CULL);
+const slamPower=(f,ready)=>f.atk*SLAM_ATK*thirstAtk(f)*(f.bsk>0?BERSERK_DMG:1);
 function cullingHpDamage(f,t,roll,damage=slamPower(f,f.rage>0)){
  let d=damageBeforeBarriers(t,damage*(f.buff>0?1.5:1),roll,f);
  if(t.imm>0)d-=Math.min(t.ward,Math.round(d*TAHAN));
  if(t.shield>0)d-=Math.min(t.shield,d);
- return d;
+ return Math.max(0,d-(ultraWardCount(t)?t.ultraWard.reduce((sum,w)=>sum+w.hp,0):0));
 }
 const cullingGuaranteed=(f,t,exec=culled(t))=>exec||cullingHpDamage(f,t,.9)>=t.hp;
 // satu giliran Blood Thirsty terpakai
 function rageTick(f){if(!(f.rage>0))return;if(--f.rage<=0){rageOff(f);toast('💨 Blood Thirsty Algojo padam')}hud()}
-async function algoSlam(f,t,exec){const ready=f.rage>0,damage=slamPower(f,ready);if(exec)f.exe=1;f.smash=2;toast((ready?'🔥 TEBASAN MAUT LANJUTAN mengincar ':'🪓 TEBASAN MAUT mengincar ')+t.name+'!');const kena=f.marks.get(t),maut=!exec&&!!kena&&Math.random()<kena.n*TANDA_PELUANG;
+async function algoSlam(f,t,exec){if(ultraWardCount(t))exec=false;const ready=f.rage>0,damage=slamPower(f,ready);if(exec)f.exe=1;f.smash=2;toast((ready?'🔥 TEBASAN MAUT LANJUTAN mengincar ':'🪓 TEBASAN MAUT mengincar ')+t.name+'!');const kena=f.marks.get(t),maut=!exec&&!ultraWardCount(t)&&!!kena&&Math.random()<kena.n*TANDA_PELUANG;
  const roll=exec||maut?1:rnd(.9,1.1);
  const shot=exec||maut||cullingHpDamage(f,t,roll,damage)>=t.hp?beginCullShot(f,t):null;
  try{
  await leapSlash(f,t,shot);
  t.flight=null;t.fling=1;
- if(exec||maut){t.def=false;t.shield=0;const d=t.hp;t.hp=0;pop(t,'K.O. '+d,'#ff3020',1);if(t.key==='bayang')bayangDispersion(t,f,d);die(t,shot?.forward);hud()}
+ if(exec||maut){t.def=false;t.shield=0;const d=t.hp;t.hp=0;(shot?povDamagePop:pop)(t,'K.O. '+d,'#ff3020',1);if(t.key==='bayang')bayangDispersion(t,f,d);die(t,shot?.forward);hud()}
  // gagal K.O.: hanya angka damage, tanpa tulisan tambahan (permintaan pemilik)
- else foeHit(f,t,damage,{big:1,roll,launchDir:shot?.forward});
+ else foeHit(f,t,damage,{big:1,roll,launchDir:shot?.forward,povDamage:!!shot});
  t.fling=0;
  // sesudah Tebasan Maut berserk tetap menyala, hanya persen hero yang ditebas mengulang dari 0
  const m=f.marks.get(t);if(m){m.n=0;m.fresh=0;drawMark(m);hud()}
@@ -2469,15 +2869,15 @@ async function algoSlam(f,t,exec){const ready=f.rage>0,damage=slamPower(f,ready)
   if(shot){shot.beats.push('flight');const shift=shot.cuts?(shot.flightMix=1,cullPOV(shot,false),Promise.resolve()):tween(.24,k=>{shot.flightMix=ease(k);if(k>=.72&&shot.hidden.length)cullPOV(shot,false)});await Promise.all([t.flight,shift]);shot.koFollow=CULL_KO_FLIGHT}
   else await t.flight;
  }
- if(shot){shot.beats.push('return');cullPOV(shot,false);if(shot.cuts){shot.mix=0;cullGlow(shot,0)}else await tween(.35,k=>{shot.mix=1-ease(k);cullGlow(shot,.61*(1-k))});}
+ if(shot){shot.beats.push('return');cullPOV(shot,false);if(shot.cuts||t.ultraKoPending){shot.mix=0;cullGlow(shot,0)}else await tween(.35,k=>{shot.mix=1-ease(k);cullGlow(shot,.61*(1-k))});}
  }finally{endCullShot(shot)}
  // membuat KO: Blood Thirsty menyala (diisi penuh lagi), selain itu berkurang
  // aturan pemilik: KO = Algojo langsung jalan lagi (beruntun); tebasan Blood Thirsty yang gagal KO = Tebasan Maut cooldown 3 giliran (Blood Thirsty tidak cooldown dan durasinya tidak terpotong)
  const haus=f.hp>0&&t.hp<=0&&alive(opponents(f)).length>0;if(haus){thirstUp(f,1);f.again=1}
- else if(ready&&t.hp>0){f.smash=THIRST_CD;f.exe=THIRST_CD;toast('⏳ Gagal K.O., Tebasan Maut cooldown '+THIRST_CD+' giliran')}
+ else if(ready&&t.hp>0){const cd=thirstCd(f,THIRST_CD);f.smash=cd;f.exe=cd;toast(cd>0?'Gagal K.O., Tebasan Maut cooldown '+cd+' giliran':'Gagal K.O., Tebasan Maut tetap siap')}
  await wait(.35);await home(f);
  if(haus){thirstSay(f);await wait(.7)}}
-async function algoStrike(f,t){await strike(f,t,f.rage>0?RAGE_ATK:1);rageTick(f)}
+async function algoStrike(f,t){await strike(f,t,thirstAtk(f));rageTick(f)}
 const FOE_AI={
  async jagal(f){if(f.cabik)return jagalCabik(f,foeTarget(f));if(f.sk<=0)return jagalHook(f,foeTarget(f));if(Math.random()<.45)return bossDefend(f);await strike(f,foeTarget(f),1)},
  async batu(f){if(f.wind)return batuRelease(f,foeTarget(f));if(f.sk<=0)return f.grow===1?batuQuake(f):batuWind(f);if(f.grow<2&&Math.random()<.5)return bossDefend(f);await batuAttack(f,foeTarget(f))},
@@ -2492,7 +2892,7 @@ const FOE_AI={
 const BOSS={
  jagal:{sk:'KAIL',desc:'Kail: tarik satu hero. Bertahan 1x membuka CABIK: damage sambil isi darah.'},
  batu:{sk:'LEMPAR',desc:'Bertahan membesar 6 giliran: 1x Hantam Tanah, 2x cabut pohon (serangan area) + kombo.'},
- algojo:{sk:'TEBASAN MAUT',desc:'HP ≤40% = pasti KO, lalu BLOOD THIRSTY (menumpuk). Bertahan: perisai 2 giliran, isi ulang 1. Serap 70% damage hingga 230. Jika pecah: cooldown 6 giliran (BERSERK + Tanda Maut). Dipukul bisa Putaran Maut (kena = ditandai).'},
+ algojo:{sk:'TEBASAN MAUT',desc:'HP ≤40% = pasti KO, lalu BLOOD THIRSTY: pulih 35% HP maks.; tiap stack +10% damage dan armor, cooldown Tebasan Maut -1 (tanpa batas stack). Bertahan: perisai 2 giliran, isi ulang 1. Serap 70% damage hingga 230. Jika pecah: cooldown 6 giliran (BERSERK + Tanda Maut). Dipukul bisa Putaran Maut (kena = ditandai).'},
  sentaur:{sk:'DOUBLE EDGE',desc:'Double Edge (diri kena 25%). Bertahan 1x membuka TEROBOS: semua hero terpental.'}};
 // nama, penjelasan jurus, dan efek Bertahan sesuai keadaan sekarang
 function bossMoves(f){const k=f.type;
@@ -2540,6 +2940,7 @@ function autoCommand(u){const f=alive(opponents(u)),a=alive(team(u));
  // sasaran mengikuti kunci
  const danger=f.some(x=>x.wind),low=u.hp<u.max*.28;
  if(hauntSelected(u)&&heroSkillReady(u))return {c:'skill'};
+ if(ultraOn(u)){const t=targetFor(u);const c=u.ultraCombo,ward=ultraWardCount(u);if(ultraPovReady(u,t))return {c:heroSkillReady(u)?'skill':'def',t};if(c?.trail.g.parent&&c.wardCalls<U_DAGGER_SHADOWS)return {c:'def'};if(ward&&t)return {c:'atk',t};if(heroSkillReady(u))return {c:'skill',t};return {c:'atk',t}}
  
  if(heroSkillReady(u)){const k=u.key;
   if(k==='wulan'){if(team(u).some(x=>x.hp<=0||x.hp<x.max*.6))return {c:'skill'}}
@@ -2568,11 +2969,11 @@ function chooseTarget(t){if(!G||g_over||t.hp<=0)return;
  ac();sfx('ui');pop(t,'\u{1F3AF} TARGET','#ffd44a');hud()}
 
 const touchedTiny=u=>opponents(u).some(f=>f.type==='batu'&&f.touched);
-async function heroTurn(u){current=u;for(const f of opponents(u))f.touched=0;if(u.buff>0)u.buff--;u.def=false;if(u.defCdPaid)u.defCdPaid=false;else if(u.cd>0)u.cd--;
+async function heroTurn(u){const laneAtStart=u.ultraCombo;current=u;for(const f of opponents(u))f.touched=0;if(u.buff>0)u.buff--;u.def=false;if(u.defCdPaid)u.defCdPaid=false;else if(u.cd>0)u.cd--;
  if(u.form>0){u.form--;if(!u.form){const transition=revertForm(u);if(transition)await transition;u.cd=u.d.cd}}
  const activeHaunt=u.key==='bayang'?u.haunt:null;
  if(u.stun){resetUltraChain(u,true);u.stun=0;pop(u,'PUSING...','#ffe14a');hud();await wait(.6);
-  if(activeHaunt){await hauntAutoStrike(u,activeHaunt);await afterAction(u)}return}
+  if(activeHaunt){await hauntAutoStrike(u,activeHaunt);await afterAction(u)}ageUltraLane(u,laneAtStart);return}
  resetPose(u);marker(u);hud();const o=await command(u);current=u;
  if(o.t&&o.t.hp<=0)o.t=alive(opponents(u))[0];
  if(!(o.c==='skill'&&((u.key==='bayang'&&!hauntSelected(u))||(u.key==='godaix'&&!ultraOn(u)))))await moveTo(u,u.hx+stepX(u)*.6,u.hz,.12,.15);
@@ -2580,7 +2981,7 @@ async function heroTurn(u){current=u;for(const f of opponents(u))f.touched=0;if(
  else if(o.c==='skill'){await doSkill(u,o.t||alive(opponents(u))[0])}
  else await doAttack(u,o.t||alive(opponents(u))[0]);
  if(activeHaunt&&(o.c==='def'||o.c==='skill'))await hauntAutoStrike(u,activeHaunt,o.t);
- marker(null);await afterAction(u)
+ marker(null);await afterAction(u);ageUltraLane(u,laneAtStart)
 }
 async function afterAction(u){
  for(const f of alive(opponents(u)))if(f.bsk>0&&f.touched&&u.hp>0)markAttack(f,u);
@@ -2615,6 +3016,8 @@ async function battle(){const g=G;music(bgm());
    }catch(e){console.error(e);recover(u)}
    if(G!==g)return;
    await wait(.12)}}
+ if(G!==g)return;
+ await Promise.all([...allies,...foes].filter(u=>u.ultraKoPending).map(u=>u.ultraKoSequence));
  if(G!==g)return;
  await wait(1);
  // batas ronde habis di VS: pemenang dari sisa HP
@@ -2723,7 +3126,7 @@ async function victory(g,win,happy){const team=win?allies:foes,pos=win?VPOS:VPOS
   const [x,z]=pos[i],ax=u.g.position.x,az=u.g.position.z;tween(.6,k=>{u.g.position.set(lerp(ax,x,ease(k)),Math.sin(Math.PI*k)*.8,lerp(az,z,ease(k)))})});
  tween(.9,k=>vicCam(ease(k)));await wait(.65);if(happy)confetti(g);team.forEach((u,i)=>cheer(u,i,g));await wait(2.4)}
 
-async function finish(win){clearBayang();for(const u of [...allies,...foes])dropUltraCombo(u);const g=G;current=null;marker(null);g_over=true;music(null);
+async function finish(win){clearBayang();for(const u of [...allies,...foes]){dropUltraCombo(u);clearUltraWard(u)}const g=G;current=null;marker(null);g_over=true;music(null);
  // happy: pihak pemain yang menang (2 pemain: selalu dirayakan)
  const happy=g.vs?g.ctrl==='both'||(g.ctrl==='h')===win:win,show=g.vs||win;
  if(!show){sfx('bad');loseTune()}else setTimeout(()=>{if(G===g&&g_over)music('menu')},5200);
@@ -2774,9 +3177,9 @@ function hud(){if(G&&!g_over&&allies.length)music(bgm());if(!G)return;
   $('who').textContent='Giliran '+u.name+' (lawan) · '+u.hp+'/'+u.max+(t?' · 🎯 '+t.name+' '+t.hp+'/'+t.max:'');
   $('bSk').innerHTML='✨<b>'+mv.sk+'</b><small>'+(!ok?'tunggu '+skLeft(u):ko?'☠ pasti KO':u.type==='algojo'&&u.marks.get(t)&&u.marks.get(t).n?'KO '+Math.round(u.marks.get(t).n*TANDA_PELUANG*100)+'%':'siap')+'</small>';$('bSk').classList.toggle('cool',!ok);
   $('desc').textContent=mv.desc}
- else if(u&&human(u)){const burst=u.key==='godai'&&u.form>0,sk=ultraOn(u)?'U.DAGGER':burst?(u.charge?'HANTAM API':'BURST PUNCH'):hauntSelected(u)?'HAUNT':u.d.sk;$('who').textContent='Giliran '+u.name+(heroSkillReady(u)?' | jurus siap':'')+(ultraOn(u)&&u.ultraCombo?' | Bayangan '+u.ultraCombo.shadows.length+'/'+U_DAGGER_SHADOWS:'')+(activeTauntFor(u)?' · 😤 terpancing Algojo':targetFor(u)?' | Target '+targetFor(u).name:' · ketuk musuh = target');
+ else if(u&&human(u)){const burst=u.key==='godai'&&u.form>0,sk=ultraOn(u)?'U.DAGGER':burst?(u.charge?'HANTAM API':'BURST PUNCH'):hauntSelected(u)?'HAUNT':u.d.sk;$('who').textContent='Giliran '+u.name+(heroSkillReady(u)?' | jurus siap':'')+(ultraOn(u)?' | Bayangan '+ultraWardCount(u)+'/'+U_DAGGER_SHADOWS+(u.ultraCombo?.trail.g.parent?' | Jalur '+(U_DAGGER_TRAIL_TURNS-u.ultraCombo.age):'')+(heroSkillReady(u)&&ultraPovReady(u,targetFor(u))?' | POV siap':''):'')+(activeTauntFor(u)?' · 😤 terpancing Algojo':targetFor(u)?' | Target '+targetFor(u).name:' · ketuk musuh = target');
   $('bSk').innerHTML='✨<b>'+sk+'</b><small>'+(!heroSkillReady(u)?'tunggu '+heroSkillWait(u):u.haunt?'klon '+u.haunt.left:'siap')+'</small>';$('bSk').classList.toggle('cool',!heroSkillReady(u));
-  $('desc').textContent=ultraOn(u)?'Ultra Hero: '+Math.min(ULTRA_TURNS,u.form)+' giliran. U.Dagger: proyektil, hantaman Ultra dan bayangan pembuka, masing-masing 1x ATK. Jejak bertahan selama Morph atau sampai ledakan terakhir. ATK di jalur memakai satu bayangan. Setiap U.Dagger memadamkan api dan membuat ulang dua bayangan. Hantaman pertama +20%, kedua +40% jika beruntun, atau tanpa bonus jika rantai putus. Serangan kedua memicu ledakan: tiga bayangan jika utuh, dua jika putus setelah U.Dagger, satu jika putus setelah ATK pertama. Pusing meredupkan api dan mereset bonus. Bertahan atau ganti target memadamkan api tanpa menghapus jejak. Damage finisher: 600% ATK untuk satu bayangan, 800% untuk dua, atau 1.000% untuk tiga. Setiap hantaman bayangan saat zoom tetap memberi 1x ATK terpisah. Setelah ledakan, Ultra kembali ke posisi awal, lalu berubah ke GodaiX dan cooldown Morph dimulai. Bertahan memulihkan 30% HP maksimum dan memangkas 2 cooldown. ATK +25%, damage masuk -25%.':burst?(u.charge?'ATK biasa +10 selama berapi. Hantam Api menghabiskan charge dan mengembalikan wujud Godai.':'Tinju api: sasaran dan musuh di dekatnya. Bertahan menyalakan aura dan memberi ATK biasa +10.'):hauntSelected(u)?'Panggil klon gelap di belakang setiap lawan selama '+HAUNT_TURNS+' giliran. Haunt menyerang otomatis tiap giliran Bayang. Bertahan memanggil dua pendamping yang menyerang serempak saat ATK atau Dagger.':u.haunt?'Haunt '+u.haunt.left+' giliran. '+(u.haunt.flanks?'Pendamping menyerang serempak: rapat di belakang saat ATK, dari dua sisi saat Dagger; Bayang tetap di tempat. ':'Bertahan untuk memanggil dua klon pendamping. ')+'Haunt menyerang otomatis tiap giliran Bayang. Damage 25% per bayangan. Desolate menembus Bertahan: +50 pada lawan bertanda, atau +70 jika Haunt dan dua pendamping siap.':u.d.desc}
+  $('desc').textContent=ultraOn(u)?'Jalur dan bayangan bertahan hingga 4 giliran. Bertahan mengisi maksimal 2 bayangan per Dagger. Dengan 2 bayangan hidup, pakai U.Dagger lagi di jalur yang sama untuk POV. Cooldown: 2 giliran.':burst?(u.charge?'ATK biasa +10 selama berapi. Hantam Api menghabiskan charge dan mengembalikan wujud Godai.':'Tinju api: sasaran dan musuh di dekatnya. Bertahan menyalakan aura dan memberi ATK biasa +10.'):hauntSelected(u)?'Panggil klon gelap di belakang setiap lawan selama '+HAUNT_TURNS+' giliran. Haunt menyerang otomatis tiap giliran Bayang. Bertahan memanggil dua pendamping yang menyerang serempak saat ATK atau Dagger.':u.haunt?'Haunt '+u.haunt.left+' giliran. '+(u.haunt.flanks?'Pendamping menyerang serempak: rapat di belakang saat ATK, dari dua sisi saat Dagger; Bayang tetap di tempat. ':'Bertahan untuk memanggil dua klon pendamping. ')+'Haunt menyerang otomatis tiap giliran Bayang. Damage 25% per bayangan. Desolate menembus Bertahan: +50 pada lawan bertanda, atau +70 jika Haunt dan dua pendamping siap.':u.d.desc}
  else{$('who').textContent=G.ctrl==='f'?'Giliran komputer...':'Giliran musuh...';$('desc').textContent=''}}
 function updateTags(){for(const [u,e] of tags){if(u.hp<=0)continue;const [x,y]=screenOf(u.g.position.x,u.h+(u.side==='f'?.25:.15),u.g.position.z);e.style.transform='translate('+x+'px,'+y+'px) translate(-50%,-100%)'}}
 
@@ -2866,7 +3269,7 @@ $('eMenu').onclick=()=>{if(G&&!G.vs&&window.__result&&STAGE<STAGES.length-1)stor
 
 // ---------- loop
 let last=performance.now();
-function step(real){const dt=real*SPEED*TURBO;clock+=real;stepTweens(dt);shake=Math.max(0,shake-real*2);if(G){idle();for(const u of [...allies,...foes]){if(u.hands)handsStep(u);if(u.ultraCombo?.fire)ultraFireStep(u);if(u.chargeAura)chargeAuraStep(u);if(u.marks)markStep(u);}placeCam();bayangStep();updateTags();
+function step(real){const dt=real*SPEED*TURBO;clock+=real;stepTweens(dt);shake=Math.max(0,shake-real*2);if(G){idle();for(const u of [...allies,...foes]){if(u.hands)handsStep(u);if(u.ultraWardAura?.fire)ultraFireStep(u);u.ultraCombo?.trail.pulse?.();if(u.chargeAura)chargeAuraStep(u);if(u.marks)markStep(u);}placeCam();bayangStep();updateTags();
   if(marked){arrow.position.set(marked.g.position.x,marked.h+1+Math.sin(clock*5)*.12,marked.g.position.z);arrow.rotation.y=clock*3}}}
 function frame(now){const real=Math.min(.05,(now-last)/1000);last=now;requestAnimationFrame(frame);try{step(real)}catch(e){console.error(e)}renderer.render(scene,cam)}
 
