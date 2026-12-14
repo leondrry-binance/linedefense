@@ -32,6 +32,17 @@ button{font-family:inherit;color:inherit;cursor:pointer}
 .bar i{display:block;height:100%;width:100%;border-radius:4px;background:#5fd08f}
 #core{height:14px;position:relative;margin-top:3px}#core i{background:#e8b848;transition:width .25s}#core.lo i{background:#e04040}#core.lo{animation:corep .6s infinite alternate}@keyframes corep{from{box-shadow:0 0 0 rgba(255,60,60,0)}to{box-shadow:0 0 8px rgba(255,60,60,.9)}}#core span{position:absolute;left:0;right:0;top:0;text-align:center;font:700 10px/14px system-ui,sans-serif;color:#fff;text-shadow:0 1px 2px #000}
 #bGo{pointer-events:auto;font-size:12px;font-weight:800;padding:4px 10px;border-radius:8px;background:rgba(170,50,40,.85);border:1px solid #ff9a8a;align-self:flex-start}
+#viewToggle{white-space:nowrap;font-weight:850;padding-inline:8px;min-width:51px}
+#viewToggle span{color:#a9ede0}
+#camMenu{position:absolute;z-index:12;right:0;top:calc(100% + 5px);width:min(130px,42vw);padding:4px;box-sizing:border-box;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;border:1px solid #9b9f9880;border-radius:8px;background:#131d2aef;box-shadow:0 3px 9px #0008}
+#camMenu[hidden]{display:none!important}
+#camMenu .btn{min-width:0;min-height:30px;width:100%;padding-inline:0}
+#camMenu #garageCam{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr}
+@media(max-width:600px){
+ #top{width:max-content;min-width:0;max-width:min(62vw,calc(100vw - 103px));overflow-wrap:anywhere}
+ body.view-menu-expanded #top{max-width:min(62vw,calc(100vw - 151px))}
+ #top #res{flex-wrap:wrap}
+}
 #cam{position:absolute;right:8px;top:8px;display:flex;gap:4px;pointer-events:auto;flex-wrap:wrap;justify-content:flex-end;max-width:min(62vw,300px)}
 .btn{padding:6px 9px;min-width:34px;border-radius:9px;background:rgba(20,26,36,.78);border:1.5px solid rgba(255,255,255,.3);font-weight:700;font-size:12px}
 .btn.on{background:rgba(200,150,40,.85);border-color:#ffe08a;color:#1a1200}
@@ -90,7 +101,7 @@ button{font-family:inherit;color:inherit;cursor:pointer}
 #top{max-width:62vw}#wv{font-size:12px}#res{font-size:14px}
 #ord button small{display:block;font-size:10px;line-height:1;margin-top:2px}#lay{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:4px auto;max-width:760px;width:100%}#lay .lb{font-size:clamp(10px,3vw,13px);min-width:0;background:#2a2a30;color:#eee;border:2px solid #555;border-radius:10px;padding:6px;font:inherit;font-size:13px}#lay .lb small{display:block;font-size:clamp(8px,2.4vw,11px);color:#aaa;margin-top:2px}#lay .lb.on{border-color:#ffd24a;background:#4a3d1a}
 #garudaGlass[hidden],#garudaControls[hidden],#garageCam[hidden],#aGaruda[hidden]{display:none!important}
-#garageCam{display:flex;gap:3px;flex-wrap:wrap;justify-content:flex-end}#garageCam button{font-size:11px;color:#b6fff3}#garageCam .on{border-color:#65ffd9}#cam.garuda-camera>button[id^="c"],body.garuda-cockpit-active #aSk,#act #aSk[hidden],#aGarudaShoot[hidden],#aGarudaFuel[hidden],#aGarudaReturn[hidden]{display:none!important}body.garuda-cockpit-active #cam{max-width:165px}
+#garageCam{display:flex;gap:3px;flex-wrap:wrap;justify-content:flex-end}#garageCam button{font-size:11px;color:#b6fff3}#garageCam .on{border-color:#65ffd9}#cam.garuda-camera #camMenu>button[id^="c"],body.garuda-cockpit-active #aSk,#act #aSk[hidden],#aGarudaShoot[hidden],#aGarudaFuel[hidden],#aGarudaReturn[hidden]{display:none!important}body.garuda-cockpit-active #cam{max-width:165px}
 #garudaGlass{position:fixed;inset:0;z-index:2;pointer-events:none;isolation:isolate}
 #garudaGlass .gxCanopy{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 #garudaGlass .gxHandsFront{z-index:2}#garudaGlass .gxCombatHands{position:absolute;inset:0;width:100%;height:100%;z-index:3;pointer-events:none;overflow:visible}#garudaGlass .gxPilot{transition:transform .16s ease;transform-origin:center bottom}#garudaGlass.thrust .gxPilot{transform:translateY(6px) scale(.98)}
@@ -291,7 +302,7 @@ body.garuda-cockpit-active #aim{display:none}
 <div id="hud" class="off">
  <div id="top" class="pn"><div id="res" aria-label="Sumber daya"><span id="rW" class="resource" title="Kayu"><svg class="resourceIcon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 10l10-6c2.3-1.3 5-.2 6.8 2.4 1.5 2.5 1.2 5.1-.8 6.5l-9.9 6.2Z" fill="#ab6538" stroke="#502f21" stroke-width="1.4"/><path d="M8 11l10-6m-6 9 9-5" stroke="#e19755" stroke-width="1.1"/><ellipse cx="7.5" cy="14.9" rx="4.4" ry="5.1" transform="rotate(-27 7.5 14.9)" fill="#fed08a" stroke="#653d25" stroke-width="1.4"/><path d="M8.7 17c-1.4.7-2.9 0-3.5-1.5s0-2.6 1.1-3" fill="none" stroke="#b36737" stroke-width="1.2" stroke-linecap="round"/></svg><span class="resourceLabel">Kayu</span><b aria-label="Kayu">0</b></span><span id="rS" class="resource" title="Batu"><svg class="resourceIcon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M2 16l3-8 5-4 7 1 5 7-2 6-7 3-8-1Z" fill="#91a4bc" stroke="#203247" stroke-width="1.4" stroke-linejoin="round"/><path d="M5 8l8 2 4-5 5 7-9 1-8 7-3-4Z" fill="#c1d3e3"/><path d="M13 13l9-1-2 6-7 3-8-1Z" fill="#657b95"/><path d="M5 8l8 2 4-5M13 10v3l-8 7" fill="none" stroke="#526781" stroke-width="1.15"/></svg><span class="resourceLabel">Batu</span><b aria-label="Batu">0</b></span><span id="rI" class="resource" title="Rongsok"><svg class="resourceIcon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 3h3l1 2 2 1 2-.7 2 2-.7 2 1 2 2 1v3l-2 1-1 2 .7 2-2 2-2-.7-2 1-1 2H8l-1-2-2-1-2 .7-2-2 .7-2-1-2-2-1v-3l2-1 1-2-.7-2 2-2 2 .7 2-1Z" transform="translate(2 -1) scale(.95)" fill="#e6a95b" stroke="#623d25" stroke-width="1.6" stroke-linejoin="round"/><circle cx="11" cy="12" r="3.7" fill="#27364a" stroke="#ffe0a2" stroke-width="1.3"/><path d="M18 2l3 3-3 3-2-2-1-2Z" fill="#aabed0" stroke="#384d68" stroke-width="1.1"/></svg><span class="resourceLabel">Rongsok</span><b aria-label="Rongsok">0</b></span></div>
   <div id="wv"></div><div id="forestHud" hidden></div><div class="bar" id="core" title="Pos Komando"><i></i></div><button id="bGo" class="hide">⚔ MULAI GELOMBANG</button><div id="garudaStatus" hidden aria-label="Status Garuda"><div><b>HP</b><span id="gHudHP"></span><i id="gBarHP"></i></div><div><b>Fuel</b><span id="gHudFuel"></span><i id="gBarFuel"></i></div><div><b>Overheat</b><span id="gHudHeat"></span><i id="gBarHeat"></i></div><div id="gPilotStatus" hidden><b>HP GodaiX</b><span id="gHudPilot"></span><i id="gBarPilot"></i></div></div></div>
- <div id="cam"><div id="garageCam" hidden><button class="btn" id="garudaChara" type="button">Chara</button><button class="btn" id="garudaCockpit" type="button">Cockpit</button></div><button class="btn" id="cFP" title="FP">👁</button><button class="btn" id="cLow" title="Bawah">⬇</button><button class="btn on" id="cTilt" title="Miring">◢</button><button class="btn" id="cTop" title="Atas">⬆</button><button class="btn" id="cL">⟲</button><button class="btn" id="cR">⟳</button><button class="btn" id="cIn">＋</button><button class="btn" id="cOut">－</button><button class="btn hide" id="mute">🔊</button></div>
+ <div id="cam"><button id="viewToggle" class="btn" type="button" aria-expanded="false" aria-controls="camMenu" aria-label="Buka menu View">View <span aria-hidden="true">▾</span></button><div id="camMenu" hidden aria-label="Menu kamera dan tampilan"><div id="garageCam" hidden><button class="btn" id="garudaChara" type="button">Chara</button><button class="btn" id="garudaCockpit" type="button">Cockpit</button></div><button class="btn" id="cFP" title="FP">👁</button><button class="btn" id="cLow" title="Bawah">⬇</button><button class="btn on" id="cTilt" title="Miring">◢</button><button class="btn" id="cTop" title="Atas">⬆</button><button class="btn" id="cL">⟲</button><button class="btn" id="cR">⟳</button><button class="btn" id="cIn">＋</button><button class="btn" id="cOut">－</button></div><button class="btn hide" id="mute">🔊</button></div>
  <canvas id="mm" width="132" height="132"></canvas>
  <div id="squad"></div><div id="act"><div class="nm" id="anm"></div><button id="aSk"><div class="cd"></div><div class="fm"></div><span></span></button><button id="aHaunt" type="button" hidden style="color:#e6c4ff;border-color:#814aa4;min-width:112px;margin:0 0 5px;padding:8px">HAUNT [H]</button><button id="aGaruda" type="button" hidden style="color:#90ffe8;border-color:#308884;min-width:112px;margin:0 0 5px;padding:8px">PANGGIL GARUDA [H]</button><div id="garudaOrders" hidden><button id="garudaProtect" type="button" title="Jaga garis depan GodaiX. Blokir satu serangan tiap 5 detik, biaya 4 Fuel.">PROTECT</button><button id="garudaAtkOrder" type="button" title="Kejar target lebih jauh dari berbagai arah.">ATK</button><button id="garudaFollow" type="button" title="Ikuti GodaiX dan bantu serang musuh yang sudah dekat, tanpa mengejar atau menahan serangan.">FOLLOW</button></div><button id="aGarudaShoot" type="button" hidden>TEMBAK [T]</button><button id="aGarudaFuel" type="button" hidden title="Isi bensin dan repair HP Garuda bersamaan.">SERVIS GARUDA</button><button id="aGarudaReturn" type="button" hidden>GARUDA KEMBALI</button><button id="aMd"><span></span></button></div>
  <div id="tb" class="pn"></div>
@@ -1986,6 +1997,19 @@ function gameOver(win){for(const u of units){endRide(u);lepasOjol(u)}G.over=true
 // ---------- camera
 let camMode=Q.get('view')||'tilt',yaw=0,pitchFP=0,fx=0,fz=0;
 const PITCH={top:80,tilt:48,low:11},ZOOM={top:34,tilt:24,low:7.5},ZR={top:[14,70],tilt:[10,50],low:[4,16]};
+function setViewMenu(open,refocus=false){
+ const btn=$('viewToggle'),panel=$('camMenu');
+ panel.hidden=!open;
+ document.body.classList.toggle('view-menu-expanded',open);
+ btn.setAttribute('aria-expanded',String(open));
+ btn.setAttribute('aria-label',(open?'Tutup':'Buka')+' menu View');
+ btn.querySelector('span').textContent=open?'▴':'▾';
+ if(refocus)btn.focus();
+}
+$('viewToggle').onclick=()=>setViewMenu($('camMenu').hidden);
+$('camMenu').addEventListener('click',e=>{if(e.target.closest('#cFP,#cLow,#cTilt,#cTop,#garudaChara,#garudaCockpit'))setViewMenu(false);});
+document.addEventListener('pointerdown',e=>{if(!$('camMenu').hidden&&!$('cam').contains(e.target))setViewMenu(false);});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('camMenu').hidden){e.preventDefault();setViewMenu(false,true);}});
 function setCam(m){camMode=m;for(const [k,id] of [['fp','cFP'],['low','cLow'],['tilt','cTilt'],['top','cTop']])$(id).classList.toggle('on',k===m);$('aim').style.display=m==='fp'&&!$('hud').classList.contains('off')?'block':'none';if(active)active.g.visible=m!=='fp'}
 
 // ---------- first-person viewmodel (tangan + senjata)
