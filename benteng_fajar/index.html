@@ -111,14 +111,21 @@ body.garuda-cockpit-active:before{left:0}body.garuda-cockpit-active:after{right:
 #garudaInstruments .gxRadar{visibility:hidden}
 #garudaGlass .gxLiveRadar{z-index:2;pointer-events:none}
 body.garuda-cockpit-active #garudaStatus{display:none!important}
-#gxDashHP{position:absolute;top:58.9%;left:50%;transform:translateX(-50%);width:min(37%,230px);min-width:min(116px,44%);z-index:4;display:grid;grid-template-columns:1fr 1fr;gap:4px;color:#effff2;font:750 clamp(8px,1.9vw,11px)/1 system-ui,sans-serif;pointer-events:none}
-#gxDashHP>div{background:#101b24ed;border:1px solid #b69b75;border-radius:4px;padding:3px 4px 4px;text-align:center;min-width:0}
-#gxDashHP span{display:block;margin-bottom:2px;color:#dfd5ba;font-size:.84em;letter-spacing:.04em}
-#gxDashHP b{font-variant-numeric:tabular-nums;font-weight:800;white-space:nowrap}
-#gxDashHP i{display:block;height:3px;margin-top:3px;border-radius:2px;background:linear-gradient(90deg,#a4e877 0 var(--dash-fill,100%),#344554 var(--dash-fill,100%) 100%)}
+#gxDashHP{
+ position:absolute;top:68.4%;left:50%;transform:translateX(-50%);width:25.6%;height:15.1%;box-sizing:border-box;z-index:4;
+ display:grid;grid-template-rows:1fr 1fr;align-content:center;gap:clamp(2px,.5vh,6px);padding:clamp(3px,1vh,10px) clamp(4px,1.25vw,15px);
+ background:linear-gradient(145deg,#566176 0%,#303e50 18%,#142331 19%,#121b28 79%,#354052 80%,#202e3b 100%);
+ border:clamp(2px,.42vw,5px) solid #343746;border-radius:clamp(5px,1.1vw,14px);
+ box-shadow:inset 0 0 0 1px #967f638f,inset 0 0 0 3px #0c1420,0 2px 5px #172235b0;
+ color:#effff2;font:750 clamp(8px,1.9vw,13px)/1 system-ui,sans-serif;pointer-events:none
+}
+#gxDashHP>div{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto 3px;align-content:center;align-items:center;gap:3px 2px;text-align:left;min-width:0;min-height:0;border:1px solid #3b514d;border-radius:4px;padding:2px clamp(2px,.6vw,6px);background:linear-gradient(180deg,#172e30,#101e27)}
+#gxDashHP span{color:#b6d6c2;font-size:.77em;letter-spacing:.02em;white-space:nowrap}
+#gxDashHP b{font-variant-numeric:tabular-nums;font-weight:800;white-space:nowrap;text-align:right}
+#gxDashHP i{grid-column:1/-1;height:100%;display:block;border-radius:2px;background:linear-gradient(90deg,#a4e877 0 var(--dash-fill,100%),#344554 var(--dash-fill,100%) 100%)}
 #gxDashHP>div:nth-child(2) i{background:linear-gradient(90deg,#7aead2 0 var(--dash-fill,100%),#344554 var(--dash-fill,100%) 100%)}
-@media(max-height:520px){#gxDashHP{top:57.9%;font-size:8px}#gxDashHP>div{padding:2px 3px}#gxDashHP i{height:2px;margin-top:2px}}
-#gxRadarContacts circle{fill:#ff6d55;stroke:#ffe1ad;stroke-width:1.5;filter:drop-shadow(0 0 3px #f44336)}
+@media(max-height:520px){#gxDashHP{font-size:9px;padding:3px 5px;gap:2px}#gxDashHP>div{grid-template-rows:auto 2px;gap:1px 2px;padding:1px 4px}}
+@media(max-width:430px){#gxDashHP>div{grid-template-columns:1fr 1fr}#gxDashHP span{font-size:.70em}}
 #garudaControls{inset:auto auto 0 50%;height:100%;width:min(100%,114vh);display:block;pointer-events:none}
 #garudaControls button{position:absolute;pointer-events:auto;background:transparent;color:transparent;border:0;box-shadow:none;border-radius:4px;padding:0}
 #garudaControls button:active,#garudaControls #garudaLever.engaged{background:#fff0ad30;color:transparent;border:1px solid #ffe1a2}
