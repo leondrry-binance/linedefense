@@ -106,10 +106,12 @@ body.garuda-cockpit-active:before,body.garuda-cockpit-active:after{content:'';po
 body.garuda-cockpit-active:before{left:0}body.garuda-cockpit-active:after{right:0}
  #gxCombatHands.gxGuardHit #gxCombatLeft,#gxCombatHands.gxGuardHit #gxCombatRight{filter:drop-shadow(0 0 4px #8feeff)}
  #garudaGlass .gxReferenceFrame{z-index:1}#garudaGlass .gxCombatHands{z-index:0}
-#garudaInstruments{width:min(66%,460px);bottom:32%;gap:0;grid-template-columns:1fr 1.22fr 1fr}
+#garudaInstruments{width:min(66%,460px);bottom:calc(32% + clamp(4px,1.25vh,14px));z-index:3;gap:0;grid-template-columns:1fr 1.22fr 1fr}
 #garudaInstruments .gxMeter{width:71%;justify-self:center;border-radius:6px;padding:1px 0 2px;box-shadow:0 0 2px #efbe7a}
 #garudaInstruments .gxRadar{visibility:hidden}
-#garudaGlass .gxLiveRadar{z-index:2;pointer-events:none}
+#garudaGlass .gxLiveRadar{z-index:4;pointer-events:none}
+#gxRadarContacts .gxEnemyDot{fill:#ff534b;stroke:#fff1c7;stroke-width:1.8;filter:drop-shadow(0 0 3px #ff382f)}
+#gxRadarContacts .gxEnemyDot.gxFar{fill:#381918;stroke:#ff8b71;stroke-width:2.7}
 body.garuda-cockpit-active #garudaStatus{display:none!important}
 #garudaGlass .gxHealthBay{z-index:3;pointer-events:none}
 body.garuda-cockpit-active #aGaruda{display:none!important}
@@ -2795,20 +2797,24 @@ function garudaHeat(r,n){
  r.heat=Math.min(100,(r.heat||0)+n);
  if(r.heat>=100){r.hot=true;toast('GARUDA overheat! Tunggu mesin mendingin.')}
 }
-// Cockpit radar: north-up relative to the pilot's current heading, not the arena axes.
-const GX_RADAR_RANGE=26, GX_RADAR_NS='http://www.w3.org/2000/svg';
+// Radar coordinates rotate with Garuda. Far contacts hug the rim and show their bearing.
+const GX_RADAR_RANGE=42,GX_RADAR_NS='http://www.w3.org/2000/svg';
 let gxRadarFrame=-Infinity;
+function garudaRadarContact(u,q,sn,cs){
+ const dx=q.x-u.x,dz=q.z-u.z,dist=Math.hypot(dx,dz),scale=1/Math.max(GX_RADAR_RANGE,dist);
+ return {x:470.5+91*(-cs*dx+sn*dz)*scale,y:1074-37*(sn*dx+cs*dz)*scale,far:dist>GX_RADAR_RANGE};
+}
 function garudaRadar(u){
  const now=performance.now();if(now-gxRadarFrame<65)return;gxRadarFrame=now;
  const panel=$('gxRadarContacts'),sn=Math.sin(u.fa),cs=Math.cos(u.fa);let count=0;
  for(const q of zs){
   if(q.dead||q.hp<=0)continue;
-  const dx=q.x-u.x,dz=q.z-u.z;
-  if(dx*dx+dz*dz>GX_RADAR_RANGE*GX_RADAR_RANGE)continue;
+  const pos=garudaRadarContact(u,q,sn,cs);
   let dot=panel.children[count++];
-  if(!dot){dot=document.createElementNS(GX_RADAR_NS,'circle');dot.setAttribute('r','4.1');panel.appendChild(dot);}
-  dot.setAttribute('cx',(470.5+93*(-cs*dx+sn*dz)/GX_RADAR_RANGE).toFixed(1));
-  dot.setAttribute('cy',(1074-38*(sn*dx+cs*dz)/GX_RADAR_RANGE).toFixed(1));
+  if(!dot){dot=document.createElementNS(GX_RADAR_NS,'circle');panel.appendChild(dot);}
+  dot.setAttribute('class',pos.far?'gxEnemyDot gxFar':'gxEnemyDot');
+  dot.setAttribute('r',pos.far?'5.0':'4.5');
+  dot.setAttribute('cx',pos.x.toFixed(1));dot.setAttribute('cy',pos.y.toFixed(1));
  }
  while(panel.children.length>count)panel.lastElementChild.remove();
 }
