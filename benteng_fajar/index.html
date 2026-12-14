@@ -4,6 +4,7 @@
 #stageSelect button.on{border-color:#ffcc68;background:#514028;color:#fff2cc}
 #bForestTest[hidden]{display:none!important}#stageSelect small{display:block;line-height:1.25;margin-top:3px;color:#ddd;font-weight:500}
 body.stage-forest #tb,body.stage-forest #res,body.stage-forest #core{display:none}
+#goziraFinale{position:fixed;z-index:20;top:11%;left:50%;transform:translateX(-50%);white-space:nowrap;font:900 clamp(22px,6vw,54px)/1.1 system-ui,sans-serif;color:#fff0bd;text-shadow:0 3px 5px #1b1210;letter-spacing:.04em;padding:.25em .54em;background:#2b1b15d9;border:1px solid #ffc375;border-radius:.35em;pointer-events:none} #goziraFinale[hidden]{display:none!important}
 #goziraHud{min-width:0;font:800 10px/1.2 system-ui,sans-serif;color:#ffd7b5}
 #goziraHud[hidden]{display:none!important}
 #goziraHud>i{display:block;position:relative;width:100%;height:5px;border-radius:3px;background:#342733;overflow:hidden;margin-top:2px}
@@ -303,7 +304,7 @@ body.garuda-cockpit-active #aim{display:none}
  </svg><div class="gxLiveAim"><i></i><i></i><i></i><i></i></div></div>
 <div id="garudaControls" hidden><button id="garudaLever" type="button">MAJU · TAHAN</button><button class="gxDir" id="garudaLeft" type="button" aria-label="Geser kiri">◀</button><button class="gxDir" id="garudaBack" type="button" aria-label="Mundur tanpa berbalik">▼</button><button class="gxDir" id="garudaRight" type="button" aria-label="Geser kanan">▶</button><button id="garudaPunch" style="grid-column:1" type="button">PUNCH [F]</button><button id="garudaCombo" type="button" data-caption="BOOST">BOOST [Spasi]</button><button id="garudaShoot" type="button" data-caption="">SHOOT [T]</button><button id="garudaEject" type="button" aria-label="Eject: keluar dari Garuda" aria-keyshortcuts="H">EJECT</button></div>
 
-<div id="hud" class="off">
+<div id="goziraFinale" hidden role="status"></div><div id="hud" class="off">
  <div id="top" class="pn"><div id="res" aria-label="Sumber daya"><span id="rW" class="resource" title="Kayu"><svg class="resourceIcon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 10l10-6c2.3-1.3 5-.2 6.8 2.4 1.5 2.5 1.2 5.1-.8 6.5l-9.9 6.2Z" fill="#ab6538" stroke="#502f21" stroke-width="1.4"/><path d="M8 11l10-6m-6 9 9-5" stroke="#e19755" stroke-width="1.1"/><ellipse cx="7.5" cy="14.9" rx="4.4" ry="5.1" transform="rotate(-27 7.5 14.9)" fill="#fed08a" stroke="#653d25" stroke-width="1.4"/><path d="M8.7 17c-1.4.7-2.9 0-3.5-1.5s0-2.6 1.1-3" fill="none" stroke="#b36737" stroke-width="1.2" stroke-linecap="round"/></svg><span class="resourceLabel">Kayu</span><b aria-label="Kayu">0</b></span><span id="rS" class="resource" title="Batu"><svg class="resourceIcon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M2 16l3-8 5-4 7 1 5 7-2 6-7 3-8-1Z" fill="#91a4bc" stroke="#203247" stroke-width="1.4" stroke-linejoin="round"/><path d="M5 8l8 2 4-5 5 7-9 1-8 7-3-4Z" fill="#c1d3e3"/><path d="M13 13l9-1-2 6-7 3-8-1Z" fill="#657b95"/><path d="M5 8l8 2 4-5M13 10v3l-8 7" fill="none" stroke="#526781" stroke-width="1.15"/></svg><span class="resourceLabel">Batu</span><b aria-label="Batu">0</b></span><span id="rI" class="resource" title="Rongsok"><svg class="resourceIcon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 3h3l1 2 2 1 2-.7 2 2-.7 2 1 2 2 1v3l-2 1-1 2 .7 2-2 2-2-.7-2 1-1 2H8l-1-2-2-1-2 .7-2-2 .7-2-1-2-2-1v-3l2-1 1-2-.7-2 2-2 2 .7 2-1Z" transform="translate(2 -1) scale(.95)" fill="#e6a95b" stroke="#623d25" stroke-width="1.6" stroke-linejoin="round"/><circle cx="11" cy="12" r="3.7" fill="#27364a" stroke="#ffe0a2" stroke-width="1.3"/><path d="M18 2l3 3-3 3-2-2-1-2Z" fill="#aabed0" stroke="#384d68" stroke-width="1.1"/></svg><span class="resourceLabel">Rongsok</span><b aria-label="Rongsok">0</b></span></div>
   <div id="wv"></div><div id="forestHud" hidden></div><div id="goziraHud" hidden><span id="goziraHPLabel"></span><i><b id="goziraHPBar"></b></i></div><div class="bar" id="core" title="Pos Komando"><i></i></div><button id="bGo" class="hide">⚔ MULAI GELOMBANG</button><div id="garudaStatus" hidden aria-label="Status Garuda"><div><b>HP</b><span id="gHudHP"></span><i id="gBarHP"></i></div><div><b>Fuel</b><span id="gHudFuel"></span><i id="gBarFuel"></i></div><div><b>Overheat</b><span id="gHudHeat"></span><i id="gBarHeat"></i></div><div id="gPilotStatus" hidden><b>HP GodaiX</b><span id="gHudPilot"></span><i id="gBarPilot"></i></div></div></div>
  <div id="cam"><button id="viewToggle" class="btn" type="button" aria-expanded="false" aria-controls="camMenu" aria-label="Buka menu View">View <span aria-hidden="true">▾</span></button><div id="camMenu" hidden aria-label="Menu kamera dan tampilan"><div id="garageCam" hidden><button class="btn" id="garudaChara" type="button">Chara</button><button class="btn" id="garudaCockpit" type="button">Cockpit</button></div><button class="btn" id="cFP" title="FP">👁</button><button class="btn" id="cLow" title="Bawah">⬇</button><button class="btn on" id="cTilt" title="Miring">◢</button><button class="btn" id="cTop" title="Atas">⬆</button><button class="btn" id="cL">⟲</button><button class="btn" id="cR">⟳</button><button class="btn" id="cIn">＋</button><button class="btn" id="cOut">－</button></div><button class="btn hide" id="mute">🔊</button></div>
@@ -1129,7 +1130,7 @@ function newNode(type,x,z,live){const rot=rnd(0,TAU),s=type==='wood'?rnd(.85,1.2
  const n={type,x,z,rot,s,parts,live,max:type==='wood'?14:type==='stone'?18:10,left:0,reg:0};n.left=n.max;putInst(parts,x,z,rot,s);
  for(const p of parts){if(d0(p,'l1')||d0(p,'l2')){const im=IN[p.d[0]];im.setColorAt(p.i,new T.Color().setHSL(.33+rnd(-.02,.03),.5,rnd(.2,.3)))}}
  if(live){
-   if(type==='wood'&&isForest()){n.forestTree=true;n.treeId=nodes.length;n.hp=n.treeMax=46;n.dead=false;}
+   if(isForest()&&(type==='wood'||type==='stone')){n.forestObstacle=true;n.forestTree=type==='wood';n.treeId=nodes.length;n.hp=n.treeMax=n.forestTree?46:92;n.hitR=n.s*(n.forestTree?.98:1.12);n.dead=false;}
    nodes.push(n);
   }return n}
 function d0(p,k){return p.d[0]===k}
@@ -1177,34 +1178,44 @@ const G={res:{wood:+Q.get('w')||34,stone:+Q.get('s')||12,scrap:+Q.get('i')||5},p
 const FOREST_CAVE={x:20,z:-22,halfW:4.8,minZ:-26.5,maxZ:-17,entryZ:-15.5};
 let stageChoice=bfPrefs().stage==='forest'?'forest':'fort',forestRoof=null;
 function forestRng(seed){let x=seed>>>0;return (a,b)=>{x=(Math.imul(x,1664525)+1013904223)>>>0;return a+(b-a)*(x/4294967296);};}
-const forestTreeAt=(x,z,r)=>{let t=null,best=r*r;for(const n of nodes){if(!n.forestTree||n.dead)continue;const d=(n.x-x)**2+(n.z-z)**2;if(d<best){best=d;t=n;}}return t;};
+const forestTreeAt=(x,z,r,treesOnly=false)=>{let t=null,best=r*r;for(const n of nodes){if(!n.forestObstacle||n.dead||(treesOnly&&!n.forestTree))continue;const d=(n.x-x)**2+(n.z-z)**2;if(d<best){best=d;t=n;}}return t;};
 function forestTreeAim(u,range,spread=.29){
  if(!isForest()||inCave(u))return null;
  let t=null,best=Infinity;
  const fx=Math.sin(u.fa),fz=Math.cos(u.fa);
  for(const n of nodes){
-  if(!n.forestTree||n.dead)continue;
+  if(!n.forestObstacle||n.dead)continue;
   const dx=n.x-u.x,dz=n.z-u.z,d=Math.hypot(dx,dz),f=dx*fx+dz*fz;
-  if(d>range||f<=0||Math.abs(dx*fz-dz*fx)>Math.max(.45,d*spread)||!lineClear(u.x,u.z,n.x,n.z,.24))continue;
-  if(d<best){best=d;t=n;}
+  if(d>range||f<=0||Math.abs(dx*fz-dz*fx)>Math.max(n.hitR||.45,d*spread)||!lineClear(u.x,u.z,n.x,n.z,.24))continue;
+  if(d-(n.hitR||0)<best){best=d-(n.hitR||0);t=n;}
  }return t;
 }
+function forestInterceptShot(u,t){
+ if(!isForest()||!t||t.forestObstacle)return t;
+ let best=t,reach=Math.hypot(t.x-u.x,t.z-u.z)-goziraBody(t),first=reach;
+ if(reach<=0)return t;
+ const a=Math.atan2(t.x-u.x,t.z-u.z),fx=Math.sin(a),fz=Math.cos(a);
+ for(const n of nodes){if(!n.forestObstacle||n.dead)continue;const dx=n.x-u.x,dz=n.z-u.z,f=dx*fx+dz*fz,r=n.hitR||1,side=dx*fz-dz*fx;
+  if(f<=.25||Math.abs(side)>=r)continue;const near=f-Math.sqrt(r*r-side*side);
+  if(near<first&&f<reach&&lineClear(u.x,u.z,n.x,n.z,.2)){first=near;best=n;}
+ }return best;
+}
 function forestPutStump(n){
- n.dead=true;n.hp=0;n.left=0;n.reg=0;nodeShow(n,.001);
+ n.dead=true;n.hp=0;n.left=0;n.reg=0;if(n.mesh)n.mesh.visible=false;else nodeShow(n,.001);
  const bark=n.parts.find(p=>p.d[0]==='trunk');if(bark)putInst([bark],n.x,n.z,n.rot,n.s*.48);
 }
 function forestRecordTrees(){
  if(!isForest()||G.forestTest)return;
  const sv=loadSave('forest');
  if(!sv||sv.forestSeed!==G.forestSeed)return;
- sv.forestCut=nodes.filter(n=>n.forestTree&&n.dead).map(n=>n.treeId);
+ sv.forestCut=nodes.filter(n=>n.forestObstacle&&n.dead).map(n=>n.treeId);
  try{localStorage.setItem(stageSaveKey('forest'),JSON.stringify(sv));}catch(e){}
 }
 function forestHitTree(n,d,src){
- if(!isForest()||!n?.forestTree||n.dead||d<=0||inCave(src))return false;
+ if(!isForest()||!n?.forestObstacle||n.dead||d<=0||inCave(src))return false;
  n.hp=Math.max(0,n.hp-d);
- if(n.hp<=0){forestPutStump(n);dust(n.x,1.3,n.z,0x67854c,12);sfx('crash');forestRecordTrees();}
- else{dust(n.x,.85,n.z,0xa88056,4);sfx('hit');}
+ if(n.hp<=0){forestPutStump(n);dust(n.x,1.3,n.z,n.forestTree?0x67854c:0xa7adb1,14);sfx('crash');forestRecordTrees();}
+ else{dust(n.x,.85,n.z,n.forestTree?0xa88056:0x9eaab1,5);sfx('hit');}
  return true;
 }
 const goziraBody=t=>t?.type==='gozira'?2.7:0;
@@ -1245,7 +1256,7 @@ function forestWorld(){
  for(const x of [15.8,17.4,19,20.6,22.2,23.8]){const m=new T.Mesh(new T.BoxGeometry(1.05,.026,.15),safeMat);m.position.set(x,.045,-17);g.add(m);}
  const lamp=(x,z)=>{add(g,.12,1.5,.12,0x705236,x,.75,z);const l=new T.Mesh(new T.OctahedronGeometry(.23),new T.MeshBasicMaterial({color:0x9affdb}));l.position.set(x,1.62,z);g.add(l);};
  lamp(16.3,-16.5);lamp(23.7,-16.5);
- for(const [x,z] of [[-22,-13],[-15,20],[8,29],[31,8],[-36,-6],[-11,-28]]){const m=rock(g,x,.65,z,2.7,1.2,.45,.82,Math.abs(x));m.material.color.setHex(0x40564b);}
+ for(const [x,z] of [[-22,-13],[-15,20],[8,29],[31,8],[-36,-6],[-11,-28]]){const m=rock(g,x,.65,z,2.7,1.2,.45,.82,Math.abs(x));m.material.color.setHex(0x40564b);nodes.push({type:'stone',x,z,mesh:m,parts:[],forestObstacle:true,treeId:nodes.length,hitR:2.45,hp:135,treeMax:135,dead:false,left:0,reg:0});}
  scene.add(mark(g));fieldDirty=true;
 }
 function forestEnter(){
@@ -1636,6 +1647,8 @@ function showGarudaServiceHammer(u,r,st){
  h.g.visible=true;h.head.getWorldPosition(h.tip);hand.getWorldPosition(h.wrist);
 }
 function updUnit(u,dt){
+ const knock=u.goziraKnock;if(knock?.left>0){goziraKnockStep(u,knock,dt,.5);if(u.down<=0){u.g.position.set(u.x,Math.max(0,Math.sin(Math.PI*knock.left/.48))*.78,u.z);u.g.rotation.z=knock.left*.68;return;}}
+ if(knock){u.goziraKnock=null;u.g.rotation.z=0;u.g.position.y=0;}
  const P=u.P;hideGarudaServiceHammer(u);let workNow=null;if(u.workGear){u.workGear.g.visible=false;if(u.workPose){P.armR.rotation.z=u.workPose.z;if(P.elbowR)P.elbowR.rotation.x=u.workPose.elbow;u.workPose=null}}if(u.down>0){endRide(u);lepasOjol(u)}if(u.ojT>0&&(u.ojT-=dt)<=0)lepasOjol(u);if(u.tf){tfStep(u,dt);return}if(u.down>0&&isForest()&&!G.forestTest){u.rec=0;u.dn=Math.min(1,(u.dn||0)+dt*5);u.g.rotation.x=-Math.PI/2*u.dn;u.g.position.set(u.x,.25,u.z);return;}if(u.down>0){let hp_=0;for(const q of units)if(q!==u&&q.kind==='squad'&&q.down<=0&&Math.hypot(q.x-u.x,q.z-u.z)<5)hp_++;let rate=4+Math.min(2,hp_)*4;for(const b of buildings)if(b.type==='hut'&&Math.hypot(b.x-u.x,b.z-u.z)<9){rate+=3;break}
   if(!units.some(q=>q.kind==='squad'&&q.down<=0))rate=0;
   u.rec=Math.min(100,(u.rec||0)+(G.forestTest?Math.max(18,rate):rate)*dt);u.dn=Math.min(1,(u.dn||0)+dt*5);recBar(u);
@@ -1715,9 +1728,9 @@ function updUnit(u,dt){
  else if(tz&&u.dmg>0&&!u.gxRush){const d=forestFightGap(u,tz);if(!(u===active&&cockpitPilot())&&(!dir||d>u.range*.2))turnTo(u,Math.atan2(tz.x-u.x,tz.z-u.z),dt,16);
   const fdA=Math.atan2(Math.sin(Math.atan2(tz.x-u.x,tz.z-u.z)-u.fa),Math.cos(Math.atan2(tz.x-u.x,tz.z-u.z)-u.fa));
   if(u.cd<=0&&!(u.rtn>0)&&d<=u.range+(u===active&&!u.ranged?1.8:.3)&&(u.ranged||Math.abs(fdA)<.75)&&(!rideGaruda||garudaSpend(rideGaruda,u.ranged?GARUDA_FUEL_COST.shoot:GARUDA_FUEL_COST.punch))){u.cd=u.cdMax*(u.kind==='squad'&&u!==active?(u.mode==='perisai'?(G.hh&&G.t-G.hh.t<3?.7:.85):u.mode==='pedang'?(G.hh&&G.t-G.hh.t<3?.6:.75):1):1);u.atk=.3;if(u.ranged&&u.mag){u.ammo--;if(u.ammo<=0){u.cd=u.reload;u.ammo=u.mag;u.rl=u.reload;dust(u.x,1.2,u.z,0xffe9a0,4)}}const dm=u.dmg*buff*(u.form>0?(u.key==='godaix'?1.25:2.2):1);
-   if(u.ranged){tracer(u.x+Math.sin(u.fa)*.6,1.3,u.z+Math.cos(u.fa)*.6,tz.x,1.1,tz.z);sfx('shot');hurtZ(tz,dm,u);if(u.key==='arman'){const t2=zs.find(q=>q!==tz&&!q.dead&&Math.hypot(q.x-tz.x,q.z-tz.z)<2.2);if(t2){tracer(u.x,1.3,u.z,t2.x,1.1,t2.z);hurtZ(t2,dm*.6,u)}}}
-   else{sfx('slash');u.lg=.18;{const sc=u.form>0?(u.key==="godaix"?0x9c47ef:0xff2a1a):0xffffff,sx0=u.x+Math.sin(u.fa)*.7,sz0=u.z+Math.cos(u.fa)*.7;tracer(sx0,1.6,sz0,tz.x,.9,tz.z,sc,3);tracer(sx0,.9,sz0,tz.x,1.5,tz.z,u.form>0?0xff9070:0xc8d8ff,2);dust(tz.x,1.1,tz.z,u.form>0?0xff4030:0xffffff,5)}if(u.key==='bayang')bayBasic(u,tz,dm);else if(u.key==='godaix'&&u.form>0)godaiXHit(u,tz,dm);else hurtZ(tz,dm,u);if(u.key==='bagas'||u.form>0&&u.key!=='godaix'){const rr=u.form>0?2.6:1.8;if(u.form>0)dust(tz.x,1,tz.z,0xc01818,3);for(const q of zs)if(q!==tz&&!q.dead&&Math.hypot(q.x-tz.x,q.z-tz.z)<rr&&Math.abs(Math.atan2(Math.sin(Math.atan2(q.x-u.x,q.z-u.z)-u.fa),Math.cos(Math.atan2(q.x-u.x,q.z-u.z)-u.fa)))<1.0)hurtZ(q,dm*.6,u)}}}}
- else if(gather&&u.gather>0&&!fieldService){let n=u.townJob?.kind==='gather'?u.townJob.target:null,bd=3.2;for(const q of n?[]:nodes)if(q.left>0){const d=Math.hypot(q.x-u.x,q.z-u.z);if(d<bd){bd=d;n=q}}
+   if(u.ranged){const hit=forestInterceptShot(u,tz);tracer(u.x+Math.sin(u.fa)*.6,1.3,u.z+Math.cos(u.fa)*.6,hit.x,1.1,hit.z);sfx('shot');hurtZ(hit,dm,u);if(hit===tz&&u.key==='arman'){const t2=zs.find(q=>q!==tz&&!q.dead&&Math.hypot(q.x-tz.x,q.z-tz.z)<2.2);if(t2){tracer(u.x,1.3,u.z,t2.x,1.1,t2.z);hurtZ(t2,dm*.6,u)}}}
+   else{sfx('slash');u.lg=.18;{const sc=u.form>0?(u.key==="godaix"?0x9c47ef:0xff2a1a):0xffffff,sx0=u.x+Math.sin(u.fa)*.7,sz0=u.z+Math.cos(u.fa)*.7;tracer(sx0,1.6,sz0,tz.x,.9,tz.z,sc,3);tracer(sx0,.9,sz0,tz.x,1.5,tz.z,u.form>0?0xff9070:0xc8d8ff,2);dust(tz.x,1.1,tz.z,u.form>0?0xff4030:0xffffff,5)}if(tz.forestObstacle)hurtZ(tz,dm,u);else if(u.key==='bayang')bayBasic(u,tz,dm);else if(u.key==='godaix'&&u.form>0)godaiXHit(u,tz,dm);else hurtZ(tz,dm,u);if(u.key==='bagas'||u.form>0&&u.key!=='godaix'){const rr=u.form>0?2.6:1.8;if(u.form>0)dust(tz.x,1,tz.z,0xc01818,3);for(const q of zs)if(q!==tz&&!q.dead&&Math.hypot(q.x-tz.x,q.z-tz.z)<rr&&Math.abs(Math.atan2(Math.sin(Math.atan2(q.x-u.x,q.z-u.z)-u.fa),Math.cos(Math.atan2(q.x-u.x,q.z-u.z)-u.fa)))<1.0)hurtZ(q,dm*.6,u)}}}}
+ else if(gather&&u.gather>0&&!fieldService&&!isForest()){let n=u.townJob?.kind==='gather'?u.townJob.target:null,bd=3.2;for(const q of n?[]:nodes)if(q.left>0){const d=Math.hypot(q.x-u.x,q.z-u.z);if(d<bd){bd=d;n=q}}
   if(n){workNow=n.type;turnTo(u,Math.atan2(n.x-u.x,n.z-u.z),dt);u.gt+=dt*u.gather*(u.buff>0?1.3:1);u.atk=.3;if(u.gt>=.9){u.gt=0;n.left--;const k=n.type==='wood'?'wood':n.type==='stone'?'stone':'scrap';G.res[k]+=1;bump(k);sfx('gather');dust(n.x,.8,n.z,k==='wood'?0x8a5a30:0x9a9a9a,2);
     nodeShow(n,.35+.65*n.left/n.max);if(n.left<=0){if(n.forestTree)forestHitTree(n,n.hp,u);else{nodeShow(n,.001);n.reg=n.type==='scrap'?200:120;}u.node=null;IN[n.parts[0].d[0]].instanceMatrix.needsUpdate=true}}}}
  if(u.hop)hopStep(u,dt);
@@ -1922,7 +1935,7 @@ function bayTick(){
 
 function hurtU(u,d,source){if(u.down>0||u.tf||inCave(u))return;const mech=pilotedGaruda(u);if(mech){garudaHit(mech,d);return}if(garudaIntercept(u,source,d))return;const before=u.hp;if(u.kind==='squad')d*=HERO_DEF;if(u.key==='bayang')d*=.8;if(u.key==='godaix'&&u.form>0)d*=.75;if(u.key==='godai')if(u.form>0)d*=.65;u.hp-=d;if(u.key==='bayang'&&source)bayDispersion(u,source,before-Math.max(0,u.hp));dust(u.x,1,u.z,0xcc2222,2);if(u.hp<=0&&u.key==='godai'&&u.form>0){u.hp=1;startTf(u,true);return}if(u.hp<=0){if(u.key==='godaix'&&u.form>0)godaiXEnd(u);u.hp=0;u.down=99;u.rec=0;u.dn=0;sfx('bad');toast(u.name+' pingsan! Pulihkan sampai 100% (dekati temannya agar lebih cepat)')}}
 // ---------- zombies
-const ZS={gozira:{hp:7200,spd:.82,dmg:53,cd:3.4,sc:1,r:3.1,bf:4},biasa:{hp:55,spd:2.1,dmg:9,cd:1,sc:1,r:.5,bf:1},lari:{hp:32,spd:4.3,dmg:7,cd:.8,sc:.88,r:.45,bf:1},besar:{hp:320,spd:1.5,dmg:30,cd:1.4,sc:1.7,r:.9,bf:2},brutal:{hp:150,spd:3.1,dmg:17,cd:.9,sc:1.2,r:.6,bf:1.6},algojo:{hp:1600,spd:3.6,dmg:30,cd:1.0,sc:1.45,r:.7,bf:2},batu:{hp:950,spd:2.4,dmg:28,cd:1.3,sc:1.0,r:.6,bf:2},jagal:{hp:850,spd:3.4,dmg:26,cd:1.0,sc:1.45,r:.7,bf:2},sentaur:{hp:900,spd:3.8,dmg:27,cd:1.1,sc:1.3,r:.7,bf:2},raja:{hp:2600,spd:1.3,dmg:70,cd:1.3,sc:2.5,r:1.2,bf:3}};
+const ZS={gozira:{hp:14000,spd:.75,dmg:63,cd:3.4,sc:1,r:3.1,bf:4},biasa:{hp:55,spd:2.1,dmg:9,cd:1,sc:1,r:.5,bf:1},lari:{hp:32,spd:4.3,dmg:7,cd:.8,sc:.88,r:.45,bf:1},besar:{hp:320,spd:1.5,dmg:30,cd:1.4,sc:1.7,r:.9,bf:2},brutal:{hp:150,spd:3.1,dmg:17,cd:.9,sc:1.2,r:.6,bf:1.6},algojo:{hp:1600,spd:3.6,dmg:30,cd:1.0,sc:1.45,r:.7,bf:2},batu:{hp:950,spd:2.4,dmg:28,cd:1.3,sc:1.0,r:.6,bf:2},jagal:{hp:850,spd:3.4,dmg:26,cd:1.0,sc:1.45,r:.7,bf:2},sentaur:{hp:900,spd:3.8,dmg:27,cd:1.1,sc:1.3,r:.7,bf:2},raja:{hp:2600,spd:1.3,dmg:70,cd:1.3,sc:2.5,r:1.2,bf:3}};
 const ELITE={algojo:1,batu:1,jagal:1,sentaur:1};
 const ELN={algojo:'Algojo',batu:'Raksasa Batu',jagal:'Jagal',sentaur:'Sentaur'};
 function eliteInit(q){const P=q.P,t=q.type;q.el=1;q.spd0=q.spd;q.pny=new Set();q.marks=new Map();q.ward=0;q.immCd=0;q.smCd=4;q.spinCd=0;q.bsk=0;q.rage=0;q.eT=rnd(3,6);q.cab=0;q.chg=0;q.de=rnd(2,4);q.grow=0;q.gT=rnd(10,14);q.qk=rnd(6,9);q.tree=0;q.broke=0;q.imm=0;
@@ -1985,19 +1998,19 @@ function spawnZ(type,side){const s=ZS[type],h=makeZombie(type),e=57;let x,z;cons
  if(type==='gozira'&&G.forestTest){x=1;z=18;} 
  h.g.scale.setScalar(s.sc);h.g.position.set(x,0,z);scene.add(h.g);if(type==='gozira'){G.gozira=null;toast('GOZIRA · Raksasa Hutan');sfx('horn');}
  const sc=isForest()?.78+G.wave*.052:1+G.wave*.11,ds=isForest()?.88+G.wave*.035:1+G.wave*.05;
- const q={type,g:h.g,P:h.parts,x,z,hp:s.hp*sc,max:s.hp*sc,spd:s.spd*rnd(.9,1.12)*(1+Math.min(.25,G.wave*.02)),dmg:s.dmg*ds,cd:rnd(0,.6),s,ph:rnd(0,6),dead:0,stun:0,tg:null,tgT:0,nx:0,nz:0,navT:0,fa:0,bar:null,kx:0,kz:0};zs.push(q);if(type==='gozira'){G.gozira=q;q.fireAt=G.t+3.0;}if(ELITE[type])eliteInit(q);return q}
-function hurtZ(q,d,src){if(q.dead||inCave(src))return;if(q.forestTree){forestHitTree(q,d,src);return;}if(q.type==='gozira'&&G.t>=(q.exposedUntil||0))d*=.72;
+ const q={type,g:h.g,P:h.parts,x,z,hp:s.hp*sc,max:s.hp*sc,spd:s.spd*rnd(.9,1.12)*(1+Math.min(.25,G.wave*.02)),dmg:s.dmg*ds,cd:rnd(0,.6),s,ph:rnd(0,6),dead:0,stun:0,tg:null,tgT:0,nx:0,nz:0,navT:0,fa:0,bar:null,kx:0,kz:0};zs.push(q);if(type==='gozira'){G.gozira=q;q.fireAt=G.t+2.5;q.sweepAt=G.t+3.5;}if(ELITE[type])eliteInit(q);return q}
+function hurtZ(q,d,src){if(q.dead||G.phase==='goziraVictory'||inCave(src))return;if(q.forestObstacle){forestHitTree(q,d,src);return;}if(q.type==='gozira')d*=G.t<(q.exposedUntil||0)?.88:.48;
   // FOLLOW assists the owner’s actual hits, never a teammate’s or its own.
   if(d>0&&garuda?.owner===src&&garuda.mode==='support'&&garuda.order==='follow')garuda.followAssist={target:q,until:G.t+1.4};
   if(q.type==='algojo'){if(src&&src.kind==='squad'){q.pny.add(src);if(q.bsk>0)markHit(q,src)}if(q.imm>0){const a=Math.min(q.ward,d*.9);q.ward-=a;d-=a;dust(q.x,1.6,q.z,0x9fd8ff,2);if(q.spinCd<=0&&!q.slam&&Math.random()<.5){q.spinCd=8;q.spin=1}if(q.ward<=0)algoBreak(q)}else if(q.rage>0)d*=.4}q.hp-=d;dust(q.x,1.1,q.z,0x6a1a1a,3);sfx('hit');const dx=q.x-src.x,dz=q.z-src.z,l=Math.hypot(dx,dz)||1,k=q.s.bf>1?.3:(src&&src.ranged===false?.8:1.3);q.kx+=dx/l*k;q.kz+=dz/l*k;
- if(q.s.bf>1)barFor(q,q.hp/q.max,q.type==='gozira'?12.4:3.6*q.s.sc);if(q.hp<=0){q.dead=.01;G.kills++;if(q.bar){scene.remove(q.bar);q.bar=null}if(q.marks)algoClear(q,true);if(Math.random()<.22){G.res.wood+=1;bump('wood')}}}
+ if(q.s.bf>1)barFor(q,q.hp/q.max,q.type==='gozira'?12.4:3.6*q.s.sc);if(q.hp<=0){q.dead=.01;G.kills++;if(q.bar){scene.remove(q.bar);q.bar=null}if(q.marks)algoClear(q,true);if(q.type==='gozira'&&isForest()&&G.wave===10){goziraVictoryStart(q);return;}if(Math.random()<.22){G.res.wood+=1;bump('wood')}}}
 function forestEnemyTreeStrike(q,dt,tx,tz){
  if(!isForest()||q.stun>0)return;
  q.treeCd=(q.treeCd||0)-dt;if(q.treeCd>0)return;
  const dx=tx-q.x,dz=tz-q.z,d=Math.hypot(dx,dz)||1,t=forestTreeAt(q.x+dx/d*.80,q.z+dz/d*.80,q.s.r+.95);
  if(t&&forestHitTree(t,q.dmg*(q.s.bf>1?1.6:1),q)){q.treeCd=1.2;q.P.armR.rotation.x=-2.2;}
 }
-const GOZIRA_BREATH_REACH=20,GOZIRA_BREATH_ANGLE=.32;
+const GOZIRA_BREATH_REACH=25,GOZIRA_BREATH_ANGLE=.40,GOZIRA_SWEEP_RANGE=8.7,GOZIRA_BURN_LIFE=8.5;
 let goziraBurnGeo=null;
 function goziraFireLane(q,x,z,heading,length=GOZIRA_BREATH_REACH){
  const dx=x-q.x,dz=z-q.z,fx=Math.sin(heading),fz=Math.cos(heading),f=dx*fx+dz*fz,lat=Math.abs(dx*fz-dz*fx);
@@ -2007,12 +2020,12 @@ function goziraScorch(x,z,r){
  if(caveSafe(x,z)||blocked(x,z,.2,true))return;
  const burns=G.goziraBurns||(G.goziraBurns=[]);
  const prior=burns.find(p=>Math.hypot(p.x-x,p.z-z)<1.55);
- if(prior){prior.life=Math.max(prior.life,4.8);return;}
- if(burns.length>=16)return;
+ if(prior){prior.life=GOZIRA_BURN_LIFE;return;}
+ if(burns.length>=28){const dropped=burns.shift();scene.remove(dropped.m);dropped.m.material.dispose();}
  goziraBurnGeo=goziraBurnGeo||new T.CircleGeometry(1,14);
  const m=new T.Mesh(goziraBurnGeo,new T.MeshBasicMaterial({color:0xdc5427,transparent:true,opacity:.28,depthWrite:false}));
  m.rotation.x=-Math.PI/2;m.scale.setScalar(r);m.position.set(x,.045,z);scene.add(m);
- burns.push({x,z,r,m,life:4.8});
+ burns.push({x,z,r,m,life:GOZIRA_BURN_LIFE});
 }
 function goziraGroundTick(dt){
  const burns=G.goziraBurns;if(!burns?.length)return;
@@ -2024,18 +2037,20 @@ function goziraGroundTick(dt){
  G.goziraGroundPulse=(G.goziraGroundPulse||0)-dt;
  if(G.goziraGroundPulse>0)return;G.goziraGroundPulse=.43;
  for(const p of burns)dust(p.x,.18,p.z,0xff8732,2);
- for(const u of units)if(u.down<=0&&!inCave(u)&&burns.some(p=>Math.hypot(u.x-p.x,u.z-p.z)<p.r))hurtU(u,8,G.gozira);
+ const r=garuda;if(r&&['parked','support'].includes(r.mode)&&!inCave(r.g.position)&&burns.some(p=>Math.hypot(r.x-p.x,r.z-p.z)<p.r))garudaHit(r,12);
+ for(const u of units)if(u.down<=0&&!inCave(u)&&burns.some(p=>Math.hypot(u.x-p.x,u.z-p.z)<p.r))hurtU(u,12,G.gozira);
  for(const n of nodes)if(n.forestTree&&!n.dead&&burns.some(p=>Math.hypot(n.x-p.x,n.z-p.z)<p.r))forestHitTree(n,10,G.gozira);
 }
 function goziraBreathPulse(q,b,enraged){
  const a=b.heading,fx=Math.sin(a),fz=Math.cos(a);
- for(const u of units)if(u.down<=0&&goziraFireLane(q,u.x,u.z,a))hurtU(u,enraged?15:12,q);
+ for(const u of units)if(u.down<=0&&goziraFireLane(q,u.x,u.z,a))hurtU(u,enraged?22:17,q);
+ const r=garuda;if(r&&['parked','support'].includes(r.mode)&&goziraFireLane(q,r.x,r.z,a))garudaHit(r,enraged?22:17);
  for(const n of nodes)if(n.forestTree&&!n.dead&&goziraFireLane(q,n.x,n.z,a)){
   forestHitTree(n,enraged?31:25,q);goziraScorch(n.x,n.z,1.8);
  }
- if(b.pulses++%2===0)for(const [d,side] of [[6,0],[10,1.5],[10,-1.5],[14,0],[17,2.4],[17,-2.4]]){
+ if(b.pulses++%2===0)for(const [d,side] of [[5,0],[9,0],[9,3],[9,-3],[13,0],[13,3.8],[13,-3.8],[17,0],[17,4.8],[17,-4.8],[21,0],[21,5.9],[21,-5.9],[24,3],[24,-3]]){
   const x=q.x+fx*d+fz*side,z=q.z+fz*d-fx*side;
-  if(goziraFireLane(q,x,z,a))goziraScorch(x,z,1.8);
+  if(goziraFireLane(q,x,z,a))goziraScorch(x,z,2.55);
  }
 }
 function goziraBreathDraw(q,b,enraged){
@@ -2048,33 +2063,81 @@ function goziraBreathDraw(q,b,enraged){
   dust(q.x+fx*2.9,9.5,q.z+fz*2.9,0xffb154,4);return;
  }
  const x=q.x+fx*3.1,z=q.z+fz*3.1;
- for(const [d,side,y] of [[7,-.6,5],[12,1.6,2.5],[17,-2.0,.6],[19,2.3,.4]]){
+ for(const [d,side,y] of [[7,-.6,5],[12,1.6,2.5],[17,-3.0,.6],[21,4.6,.4],[24,-5.2,.4]]){
   const tx=q.x+fx*d+fz*side,tz=q.z+fz*d-fx*side;
   if(goziraFireLane(q,tx,tz,a)){tracer(x,9.3,z,tx,y,tz,hot,7);dust(tx,y,tz,d<12?0xffd071:hot,4);}
  }
  dust(x,9.4,z,0xffcd62,6);
 }
+function goziraKnock(q,u){
+ const dx=u.x-q.x,dz=u.z-q.z,d=Math.hypot(dx,dz);
+ const a=d>.08?Math.atan2(dx,dz):q.fa;
+ return {x:Math.sin(a),z:Math.cos(a),left:.48};
+}
+function goziraKnockStep(o,k,dt,r){
+ const n=Math.min(dt,k.left),v=4+39*k.left;
+ for(let i=0;i<Math.max(1,Math.ceil(n*v/.22));i++){
+  const step=n*v/Math.max(1,Math.ceil(n*v/.22));
+  moveBody(o,k.x*step,k.z*step,r,true);
+ }
+ k.left-=n;
+}
+function goziraSweepHit(q,enraged){
+ for(const u of units){
+  if(u.down>0||inCave(u)||Math.hypot(u.x-q.x,u.z-q.z)>GOZIRA_SWEEP_RANGE||!lineClear(q.x,q.z,u.x,u.z,.15))continue;
+  const r=pilotedGaruda(u);
+  hurtU(u,q.dmg*(enraged?1.35:1.16),q);
+  u.goziraKnock=goziraKnock(q,u);u.dest=null;u.forestTreeGoal=null;
+  if(r?.combo){r.combo=null;r.boostQueue=0;r.comboCd=G.t+2.8;r.attackPose=null;}
+ }
+ const r=garuda;
+ if(r&&['parked','support'].includes(r.mode)&&!inCave(r.g.position)&&Math.hypot(r.x-q.x,r.z-q.z)<=GOZIRA_SWEEP_RANGE&&lineClear(q.x,q.z,r.x,r.z,.15)){
+  garudaHit(r,q.dmg*(enraged?1.35:1.16));if(garuda===r)r.goziraKnock=goziraKnock(q,r);
+ }
+ for(const n of nodes)if(n.forestTree&&!n.dead&&Math.hypot(n.x-q.x,n.z-q.z)<GOZIRA_SWEEP_RANGE&&lineClear(q.x,q.z,n.x,n.z,.15))forestHitTree(n,n.hp,q);
+ dust(q.x,1,q.z,0xffc681,25);sfx('crash');
+}
+function goziraSweepDraw(q,phase){
+ for(let i=0;i<20;i++){
+  const a=6.2832*i/20,b=6.2832*(i+1)/20,r=GOZIRA_SWEEP_RANGE;
+  const x=q.x+Math.sin(a)*r,z=q.z+Math.cos(a)*r;
+  if(!caveSafe(x,z))tracer(x,.18,z,q.x+Math.sin(b)*r,.18,q.z+Math.cos(b)*r,phase?0xffe0a8:0xff773d,phase?4:2);
+ }
+}
 function updGozira(q,dt){
  const P=q.P,goal=forestEnemyGoal(q),dx=goal[0]-q.x,dz=goal[1]-q.z,gap=Math.hypot(dx,dz),heading=Math.atan2(dx,dz);
  const enraged=q.hp<=q.max*.45;
- if(enraged&&!q.enraged){q.enraged=true;toast('GOZIRA murka! Napas api makin sering.');sfx('horn');}
+ if(enraged&&!q.enraged){q.enraged=true;toast('GOZIRA murka! Api dan sapuan ekor makin sering.');sfx('horn');}
  q.cd-=dt;let move=false;
+ const sweepNear=units.some(u=>u.down<=0&&!inCave(u)&&Math.hypot(u.x-q.x,u.z-q.z)<GOZIRA_SWEEP_RANGE);
  const danger=units.some(u=>u.down<=0&&!inCave(u)&&Math.hypot(u.x-q.x,u.z-q.z)<6.0);
- const fireLaneTarget=u=>u&&u.down<=0&&!inCave(u)&&Math.hypot(u.x-q.x,u.z-q.z)>=2.7&&Math.hypot(u.x-q.x,u.z-q.z)<=22.5;
+ const fireLaneTarget=u=>u&&u.down<=0&&!inCave(u)&&Math.hypot(u.x-q.x,u.z-q.z)>=2.7&&Math.hypot(u.x-q.x,u.z-q.z)<=GOZIRA_BREATH_REACH+.5;
  const fireTarget=fireLaneTarget(active)?active:units.find(fireLaneTarget);
  const tracker=q.breath?.target;
  const aimHeading=fireLaneTarget(tracker)?Math.atan2(tracker.x-q.x,tracker.z-q.z):q.breath?.heading??heading;
- if(!q.breath)turnTo(q,heading,dt,2.1);
- else if(q.breath.phase==='wind'&&q.breath.left>.55)turnTo(q,aimHeading,dt,4.1);
- if(q.breath){
+ if(!q.breath&&!q.sweep)turnTo(q,heading,dt,2.1);
+ else if(q.breath?.phase==='wind'&&q.breath.left>.55)turnTo(q,aimHeading,dt,4.1);
+ if(q.sweep){
+  const w=q.sweep;w.left-=dt;w.fx-=dt;
+  if(w.phase==='wind'){
+   P.body.rotation.y=.52*(1-Math.max(0,w.left)/w.start);
+   if(w.fx<=0){goziraSweepDraw(q,false);w.fx=.20;}
+   if(w.left<=0){w.phase='swing';w.left=.54;w.fx=0;}
+  }else{
+   const p=clamp(1-w.left/.54,0,1);
+   P.body.rotation.y=.52-TAU*p;
+   if(!w.hit&&p>=.43){w.hit=true;goziraSweepDraw(q,true);goziraSweepHit(q,enraged);}
+   if(w.left<=0){q.sweep=null;P.body.rotation.y=0;q.sweepAt=G.t+(enraged?5.0:7.6);}
+  }
+ }else if(q.breath){
   const b=q.breath;b.left-=dt;
   if(b.phase==='wind'&&b.left>.55)b.heading=q.fa;
   q.fa=b.heading;b.fx-=dt;P.jaw.rotation.x=b.phase==='wind'?.18:.34;
   if(b.fx<=0){goziraBreathDraw(q,b,enraged);b.fx=b.phase==='wind'?.20:.12;}
-  if(b.phase==='wind'&&b.left<=0){b.phase='fire';b.left=enraged?2.65:2.15;b.hit=0;sfx('crash');toast('GOZIRA menyemburkan api!');}
+  if(b.phase==='wind'&&b.left<=0){b.phase='fire';b.left=enraged?3.10:2.65;b.hit=0;sfx('crash');toast('GOZIRA menyemburkan api!');}
   if(b.phase==='fire'){
    b.hit-=dt;if(b.hit<=0){goziraBreathPulse(q,b,enraged);b.hit=.24;}
-   if(b.left<=0){q.breath=null;q.fireAt=G.t+(enraged?5.7:9);q.exposedUntil=G.t+2.6;P.jaw.rotation.x=0;toast('GOZIRA kelelahan. Serang sekarang!');}
+   if(b.left<=0){q.breath=null;q.fireAt=G.t+(enraged?4.6:7.2);q.exposedUntil=G.t+2.35;P.jaw.rotation.x=0;toast('Armor GOZIRA melemah. Serang sekarang!');}
   }
  }else if(q.stomp){
   q.wind-=dt;P.body.position.y=3.8+Math.max(0,q.wind)*.54;P.armL.rotation.x=-.8;P.armR.rotation.x=-.8;
@@ -2083,6 +2146,8 @@ function updGozira(q,dt){
    for(const u of units)if(u.down<=0&&!inCave(u)&&Math.hypot(u.x-q.x,u.z-q.z)<6.2)hurtU(u,q.dmg,q);
    for(const n of nodes)if(n.forestTree&&!n.dead&&Math.hypot(n.x-q.x,n.z-q.z)<6)forestHitTree(n,n.hp,q);
   }
+ }else if(sweepNear&&G.t>=q.sweepAt){
+  const start=enraged?.96:1.25;q.sweep={phase:'wind',left:start,start,fx:0,hit:false};toast('GOZIRA bersiap menyapu! Keluar dari lingkaran.');sfx('horn');
  }else if(fireTarget&&G.t>=q.fireAt){
   q.breath={phase:'wind',target:fireTarget,heading:q.fa,left:enraged?1.12:1.52,fx:0,hit:0,pulses:0};
   toast('GOZIRA menarik napas. Keluar dari jalur api!');sfx('horn');
@@ -2097,13 +2162,14 @@ function updGozira(q,dt){
  q.ph+=move?dt*2:0;const w=Math.sin(q.ph),k=move?.29:0;
  P.legL.rotation.x=w*k;P.legR.rotation.x=-w*k;P.tail.rotation.y=.18*Math.sin(q.ph*.65);
  if(!q.stomp){P.armL.rotation.x=-w*k;P.armR.rotation.x=w*k;P.body.position.y=3.8+(move?Math.abs(w)*.18:0);}
- const tr=forestTreeAt(q.x+Math.sin(q.fa)*1.3,q.z+Math.cos(q.fa)*1.3,3.7);
+ const tr=forestTreeAt(q.x+Math.sin(q.fa)*1.3,q.z+Math.cos(q.fa)*1.3,3.7,true);
  if(move&&tr)forestHitTree(tr,tr.hp,q);q.kx=q.kz=0;
  q.g.position.set(q.x,0,q.z);q.g.rotation.y=q.fa;
  barFor(q,q.hp/q.max,12.4);
  return false;
 }
 function updZ(q,dt){const P=q.P;
+ if(G.phase==='goziraVictory')return false;
  if(q.dead){q.dead+=dt;q.g.rotation.x=-Math.min(1.5,q.dead*4);q.g.position.y=-Math.max(0,q.dead-.7)*1.5;if(q.dead>1.4){scene.remove(q.g);return true}return false}
  if(q.type==='gozira')return updGozira(q,dt);
  q.cd-=dt;q.stun=Math.max(0,q.stun-dt);
@@ -2157,12 +2223,12 @@ function genPlan(k){const P=[];const ring=(h,wt,gates)=>{const gs=new Set(gates.
  else return null;return P}
 const SAVEK='benteng_fajar_save_v1';
  const stageSaveKey=stage=>stage==='forest'?SAVEK+'_forest':SAVEK;
-function saveGame(){try{if(G.over||!active||G.forestTest)return;const sv={v:1,stage:G.stage||'fort',forestSeed:isForest()?G.forestSeed:null,forestCut:isForest()?nodes.filter(n=>n.forestTree&&n.dead).map(n=>n.treeId):[],ts:Date.now(),picks:PICK.slice(),wave:G.wave,res:G.res,kills:G.kills,built:G.built,endless:G.endless,core:coreObj.hp,playT:G.t,plan:G.planKind||'manual',
+function saveGame(){try{if(G.over||!active||G.forestTest)return;const sv={v:1,stage:G.stage||'fort',forestSeed:isForest()?G.forestSeed:null,forestCut:isForest()?nodes.filter(n=>n.forestObstacle&&n.dead).map(n=>n.treeId):[],ts:Date.now(),picks:PICK.slice(),wave:G.wave,res:G.res,kills:G.kills,built:G.built,endless:G.endless,core:coreObj.hp,playT:G.t,plan:G.planKind||'manual',
  units:units.filter(u=>u.kind==='squad'||u.role==='fighter').map(u=>({k:u.key,hp:u.hp,ko:isForest()&&u.down>0,x:u.x,z:u.z,m:u.mode})),
  blds:buildings.filter(b=>b.hp>0).map(b=>({t:b.type,cx:b.cx,cz:b.cz,hp:b.hp}))};localStorage.setItem(stageSaveKey(G.stage),JSON.stringify(sv))}catch(e){}}
 const validPickCount=xs=>Array.isArray(xs)&&xs.length>=1&&xs.length<=4&&new Set(xs).size===xs.length&&xs.every(k=>SPECS[k]);
 function loadSave(stage=G.stage||stageChoice){try{const v=JSON.parse(localStorage.getItem(stageSaveKey(stage))||'null');return v&&v.v===1&&validPickCount(v.picks)?v:null}catch(e){return null}}
-function restoreSave(sv){if(isForest()){const cut=new Set(sv.forestCut||[]);for(const n of nodes)if(n.forestTree&&cut.has(n.treeId))forestPutStump(n);}G.planKind=isForest()?'manual':sv.plan||'manual';G.plan=isForest()?null:genPlan(G.planKind);G.wave=sv.wave;Object.assign(G.res,sv.res);G.kills=sv.kills||0;G.endless=!!sv.endless;coreObj.hp=Math.min(coreObj.max,sv.core||coreObj.max);
+function restoreSave(sv){if(isForest()){const cut=new Set(sv.forestCut||[]);for(const n of nodes)if(n.forestObstacle&&cut.has(n.treeId))forestPutStump(n);}G.planKind=isForest()?'manual':sv.plan||'manual';G.plan=isForest()?null:genPlan(G.planKind);G.wave=sv.wave;Object.assign(G.res,sv.res);G.kills=sv.kills||0;G.endless=!!sv.endless;coreObj.hp=Math.min(coreObj.max,sv.core||coreObj.max);
  for(const d of sv.blds){const b=addBuilding(d.t,d.cx,d.cz,true);if(b){b.hp=Math.min(b.max,d.hp)}}G.built=sv.built||G.built;
  if(sv.lost)coreObj.hp=Math.max(coreObj.hp,coreObj.max*.7);for(const d of sv.units){const u=units.find(q=>q.key===d.k);if(u){const ko=isForest()&&d.ko;u.hp=ko?0:sv.lost?u.max:Math.max(u.max*.35,d.hp);if(ko){u.down=99;u.rec=0;u.dn=1;}u.x=d.x;u.z=d.z;if(u.kind==='squad'&&d.m)u.mode=d.m}}
  startPrep();recompute();toast('Permainan dilanjutkan · gelombang '+(sv.wave+1))}
@@ -2180,6 +2246,59 @@ function startWave(){if(isForest()&&G.wave>=10)return;saveGame();G.wave++;
  list.sort(()=>Math.random()-.5);if(n===10)list.push('raja');if(n>=3){const E=['algojo','jagal','batu','sentaur'];list.push(E[(n-3)%4]);if(n>=8)list.push(E[(n-1)%4])}if(n>10&&n%3===1)list.push('raja');
  G.queue=list.map((t,i)=>({t:i/list.length*dur,type:t,side:sides[i%ns]}));G.waveT=0;G.phase='wave';
  toast('GELOMBANG '+n+' — zombie dari '+sides.map(s=>SIDE[s]).join(' & '));sfx('horn');say('Dika','Awas! Kamera menangkap pergerakan dari '+sides.map(s=>SIDE[s]).join(' dan ')+'.')}
+const GOZIRA_VICTORY_TIME=6.0;
+function goziraCheerSound(){
+ if(muted)return;
+ for(let i=0;i<14;i++)setTimeout(()=>{
+  if(muted||G.phase!=='goziraVictory')return;
+  const p=185+i%5*37;noise(.20,.036,750+i*80);tone(p,.25+(i%3)*.075,'triangle',.072,1.57);tone(p*1.51,.19,'sine',.024,1.37);
+ },i*73);
+}
+function goziraVictoryStart(q){
+ if(G.goziraVictory||G.over)return;
+ const a=Math.atan2((active?.x??q.x)-q.x,(active?.z??q.z)-q.z),camA=a+.68;
+ const team=units.filter(u=>u.down<=0);
+ for(const b of G.goziraBurns||[]){scene.remove(b.m);b.m.material.dispose();}
+ G.goziraBurns=[];q.breath=q.sweep=null;G.phase='goziraVictory';
+ G.goziraVictory={q,team,t:0,a,camA,landed:false,cheered:false};
+ q.P.body.rotation.y=0;q.P.tail.rotation.set(0,0,0);
+ document.body.classList.remove('garuda-cockpit-active');
+ for(const id of ['garudaGlass','garudaControls'])$(id).hidden=true;
+ $('hud').classList.add('off');$('toast').classList.add('hide');$('say').classList.add('hide');
+ marker.visible=false;
+ if(garuda?.mode==='pilot'){garuda.owner.g.visible=true;garuda.g.visible=false;}
+ const label=$('goziraFinale');label.hidden=false;label.textContent='GOZIRA TUMBANG';
+ cam.position.set(q.x+Math.sin(camA)*23,12.5,q.z+Math.cos(camA)*23);
+ cam.lookAt(q.x,4.8,q.z);
+}
+function goziraVictoryTick(dt){
+ const v=G.goziraVictory,q=v.q,P=q.P;v.t=Math.min(GOZIRA_VICTORY_TIME,v.t+dt);
+ const t=v.t,fall=clamp((t-.42)/1.44,0,1),lean=Math.min(1.50,fall*fall*1.55);
+ const flop=(1-fall)*Math.sin(t*14)*.13;
+ q.g.rotation.set(-lean, q.fa, flop);
+ q.g.position.y=-.64*fall;
+ P.jaw.rotation.x=.36*(1-fall);P.armL.rotation.x=-.72*Math.sin(fall*Math.PI);P.armR.rotation.x=P.armL.rotation.x;
+ if(fall>=1&&!v.landed){v.landed=true;dust(q.x,1,q.z,0xc7a485,36);dust(q.x-Math.sin(q.fa)*5,.45,q.z-Math.cos(q.fa)*5,0xb8a58a,28);sfx('crash');tone(63,.54,'triangle',.12,.48);}
+ if(t>=2.17){
+  if(!v.cheered){v.cheered=true;$('goziraFinale').textContent='GOZIRA KALAH!';goziraCheerSound();}
+  v.team.forEach((u,i)=>{
+   const n=v.team.length,ang=v.a+(i-(n-1)/2)*Math.min(.32,1.65/Math.max(1,n-1)),r=7.1+(i%2)*1.35;
+   const x=clamp(q.x+Math.sin(ang)*r,-ARENA+1,ARENA-1),z=clamp(q.z+Math.cos(ang)*r,-ARENA+1,ARENA-1);
+   const beat=(t-2.17)*8.2+i*.66;
+   u.g.visible=true;
+   u.g.position.set(blocked(x,z,.45,true)?u.x:x,.49*Math.max(0,Math.sin(beat)),blocked(x,z,.45,true)?u.z:z);
+   u.g.rotation.set(0,v.camA+Math.PI*.06,Math.sin(beat)*.10);
+   u.P.body.rotation.set(0,0,.10*Math.sin(beat));
+   u.P.armL.rotation.set(-2.33-.39*Math.sin(beat),0,-.42);
+   u.P.armR.rotation.set(-2.33+.39*Math.sin(beat),0,.42);
+  });
+ }
+ const a=v.camA-.37*clamp(t/6,0,1),dist=23-2.4*clamp(t/6,0,1),shake=v.landed&&t<2.17?Math.sin(t*53)*.16:0;
+ const fx=Math.sin(v.a),fz=Math.cos(v.a),focus=2.15*clamp((t-1.7)/.8,0,1);
+ cam.position.set(q.x+Math.sin(a)*dist,12.5+shake,q.z+Math.cos(a)*dist);
+ cam.lookAt(q.x+fx*focus,4.8-focus*.83,q.z+fz*focus);
+ if(t>=GOZIRA_VICTORY_TIME){$('goziraFinale').hidden=true;gameOver(true);}
+}
 function waveClear(){const n=G.wave;
  if(isForest()){
   if(n>=10){gameOver(true);return;}
@@ -3296,7 +3415,7 @@ function garudaPunchHit(r,t,side,mode='punch',mult=1){
 function pilotMelee(){
  const u=active,r=pilotedGaruda(u);
  if(!r||u.down>0||r.hot||r.combo||G.t<(r.punchCd||0))return;
- const z=nearestZf(u,3.35)||forestTreeAim(u,3.35,.65);
+ const z=forestInterceptShot(u,nearestZf(u,3.35))||forestTreeAim(u,3.35,.65);
  if(!garudaSpend(r,GARUDA_FUEL_COST.punch)){toast('Fuel kurang');return}
  const side=r.punchSide=(r.punchSide==='R'?'L':'R');u.cd=Math.max(u.cd,.52);r.punchCd=G.t+1.25;
  if(z&&lineClear(u.x,u.z,z.x,z.z,.33)){u.fa=Math.atan2(z.x-u.x,z.z-u.z);garudaPunchHit(r,z,side,'punch',1.70)}
@@ -3340,7 +3459,8 @@ function garudaSetPilotStyle(style){
 function garudaAutoAttack(r,dt){
  const u=r.owner;if(r.hot||r.combo||u.cd>0)return;
  const view=cockpitPilot(),style=r.pilotStyle||'auto';
- const melee=!view||style!=='shoot'?(garudaAutoTarget(u,3.25,false)||(view&&style==='punch'?forestTreeAim(u,3.25,.34):null)):null;
+ const pick=!view&&u.forestTreeGoal&&!u.forestTreeGoal.dead?u.forestTreeGoal:null;
+ const melee=!view||style!=='shoot'?((pick&&Math.hypot(pick.x-u.x,pick.z-u.z)<=3.25&&lineClear(u.x,u.z,pick.x,pick.z,.24)?pick:null)||forestInterceptShot(u,garudaAutoTarget(u,3.25,false))||(view&&style==='punch'?forestTreeAim(u,3.25,.34):null)):null;
  if(melee){
   if(!garudaSpend(r,GARUDA_FUEL_COST.punch))return;
   turnTo(u,Math.atan2(melee.x-u.x,melee.z-u.z),dt,16);
@@ -3348,7 +3468,8 @@ function garudaAutoAttack(r,dt){
  }
  if(view&&style==='punch'||G.t<r.next||!view&&G.t<(r.charaShotAt||0))return;
  const aim=view&&style==='shoot';
-  const t=garudaAutoTarget(u,aim?GARUDA_SHOOT_RANGE:view?14:7.5,view,aim)||(aim?forestTreeAim(u,GARUDA_SHOOT_RANGE,.09):null);
+  const shotReach=aim?GARUDA_SHOOT_RANGE:view?14:7.5;
+   const t=forestInterceptShot(u,(pick&&Math.hypot(pick.x-u.x,pick.z-u.z)<=shotReach&&lineClear(u.x,u.z,pick.x,pick.z,.24)?pick:null)||garudaAutoTarget(u,shotReach,view,aim))||(aim?forestTreeAim(u,shotReach,.045):null);
  if(!t||!garudaSpend(r,GARUDA_FUEL_COST.shoot))return;
  if(!view)turnTo(u,Math.atan2(t.x-u.x,t.z-u.z),dt,16);
  u.cd=.72;r.next=G.t+(aim?GARUDA_SHOOT_CD:view?1.6:4.8);r.charaShotAt=G.t+4.8;
@@ -3715,15 +3836,15 @@ function garudaBurstTick(r,b,u){
   }
   if(G.t>=b.endAt){finish();return;}
   if(G.t<b.next||b.i>=GARUDA_BURST_SHOTS)return;
-  const t=garudaAutoTarget(u,GARUDA_SHOOT_RANGE,true,true);
+  const t=forestInterceptShot(u,garudaAutoTarget(u,GARUDA_SHOOT_RANGE,true,true))||forestTreeAim(u,GARUDA_SHOOT_RANGE,.045);
   const total=Math.max(GARUDA_BURST_SHOTS,Math.round(garudaAttackPower(r)*4)),i=b.i++;
   garudaChargedLaser(r,t,Math.floor((i+1)*total/GARUDA_BURST_SHOTS)-Math.floor(i*total/GARUDA_BURST_SHOTS));
-  if(t){t.kx*=.14;t.kz*=.14;}
+  if(t&&!t.forestObstacle){t.kx*=.14;t.kz*=.14;}
   b.next+=GARUDA_BURST_INTERVAL;
  }
  function garudaPilotSkill(u){
  const r=garuda;if(r?.owner!==u||r.mode!=='pilot'||u.down>0||r.hot||r.combo||G.t<r.next)return;
- const target=nearestZf(u,10)||forestTreeAim(u,10,.24);
+ const target=forestInterceptShot(u,nearestZf(u,10))||forestTreeAim(u,10,.24);
  if(!garudaSpend(r,GARUDA_FUEL_COST.shoot)){if(u===active)toast('Fuel kurang');return}
  if(target){u.fa=Math.atan2(target.x-u.x,target.z-u.z);r.g.rotation.y=u.fa;garudaFire(r,target,true);}
  else{garudaCue(r,'shoot');const x=u.x+Math.sin(u.fa)*.7,z=u.z+Math.cos(u.fa)*.7,y=r.height*.58;dust(x,y,z,0xb9ffef,5);tracer(x,y,z,x+Math.sin(u.fa)*9,y,z+Math.cos(u.fa)*9,0x60f4e1,3);sfx('shot');}
@@ -3844,6 +3965,7 @@ function garudaShouldRescue(r,u){
   return best;
  }
  function garudaTick(dt){
+ const knocked=garuda;if(knocked?.goziraKnock?.left>0){goziraKnockStep(knocked,knocked.goziraKnock,dt,.72);knocked.g.position.set(knocked.x,Math.max(0,Math.sin(Math.PI*knocked.goziraKnock.left/.48))*.50,knocked.z);return;}if(knocked?.goziraKnock){knocked.goziraKnock=null;knocked.g.position.y=0;}
  const r=garuda;if(!r){garudaMotor(null,0,dt);return;}
  const u=r.owner;if(G.over){garudaEnd('GARUDA kembali');return}
  if(u.down>0&&r.mode!=='returning'&&r.mode!=='inbound')garudaStayOnPilotKO(r);
@@ -4077,14 +4199,14 @@ function act(p){if(!p)return;const tl=G.tool;if(tl&&camMode==='fp')G.vmWork=.6;
    else if(tl==='demo'&&b!==coreObj){const d=BT[b.type];for(const k in d.cost)G.res[k]+=Math.floor(d.cost[k]*.5);killBuilding(b)}}
   lastCell=[cx,cz];return}
  const s=units.find(u=>u.kind==='squad'&&u!==active&&u.down<=0&&Math.hypot(u.x-p[0],u.z-p[1])<1.6);if(s){select(s);return}
- if(isForest()&&!cockpitPilot()&&!pilotedGaruda(active)){
+ if(isForest()&&!cockpitPilot()){
   const t=forestTreeAt(p[0],p[1],1.5);active.forestTreeGoal=t;
-  if(t){active.dest=null;toast('Pohon dipilih untuk diserang');return;}
+  if(t){active.dest=null;toast((t.forestTree?'Pohon':'Batu')+' dipilih untuk diserang');return;}
  }
  active.dest=[clamp(p[0],-ARENA,ARENA),clamp(p[1],-ARENA,ARENA)];dust(p[0],.1,p[1],0xffffff,2)}
 const cvs=$('c');
 cvs.addEventListener('contextmenu',e=>e.preventDefault());
-cvs.addEventListener('pointerdown',e=>{if(G.phase==='title'||G.over)return;ac();isTouch=e.pointerType==='touch';if(isTouch&&e.clientX<innerWidth*.55&&!JS){JS={id:e.pointerId,ox:e.clientX,oy:e.clientY,moved:false};try{cvs.setPointerCapture(e.pointerId)}catch(_){}return}ptr={x:e.clientX,y:e.clientY};down={x:e.clientX,y:e.clientY,b:e.button,moved:false,lx:e.clientX,ly:e.clientY,id:e.pointerId};lastCell=null;try{cvs.setPointerCapture(e.pointerId)}catch(_){}});
+cvs.addEventListener('pointerdown',e=>{if(G.phase==='title'||G.phase==='goziraVictory'||G.over)return;ac();isTouch=e.pointerType==='touch';if(isTouch&&e.clientX<innerWidth*.55&&!JS){JS={id:e.pointerId,ox:e.clientX,oy:e.clientY,moved:false};try{cvs.setPointerCapture(e.pointerId)}catch(_){}return}ptr={x:e.clientX,y:e.clientY};down={x:e.clientX,y:e.clientY,b:e.button,moved:false,lx:e.clientX,ly:e.clientY,id:e.pointerId};lastCell=null;try{cvs.setPointerCapture(e.pointerId)}catch(_){}});
 cvs.addEventListener('pointermove',e=>{if(JS&&e.pointerId===JS.id){joyMove(e);return}ptr={x:e.clientX,y:e.clientY};if(!down)return;const dx=e.clientX-down.lx,dy=e.clientY-down.ly;down.lx=e.clientX;down.ly=e.clientY;
  if(Math.hypot(e.clientX-down.x,e.clientY-down.y)>7)down.moved=true;
  if(down.b===2||down.b===1||(down.moved&&(isTouch||camMode==='fp'))){if(down.moved||down.b===1){if(cockpitPilot()&&isTouch){if(garuda.fuel||garuda.combo?.ranged){active.fa-=dx*.009;garuda.swipeTurn=clamp(-dx*.10,-1,1)}}else{yaw-=dx*.006;if(camMode==='fp')pitchFP=clamp(pitchFP-dy*.005,-1.2,1.2)}}}
@@ -4118,7 +4240,7 @@ addEventListener('pointerup',e=>{if(JS&&e.pointerId===JS.id)joyEnd()});addEventL
 const resEl={wood:$('rW'),stone:$('rS'),scrap:$('rI')},lastRes={};let hudT=0,mmT=0;
 function hud(){for(const k in resEl){const b=resEl[k].querySelector('b');if(lastRes[k]!==G.res[k]){b.textContent=G.res[k];lastRes[k]=G.res[k]}if(bumpq[k]){resEl[k].classList.remove('bump');void resEl[k].offsetWidth;resEl[k].classList.add('bump');bumpq[k]=0}}
  const alive=zs.filter(q=>!q.dead).length;$('wv').innerHTML=G.phase==='prep'?'🌇 Persiapan · gelombang '+(G.wave+1)+' <small>dalam '+Math.ceil(G.timer)+' dtk</small>':'🌙 GELOMBANG '+G.wave+'/10 <small>· sisa zombie '+(alive+G.queue.length)+'</small>';
- const forestBoss=G.gozira,bossHud=$('goziraHud');bossHud.hidden=!forestBoss||!!forestBoss.dead||G.over;if(!bossHud.hidden){$('goziraHPLabel').textContent='GOZIRA '+Math.ceil(forestBoss.hp)+' / '+Math.ceil(forestBoss.max)+(forestBoss.breath?.phase==='wind'?' · SIAGA API':forestBoss.breath?' · NAPAS API':G.t<(forestBoss.exposedUntil||0)?' · LEMAH':'');$('goziraHPBar').style.width=100*forestBoss.hp/forestBoss.max+'%';}
+ const forestBoss=G.gozira,bossHud=$('goziraHud');bossHud.hidden=!forestBoss||!!forestBoss.dead||G.over;if(!bossHud.hidden){$('goziraHPLabel').textContent='GOZIRA '+Math.ceil(forestBoss.hp)+' / '+Math.ceil(forestBoss.max)+(forestBoss.sweep?' · SAPUAN EKOR':forestBoss.breath?.phase==='wind'?' · SIAGA API':forestBoss.breath?' · NAPAS API':G.t<(forestBoss.exposedUntil||0)?' · LEMAH':'');$('goziraHPBar').style.width=100*forestBoss.hp/forestBoss.max+'%';}
  const fh=$('forestHud');fh.hidden=!isForest();
  if(isForest()&&active){const safe=inCave(active);fh.textContent=safe?'DALAM GUA · AMAN · HP PULIH':'Gua aman: '+Math.round(Math.hypot(active.x-FOREST_CAVE.x,active.z-FOREST_CAVE.entryZ))+' m · Tanpa bangun';if(forestRoof)forestRoof.visible=!safe||camMode==='fp';}
  $('bGo').classList.toggle('hide',G.phase!=='prep');{const ce=$('core'),pc=Math.max(0,coreObj.hp/coreObj.max*100);ce.firstChild.style.width=pc+'%';let sp=ce.querySelector('span');if(!sp){sp=document.createElement('span');ce.appendChild(sp)}sp.textContent='🏰 Pos Komando '+Math.ceil(Math.max(0,coreObj.hp))+' / '+coreObj.max;ce.classList.toggle('lo',pc<30)}
@@ -4162,13 +4284,15 @@ function atmos(dt){const tgt=G.over&&!G.endless&&coreObj.hp>0?0:G.phase==='wave'
  coreLight.intensity=(.6+n*.8)*(1+Math.sin(performance.now()/110)*.06)}
 let last=performance.now();
 function frame(now){requestAnimationFrame(frame);let dt=Math.min(.06,(now-last)/1000);last=now;if(G.phase==='title'){renderer.render(scene,cam);return}dt*=FAST;
+ if(G.phase==='goziraVictory'){goziraVictoryTick(Math.min(.06,dt));for(const p of parts)if(p.m.visible){p.l-=dt;p.vy-=12*dt;p.m.position.x+=p.vx*dt;p.m.position.y=Math.max(.05,p.m.position.y+p.vy*dt);p.m.position.z+=p.vz*dt;if(p.l<=0)p.m.visible=false;}for(const t of trc)if(t.m.visible){t.l-=dt;if(t.l<=0)t.m.visible=false;}renderer.render(scene,cam);return;}
  G.t+=dt;bayTick();garudaTick(dt);garudaWreckStep(dt);if(isForest())goziraGroundTick(dt);
  if(!G.over){
   if(G.phase==='prep'){G.timer-=dt;if(G.timer<=0)startWave()}
-  else if(G.phase==='wave'){G.waveT+=dt;const alive=zs.filter(q=>!q.dead).length;while(G.queue.length&&G.queue[0].t<=G.waveT&&alive<44){const s=G.queue.shift();spawnZ(s.type,s.side)}if(!isForest())breachCheck(dt);if(!G.queue.length&&!zs.some(q=>!q.dead))waveClear()}
+  else if(G.phase==='wave'){G.waveT+=dt;const alive=zs.filter(q=>!q.dead).length;while(G.queue.length&&G.queue[0].t<=G.waveT&&alive<44){const s=G.queue.shift();spawnZ(s.type,s.side)}if(!isForest())breachCheck(dt);if(G.phase==='wave'&&!G.queue.length&&!zs.some(q=>!q.dead))waveClear()}
   fieldT-=dt;if(fieldDirty&&fieldT<=0)recompute();
-  for(const u of units)updUnit(u,dt);
-  for(let i=zs.length-1;i>=0;i--)if(updZ(zs[i],dt))zs.splice(i,1);
+  for(const u of units){updUnit(u,dt);if(G.phase==='goziraVictory')break;}
+  for(let i=zs.length-1;i>=0&&G.phase!=='goziraVictory';i--)if(updZ(zs[i],dt))zs.splice(i,1);
+   if(G.phase==='goziraVictory'){renderer.render(scene,cam);return;}
   updBuildings(dt);
   for(const n of nodes)if(n.left<=0&&n.reg>0){n.reg-=dt;if(n.reg<=0){n.left=n.max;nodeShow(n,1);IN[n.parts[0].d[0]].instanceMatrix.needsUpdate=true}}
   respawnCheck(dt);
@@ -4191,8 +4315,8 @@ function applyPicks(){const all=units.filter(q=>q.kind==='squad');let ring=0;for
  units.sort((a,b)=>(PICK.indexOf(a.key)<0?99:PICK.indexOf(a.key))-(PICK.indexOf(b.key)<0?99:PICK.indexOf(b.key)));active=units.find(q=>q.key===PICK[0]);fx=active.x;fz=active.z}
 let PLANK=[Q.get('plan'),bfLobby.plan,bfLastRun?.plan].find(x=>Object.hasOwn(LAYOUTS,x))||'starter';
 function startGame(sv,testForest=false){if(!validPickCount(PICK)||G.phase!=='title')return;G.stage=sv?.stage==='forest'||!sv&&stageChoice==='forest'?'forest':'fort';G.forestTest=isForest()&&testForest&&!sv;if(isForest())G.forestSeed=sv?.forestSeed??(Math.random()*4294967296>>>0);if(G.forestTest)G.wave=9;document.body.classList.toggle('stage-forest',isForest());applyPicks();if(isForest())forestEnter();ac();$('title').classList.add('hide');$('hud').classList.remove('off');$('mute').classList.remove('hide');setQuality(QUAL);
- buildHUD();setCam(camMode);G.phase='prep';startPrep();recompute();if(Q.get('dbg')==='1'){window.__G={blocked,lineClear,hurtZ,hurtU,get garuda(){return garuda},get cockpit(){return {motor:garudaMotorNodes?.gain||0,motorPitch:garudaMotorNodes?.rate||0,weapon:garudaPOV?.active||null,weaponPhase:garudaPOV?.p??0,on:cockpitPilot(),thrust:garudaThrust,eye:cam.position.toArray(),look:cam.getWorldDirection(new T.Vector3()).toArray()}},makeFire,setForm,G,units,zs,buildings,addBuilding,startWave,skill,select,setTool,setCam,coreObj,nodes,bayHaunt,bayBasic,bayMarks,bayHaunts,spawnZ,hurtB,act,aimPoint,get yaw(){return yaw},set yaw(v){yaw=v},BT,caveSafe,forestWaveSpec,forestEnemyGoal,updZ,moveBody,waveClear,respawnCheck,loadSave,forestHitTree,forestBossBlocks,forestFightGap,garudaAutoTarget,goziraFireLane,goziraBreathPulse,goziraGroundTick,garudaBoostIntent}}
- const ft=$('toast');G.planKind=isForest()?'manual':PLANK;G.plan=isForest()?null:genPlan(PLANK);if(sv&&sv.units)restoreSave(sv);else if(isForest())say('Pak Arman','Gua di timur laut aman untuk pulih. Kalahkan 10 gelombang. Yang KO tidak bisa bangkit.');else say('Pak Arman',PLANK==='manual'?'Mode Manual: pasang bangunan sendiri. Sekutu menjaga, memperbaiki, dan mencari bahan.':'Sekutu mulai membangun Pos Siaga atau denah pilihanmu. Mereka mengumpulkan bahan dan memperbaiki bangunan saat aman.');setInterval(()=>{if(G.phase==='prep'&&!G.over)saveGame()},8000)}
+ buildHUD();setCam(camMode);G.phase='prep';startPrep();recompute();if(Q.get('dbg')==='1'){window.__G={blocked,lineClear,hurtZ,hurtU,get garuda(){return garuda},get cockpit(){return {motor:garudaMotorNodes?.gain||0,motorPitch:garudaMotorNodes?.rate||0,weapon:garudaPOV?.active||null,weaponPhase:garudaPOV?.p??0,on:cockpitPilot(),thrust:garudaThrust,eye:cam.position.toArray(),look:cam.getWorldDirection(new T.Vector3()).toArray()}},makeFire,setForm,G,units,zs,buildings,addBuilding,startWave,skill,select,setTool,setCam,coreObj,nodes,bayHaunt,bayBasic,bayMarks,bayHaunts,spawnZ,hurtB,act,aimPoint,get yaw(){return yaw},set yaw(v){yaw=v},BT,caveSafe,forestWaveSpec,forestEnemyGoal,updZ,moveBody,waveClear,respawnCheck,loadSave,forestHitTree,forestBossBlocks,forestFightGap,garudaAutoTarget,goziraFireLane,goziraBreathPulse,goziraGroundTick,goziraSweepHit,goziraKnockStep,forestTreeAim,forestInterceptShot,garudaAutoAttack,pilotMelee,goziraVictoryTick,garudaBoostIntent}}
+ const ft=$('toast');G.planKind=isForest()?'manual':PLANK;G.plan=isForest()?null:genPlan(PLANK);if(sv&&sv.units)restoreSave(sv);else if(isForest())say('Pak Arman','Gua di timur laut aman untuk pulih. Kalahkan 10 gelombang. Yang KO tidak bisa bangkit.');else say('Pak Arman',PLANK==='manual'?'Mode Manual: pasang bangunan sendiri. Sekutu menjaga, memperbaiki, dan mencari bahan.':'Sekutu mulai membangun Pos Siaga atau denah pilihanmu. Mereka mengumpulkan bahan dan memperbaiki bangunan saat aman.');if(isForest()&&!sv&&!G.forestTest)saveGame();setInterval(()=>{if(G.phase==='prep'&&!G.over)saveGame()},8000)}
 (()=>{genWorld();initUnits();const ts=$('tsq'),sc=$('pcnt');const draw=()=>{ts.innerHTML='';for(const q of units.filter(x=>x.kind==='squad')){const d=document.createElement('div'),c=document.createElement('canvas');c.width=c.height=64;portrait(c,q);d.className='pk'+(PICK.includes(q.key)?' on':'');d.appendChild(c);const n=document.createElement('b');n.textContent=q.name;d.appendChild(n);const r=document.createElement('span');r.textContent=q.role;d.appendChild(r);const w=document.createElement('em'),W=WEAP[q.key]||['','Tangan kosong'],stt=STAT[q.key],rg=String(stt.range).replace('.',',');w.textContent=W[0]+' '+W[1]+' · '+(stt.ranged?'jarak jauh ':'jarak dekat ')+rg+(q.key==='godai'?' (zirah 2,8)':'');d.appendChild(w);const s=document.createElement('i');s.textContent='⚡ '+q.skName+' — '+DESC[q.key];d.appendChild(s);
   d.onclick=()=>{const i=PICK.indexOf(q.key);if(i>=0)PICK.splice(i,1);else if(PICK.length<4)PICK.push(q.key);else{PICK.shift();PICK.push(q.key)}if(validPickCount(PICK))bfPref({picks:PICK});draw()};ts.appendChild(d)}
   sc.textContent='Terpilih '+PICK.length+' / 4 pahlawan · minimal 1 (sisanya jadi sekutu penjaga)';$('bStart').disabled=!validPickCount(PICK);$('bStart').style.opacity=validPickCount(PICK)?1:.4};draw();
