@@ -1998,8 +1998,8 @@ function spawnZ(type,side){const s=ZS[type],h=makeZombie(type),e=57;let x,z;cons
  if(type==='gozira'&&G.forestTest){x=1;z=18;} 
  h.g.scale.setScalar(s.sc);h.g.position.set(x,0,z);scene.add(h.g);if(type==='gozira'){G.gozira=null;toast('GOZIRA · Raksasa Hutan');sfx('horn');}
  const sc=isForest()?.78+G.wave*.052:1+G.wave*.11,ds=isForest()?.88+G.wave*.035:1+G.wave*.05;
- const q={type,g:h.g,P:h.parts,x,z,hp:s.hp*sc,max:s.hp*sc,spd:s.spd*rnd(.9,1.12)*(1+Math.min(.25,G.wave*.02)),dmg:s.dmg*ds,cd:rnd(0,.6),s,ph:rnd(0,6),dead:0,stun:0,tg:null,tgT:0,nx:0,nz:0,navT:0,fa:0,bar:null,kx:0,kz:0};zs.push(q);if(type==='gozira'){G.gozira=q;q.fireAt=G.t+2.5;q.sweepAt=G.t+3.5;}if(ELITE[type])eliteInit(q);return q}
-function hurtZ(q,d,src){if(q.dead||G.phase==='goziraVictory'||inCave(src))return;if(q.forestObstacle){forestHitTree(q,d,src);return;}if(q.type==='gozira')d*=G.t<(q.exposedUntil||0)?.88:.48;
+ const q={type,g:h.g,P:h.parts,x,z,hp:s.hp*sc,max:s.hp*sc,spd:s.spd*rnd(.9,1.12)*(1+Math.min(.25,G.wave*.02)),dmg:s.dmg*ds,cd:rnd(0,.6),s,ph:rnd(0,6),dead:0,stun:0,tg:null,tgT:0,nx:0,nz:0,navT:0,fa:0,bar:null,kx:0,kz:0};zs.push(q);if(type==='gozira'){G.gozira=q;q.fireAt=G.t+2.5;q.sweepAt=G.t+3.5;q.fieldReady=G.t+1.4;}if(ELITE[type])eliteInit(q);return q}
+function hurtZ(q,d,src){if(q.dead||G.phase==='goziraVictory'||inCave(src))return;if(q.forestObstacle){forestHitTree(q,d,src);return;}if(q.type==='gozira'){d=goziraFieldFilter(q,d,src);if(d<=0)return;d*=G.t<(q.exposedUntil||0)?.88:.48;}
   // FOLLOW assists the owner’s actual hits, never a teammate’s or its own.
   if(d>0&&garuda?.owner===src&&garuda.mode==='support'&&garuda.order==='follow')garuda.followAssist={target:q,until:G.t+1.4};
   if(q.type==='algojo'){if(src&&src.kind==='squad'){q.pny.add(src);if(q.bsk>0)markHit(q,src)}if(q.imm>0){const a=Math.min(q.ward,d*.9);q.ward-=a;d-=a;dust(q.x,1.6,q.z,0x9fd8ff,2);if(q.spinCd<=0&&!q.slam&&Math.random()<.5){q.spinCd=8;q.spin=1}if(q.ward<=0)algoBreak(q)}else if(q.rage>0)d*=.4}q.hp-=d;dust(q.x,1.1,q.z,0x6a1a1a,3);sfx('hit');const dx=q.x-src.x,dz=q.z-src.z,l=Math.hypot(dx,dz)||1,k=q.s.bf>1?.3:(src&&src.ranged===false?.8:1.3);q.kx+=dx/l*k;q.kz+=dz/l*k;
@@ -2011,7 +2011,74 @@ function forestEnemyTreeStrike(q,dt,tx,tz){
  if(t&&forestHitTree(t,q.dmg*(q.s.bf>1?1.6:1),q)){q.treeCd=1.2;q.P.armR.rotation.x=-2.2;}
 }
 const GOZIRA_BREATH_REACH=25,GOZIRA_BREATH_ANGLE=.40,GOZIRA_SWEEP_RANGE=8.7,GOZIRA_BURN_LIFE=8.5;
-let goziraBurnGeo=null;
+let goziraBurnGeo=null,goziraFlames=null,goziraFlameStamp=-99;
+let goziraFieldGeo=null,goziraFieldPane=null,goziraFieldLines=null;
+function goziraHideField(q){
+ if(q.fieldFX){scene.remove(q.fieldFX.g);for(const m of q.fieldFX.mats)m.dispose();q.fieldFX=null;}
+ q.field=null;
+}
+function goziraFieldFilter(q,d,src){
+ if(!isForest()||!src||d<=0)return d;
+ if(q.field&&q.field.until<=G.t)goziraHideField(q);
+ const dx=src.x-q.x,dz=src.z-q.z,range=Math.hypot(dx,dz);
+ // Explicit contact (melee, reflected damage) bypasses the shield; ranged effects without a type use distance.
+ const ranged=src.ranged===true||(src.ranged==null&&range>7);
+ if(!ranged||G.t<(q.exposedUntil||0))return d;
+ if(!q.field&&G.t>=(q.fieldReady||0)){
+  const enraged=q.hp<=q.max*.45;
+  q.field={until:G.t+(enraged?4.35:3.75),power:enraged?640:480,fa:Math.atan2(dx,dz),flash:G.t+.24};
+  q.fieldReady=q.field.until+(enraged?7.0:9.5);
+  toast('AT FIELD! Dekati Gozira dan pukul.');sfx('shield');
+ }
+ const f=q.field;if(!f)return d;
+ f.fa=range>.25?Math.atan2(dx,dz):q.fa;f.flash=G.t+.24;
+ const absorbed=Math.min(f.power,d);f.power-=absorbed;
+ dust(q.x+Math.sin(f.fa)*4.6,3.1,q.z+Math.cos(f.fa)*4.6,0xffbf69,8);sfx('shield');
+ if(f.power<=0){goziraHideField(q);toast('AT FIELD pecah!');sfx('crash');}
+ return d-absorbed;
+}
+function goziraFieldVisual(q){
+ const f=q.field;if(!f||f.until<=G.t){if(q.field||q.fieldFX)goziraHideField(q);return;}
+ if(!q.fieldFX){
+  if(!goziraFieldGeo){
+   goziraFieldGeo=new T.SphereGeometry(1,12,8,0,TAU,0,Math.PI*.79);
+   goziraFieldPane=new T.CircleGeometry(1,6,Math.PI/6);
+   const ring=[];
+   for(let level=1;level<=3;level++)for(let i=0;i<6;i++){
+    const a=Math.PI/6+i*TAU/6,b=a+TAU/6,k=.30*level;
+    ring.push(Math.cos(a)*k,Math.sin(a)*k,0,Math.cos(b)*k,Math.sin(b)*k,0);
+   }
+   goziraFieldLines=new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(ring,3));
+  }
+  const g=new T.Group(),shell=new T.MeshBasicMaterial({color:0xffae65,wireframe:true,transparent:true,opacity:.17,depthWrite:false});
+  const glass=new T.MeshBasicMaterial({color:0xff8d4b,side:T.DoubleSide,transparent:true,opacity:.25,depthWrite:false});
+  const rim=new T.LineBasicMaterial({color:0xffcd83,transparent:true,opacity:.80,depthWrite:false});
+  const dome=new T.Mesh(goziraFieldGeo,shell);dome.scale.set(5.25,6.95,5.25);dome.position.y=4.5;g.add(dome);
+  const front=new T.Group();front.add(new T.Mesh(goziraFieldPane,glass),new T.LineSegments(goziraFieldLines,rim));front.scale.set(3.25,3.25,1);g.add(front);scene.add(g);
+  q.fieldFX={g,front,mats:[shell,glass,rim]};
+ }
+ const x=q.fieldFX,flash=clamp((f.flash-G.t)/.24,0,1),fade=Math.min(1,(f.until-G.t)*4);
+ x.g.position.set(q.x,0,q.z);
+ x.front.position.set(Math.sin(f.fa)*4.95,3.9,Math.cos(f.fa)*4.95);x.front.rotation.y=f.fa;
+ x.mats[0].opacity=(.12+.20*flash)*fade;x.mats[1].opacity=(.08+.31*flash)*fade;x.mats[2].opacity=(.38+.58*flash)*fade;
+}
+function goziraFlameVisual(burns){
+ if(!burns?.length){if(goziraFlames)goziraFlames.count=0;return;}
+ if(G.t-goziraFlameStamp<.067)return;goziraFlameStamp=G.t;
+ if(!goziraFlames){
+  goziraFlames=new T.InstancedMesh(new T.ConeGeometry(1,1,4),new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.84,depthWrite:false}),84);
+  goziraFlames.count=0;goziraFlames.frustumCulled=false;scene.add(goziraFlames);
+ }
+ let i=0;
+ for(const [index,p] of burns.entries())for(let j=0;j<3;j++){
+  const a=j*TAU/3+index*1.12,phase=G.t*12+j*3.1+index*.88,ls=Math.min(1,p.life*.7);
+  const h=(.42+.54*Math.abs(Math.sin(phase)))*ls,r=(.20+.12*Math.abs(Math.cos(phase)))*ls;
+  tmpV.set(p.x+Math.sin(a)*p.r*.55,.13+h*.44,p.z+Math.cos(a)*p.r*.55);
+  tmpQ.setFromAxisAngle(UP,phase*.14);tmpS.set(r,h,r);tmpM.compose(tmpV,tmpQ,tmpS);
+  goziraFlames.setMatrixAt(i,tmpM);goziraFlames.setColorAt(i++,new T.Color(j===0?0xffcb65:0xff592b));
+ }
+ goziraFlames.count=i;goziraFlames.instanceMatrix.needsUpdate=true;goziraFlames.instanceColor.needsUpdate=true;
+}
 function goziraFireLane(q,x,z,heading,length=GOZIRA_BREATH_REACH){
  const dx=x-q.x,dz=z-q.z,fx=Math.sin(heading),fz=Math.cos(heading),f=dx*fx+dz*fz,lat=Math.abs(dx*fz-dz*fx);
  return f>=2.3&&f<=length&&Math.hypot(dx,dz)<=length+1&&lat<=.55+Math.tan(GOZIRA_BREATH_ANGLE)*f&&!caveSafe(x,z)&&lineClear(q.x,q.z,x,z,.15);
@@ -2028,12 +2095,12 @@ function goziraScorch(x,z,r){
  burns.push({x,z,r,m,life:GOZIRA_BURN_LIFE});
 }
 function goziraGroundTick(dt){
- const burns=G.goziraBurns;if(!burns?.length)return;
+ const burns=G.goziraBurns;if(!burns?.length){goziraFlameVisual(burns);return;}
  for(let i=burns.length-1;i>=0;i--){const p=burns[i];p.life-=dt;
   if(p.life<=0||G.over){scene.remove(p.m);p.m.material.dispose();burns.splice(i,1);}
   else p.m.material.opacity=Math.min(.32,p.life*.12)*(.86+.14*Math.sin(G.t*11+i));
  }
- if(!burns.length||G.over)return;
+ goziraFlameVisual(burns);if(!burns.length||G.over)return;
  G.goziraGroundPulse=(G.goziraGroundPulse||0)-dt;
  if(G.goziraGroundPulse>0)return;G.goziraGroundPulse=.43;
  for(const p of burns)dust(p.x,.18,p.z,0xff8732,2);
@@ -2137,7 +2204,7 @@ function updGozira(q,dt){
   if(b.phase==='wind'&&b.left<=0){b.phase='fire';b.left=enraged?3.10:2.65;b.hit=0;sfx('crash');toast('GOZIRA menyemburkan api!');}
   if(b.phase==='fire'){
    b.hit-=dt;if(b.hit<=0){goziraBreathPulse(q,b,enraged);b.hit=.24;}
-   if(b.left<=0){q.breath=null;q.fireAt=G.t+(enraged?4.6:7.2);q.exposedUntil=G.t+2.35;P.jaw.rotation.x=0;toast('Armor GOZIRA melemah. Serang sekarang!');}
+   if(b.left<=0){q.breath=null;q.fireAt=G.t+(enraged?4.6:7.2);q.exposedUntil=G.t+2.35;goziraHideField(q);P.jaw.rotation.x=0;toast('Armor GOZIRA melemah. Serang sekarang!');}
   }
  }else if(q.stomp){
   q.wind-=dt;P.body.position.y=3.8+Math.max(0,q.wind)*.54;P.armL.rotation.x=-.8;P.armR.rotation.x=-.8;
@@ -2164,7 +2231,7 @@ function updGozira(q,dt){
  if(!q.stomp){P.armL.rotation.x=-w*k;P.armR.rotation.x=w*k;P.body.position.y=3.8+(move?Math.abs(w)*.18:0);}
  const tr=forestTreeAt(q.x+Math.sin(q.fa)*1.3,q.z+Math.cos(q.fa)*1.3,3.7,true);
  if(move&&tr)forestHitTree(tr,tr.hp,q);q.kx=q.kz=0;
- q.g.position.set(q.x,0,q.z);q.g.rotation.y=q.fa;
+ q.g.position.set(q.x,0,q.z);q.g.rotation.y=q.fa;goziraFieldVisual(q);
  barFor(q,q.hp/q.max,12.4);
  return false;
 }
@@ -2259,7 +2326,7 @@ function goziraVictoryStart(q){
  const a=Math.atan2((active?.x??q.x)-q.x,(active?.z??q.z)-q.z),camA=a+.68;
  const team=units.filter(u=>u.down<=0);
  for(const b of G.goziraBurns||[]){scene.remove(b.m);b.m.material.dispose();}
- G.goziraBurns=[];q.breath=q.sweep=null;G.phase='goziraVictory';
+ G.goziraBurns=[];goziraFlameVisual([]);goziraHideField(q);q.breath=q.sweep=null;G.phase='goziraVictory';
  G.goziraVictory={q,team,t:0,a,camA,landed:false,cheered:false};
  q.P.body.rotation.y=0;q.P.tail.rotation.set(0,0,0);
  document.body.classList.remove('garuda-cockpit-active');
@@ -4240,7 +4307,7 @@ addEventListener('pointerup',e=>{if(JS&&e.pointerId===JS.id)joyEnd()});addEventL
 const resEl={wood:$('rW'),stone:$('rS'),scrap:$('rI')},lastRes={};let hudT=0,mmT=0;
 function hud(){for(const k in resEl){const b=resEl[k].querySelector('b');if(lastRes[k]!==G.res[k]){b.textContent=G.res[k];lastRes[k]=G.res[k]}if(bumpq[k]){resEl[k].classList.remove('bump');void resEl[k].offsetWidth;resEl[k].classList.add('bump');bumpq[k]=0}}
  const alive=zs.filter(q=>!q.dead).length;$('wv').innerHTML=G.phase==='prep'?'🌇 Persiapan · gelombang '+(G.wave+1)+' <small>dalam '+Math.ceil(G.timer)+' dtk</small>':'🌙 GELOMBANG '+G.wave+'/10 <small>· sisa zombie '+(alive+G.queue.length)+'</small>';
- const forestBoss=G.gozira,bossHud=$('goziraHud');bossHud.hidden=!forestBoss||!!forestBoss.dead||G.over;if(!bossHud.hidden){$('goziraHPLabel').textContent='GOZIRA '+Math.ceil(forestBoss.hp)+' / '+Math.ceil(forestBoss.max)+(forestBoss.sweep?' · SAPUAN EKOR':forestBoss.breath?.phase==='wind'?' · SIAGA API':forestBoss.breath?' · NAPAS API':G.t<(forestBoss.exposedUntil||0)?' · LEMAH':'');$('goziraHPBar').style.width=100*forestBoss.hp/forestBoss.max+'%';}
+ const forestBoss=G.gozira,bossHud=$('goziraHud');bossHud.hidden=!forestBoss||!!forestBoss.dead||G.over;if(!bossHud.hidden){$('goziraHPLabel').textContent='GOZIRA '+Math.ceil(forestBoss.hp)+' / '+Math.ceil(forestBoss.max)+(forestBoss.field?' · AT FIELD':'')+(forestBoss.sweep?' · SAPUAN EKOR':forestBoss.breath?.phase==='wind'?' · SIAGA API':forestBoss.breath?' · NAPAS API':G.t<(forestBoss.exposedUntil||0)?' · LEMAH':'');$('goziraHPBar').style.width=100*forestBoss.hp/forestBoss.max+'%';}
  const fh=$('forestHud');fh.hidden=!isForest();
  if(isForest()&&active){const safe=inCave(active);fh.textContent=safe?'DALAM GUA · AMAN · HP PULIH':'Gua aman: '+Math.round(Math.hypot(active.x-FOREST_CAVE.x,active.z-FOREST_CAVE.entryZ))+' m · Tanpa bangun';if(forestRoof)forestRoof.visible=!safe||camMode==='fp';}
  $('bGo').classList.toggle('hide',G.phase!=='prep');{const ce=$('core'),pc=Math.max(0,coreObj.hp/coreObj.max*100);ce.firstChild.style.width=pc+'%';let sp=ce.querySelector('span');if(!sp){sp=document.createElement('span');ce.appendChild(sp)}sp.textContent='🏰 Pos Komando '+Math.ceil(Math.max(0,coreObj.hp))+' / '+coreObj.max;ce.classList.toggle('lo',pc<30)}
@@ -4315,7 +4382,7 @@ function applyPicks(){const all=units.filter(q=>q.kind==='squad');let ring=0;for
  units.sort((a,b)=>(PICK.indexOf(a.key)<0?99:PICK.indexOf(a.key))-(PICK.indexOf(b.key)<0?99:PICK.indexOf(b.key)));active=units.find(q=>q.key===PICK[0]);fx=active.x;fz=active.z}
 let PLANK=[Q.get('plan'),bfLobby.plan,bfLastRun?.plan].find(x=>Object.hasOwn(LAYOUTS,x))||'starter';
 function startGame(sv,testForest=false){if(!validPickCount(PICK)||G.phase!=='title')return;G.stage=sv?.stage==='forest'||!sv&&stageChoice==='forest'?'forest':'fort';G.forestTest=isForest()&&testForest&&!sv;if(isForest())G.forestSeed=sv?.forestSeed??(Math.random()*4294967296>>>0);if(G.forestTest)G.wave=9;document.body.classList.toggle('stage-forest',isForest());applyPicks();if(isForest())forestEnter();ac();$('title').classList.add('hide');$('hud').classList.remove('off');$('mute').classList.remove('hide');setQuality(QUAL);
- buildHUD();setCam(camMode);G.phase='prep';startPrep();recompute();if(Q.get('dbg')==='1'){window.__G={blocked,lineClear,hurtZ,hurtU,get garuda(){return garuda},get cockpit(){return {motor:garudaMotorNodes?.gain||0,motorPitch:garudaMotorNodes?.rate||0,weapon:garudaPOV?.active||null,weaponPhase:garudaPOV?.p??0,on:cockpitPilot(),thrust:garudaThrust,eye:cam.position.toArray(),look:cam.getWorldDirection(new T.Vector3()).toArray()}},makeFire,setForm,G,units,zs,buildings,addBuilding,startWave,skill,select,setTool,setCam,coreObj,nodes,bayHaunt,bayBasic,bayMarks,bayHaunts,spawnZ,hurtB,act,aimPoint,get yaw(){return yaw},set yaw(v){yaw=v},BT,caveSafe,forestWaveSpec,forestEnemyGoal,updZ,moveBody,waveClear,respawnCheck,loadSave,forestHitTree,forestBossBlocks,forestFightGap,garudaAutoTarget,goziraFireLane,goziraBreathPulse,goziraGroundTick,goziraSweepHit,goziraKnockStep,forestTreeAim,forestInterceptShot,garudaAutoAttack,pilotMelee,goziraVictoryTick,garudaBoostIntent}}
+ buildHUD();setCam(camMode);G.phase='prep';startPrep();recompute();if(Q.get('dbg')==='1'){window.__G={blocked,lineClear,hurtZ,hurtU,get garuda(){return garuda},get cockpit(){return {motor:garudaMotorNodes?.gain||0,motorPitch:garudaMotorNodes?.rate||0,weapon:garudaPOV?.active||null,weaponPhase:garudaPOV?.p??0,on:cockpitPilot(),thrust:garudaThrust,eye:cam.position.toArray(),look:cam.getWorldDirection(new T.Vector3()).toArray()}},makeFire,setForm,G,units,zs,buildings,addBuilding,startWave,skill,select,setTool,setCam,coreObj,nodes,bayHaunt,bayBasic,bayMarks,bayHaunts,spawnZ,hurtB,act,aimPoint,get yaw(){return yaw},set yaw(v){yaw=v},BT,caveSafe,forestWaveSpec,forestEnemyGoal,updZ,moveBody,waveClear,respawnCheck,loadSave,forestHitTree,forestBossBlocks,forestFightGap,garudaAutoTarget,goziraFireLane,goziraBreathPulse,goziraGroundTick,goziraFieldFilter,goziraSweepHit,goziraKnockStep,forestTreeAim,forestInterceptShot,garudaAutoAttack,pilotMelee,goziraVictoryTick,garudaBoostIntent}}
  const ft=$('toast');G.planKind=isForest()?'manual':PLANK;G.plan=isForest()?null:genPlan(PLANK);if(sv&&sv.units)restoreSave(sv);else if(isForest())say('Pak Arman','Gua di timur laut aman untuk pulih. Kalahkan 10 gelombang. Yang KO tidak bisa bangkit.');else say('Pak Arman',PLANK==='manual'?'Mode Manual: pasang bangunan sendiri. Sekutu menjaga, memperbaiki, dan mencari bahan.':'Sekutu mulai membangun Pos Siaga atau denah pilihanmu. Mereka mengumpulkan bahan dan memperbaiki bangunan saat aman.');if(isForest()&&!sv&&!G.forestTest)saveGame();setInterval(()=>{if(G.phase==='prep'&&!G.over)saveGame()},8000)}
 (()=>{genWorld();initUnits();const ts=$('tsq'),sc=$('pcnt');const draw=()=>{ts.innerHTML='';for(const q of units.filter(x=>x.kind==='squad')){const d=document.createElement('div'),c=document.createElement('canvas');c.width=c.height=64;portrait(c,q);d.className='pk'+(PICK.includes(q.key)?' on':'');d.appendChild(c);const n=document.createElement('b');n.textContent=q.name;d.appendChild(n);const r=document.createElement('span');r.textContent=q.role;d.appendChild(r);const w=document.createElement('em'),W=WEAP[q.key]||['','Tangan kosong'],stt=STAT[q.key],rg=String(stt.range).replace('.',',');w.textContent=W[0]+' '+W[1]+' · '+(stt.ranged?'jarak jauh ':'jarak dekat ')+rg+(q.key==='godai'?' (zirah 2,8)':'');d.appendChild(w);const s=document.createElement('i');s.textContent='⚡ '+q.skName+' — '+DESC[q.key];d.appendChild(s);
   d.onclick=()=>{const i=PICK.indexOf(q.key);if(i>=0)PICK.splice(i,1);else if(PICK.length<4)PICK.push(q.key);else{PICK.shift();PICK.push(q.key)}if(validPickCount(PICK))bfPref({picks:PICK});draw()};ts.appendChild(d)}
