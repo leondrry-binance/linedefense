@@ -107,7 +107,33 @@ body.garuda-cockpit-active:before{left:0}body.garuda-cockpit-active:after{right:
  #gxCombatHands.gxGuardHit #gxCombatLeft,#gxCombatHands.gxGuardHit #gxCombatRight{filter:drop-shadow(0 0 4px #8feeff)}
  #garudaGlass .gxReferenceFrame{z-index:1}#garudaGlass .gxCombatHands{z-index:0}
 #garudaInstruments{width:min(66%,460px);bottom:calc(32% + clamp(4px,1.25vh,14px));z-index:3;gap:0;grid-template-columns:1fr 1.22fr 1fr}
-#garudaInstruments .gxMeter{width:71%;justify-self:center;border-radius:6px;padding:1px 0 2px;box-shadow:0 0 2px #efbe7a}
+#garudaInstruments .gxMeter{
+ --pod-indicator:#e6aa6d;position:relative;isolation:isolate;width:71%;justify-self:center;padding:2px 0 3px;border:1px solid #9b866d;border-radius:5px;
+ background:linear-gradient(150deg,#273444 0%,#121c27 31%,#101926 83%,#25313c 100%);
+ box-shadow:inset 0 0 0 2px #0f1722,0 1px 0 #1c171b;color:#fff0d2;pointer-events:none
+}
+#garudaInstruments .gxMeter:last-child{--pod-indicator:#7abca8}
+#garudaInstruments .gxMeter::before,#garudaInstruments .gxMeter::after{
+ content:'';position:absolute;pointer-events:none;inset:-8% -11% -10%;
+ clip-path:polygon(12% 0,88% 0,100% 11%,100% 83%,89% 100%,11% 100%,0 83%,0 11%);
+}
+#garudaInstruments .gxMeter::before{z-index:-1;inset:-9% -12% -11%;
+ background:
+ linear-gradient(110deg,#30242bea 0 7%,transparent 9% 90%,#30242bea 93%),
+ linear-gradient(180deg,#dfbd92 0 5%,#8e7059 6%,#594750 22%,#3f3943 68%,#8b6550 86%,#ba8b62 94%,#51372d 100%);
+ box-shadow:inset 0 0 0 2px #372c32
+}
+#garudaInstruments .gxMeter::after{z-index:1;
+ background:
+ radial-gradient(circle at 7% 16%,#26202a 0 1.4px,#d3a577 1.6px 2.2px,transparent 2.6px),
+ radial-gradient(circle at 93% 16%,#26202a 0 1.4px,#d3a577 1.6px 2.2px,transparent 2.6px),
+ radial-gradient(circle at 12% 88%,#26202a 0 1.4px,#c19b77 1.6px 2.2px,transparent 2.6px),
+ radial-gradient(circle at 88% 88%,#26202a 0 1.4px,#c19b77 1.6px 2.2px,transparent 2.6px),
+ linear-gradient(90deg,transparent 40%,var(--pod-indicator) 40% 60%,transparent 60%) center 97%/100% 1px no-repeat;
+}
+#garudaInstruments .gxMeter>svg,#garudaInstruments .gxMeter>.gxRead{position:relative;z-index:0}
+#garudaInstruments .gxRead{display:block;background:#172331;margin:0 7%;border-radius:2px;box-shadow:inset 0 1px #43505b66}
+
 #garudaInstruments .gxRadar{visibility:hidden}
 #garudaGlass .gxLiveRadar{z-index:4;pointer-events:none}
 #gxRadarContacts .gxEnemyDot{fill:#ff534b;stroke:#fff1c7;stroke-width:1.8;filter:drop-shadow(0 0 3px #ff382f)}
