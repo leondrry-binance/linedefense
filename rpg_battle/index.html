@@ -129,6 +129,12 @@ h3{margin:10px 0 5px;font-size:13px;color:#ffe9b0}
 #vic{position:absolute;left:0;right:0;top:9%;text-align:center;font-size:52px;font-weight:900;letter-spacing:4px;color:#ffe27a;text-shadow:0 4px 0 #a8501a,0 0 22px #ffb020,0 6px 12px #000;pointer-events:none;animation:vicIn .7s cubic-bezier(.2,1.7,.4,1) both,vicGlow 1.2s .7s ease-in-out infinite alternate}
 @keyframes vicIn{from{transform:scale(3);opacity:0}to{transform:scale(1);opacity:1}}
 @keyframes vicGlow{to{transform:scale(1.07)}}
+#garudaSkillMenu{margin:6px 0;padding:7px;background:#19273a;border:1px solid #7495a6;border-radius:8px;color:#f2eee4}
+#garudaSkillMenu[hidden]{display:none}#garudaSkillMenu header{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:5px;font-size:12px}
+#garudaSkillMenu .garuda-choices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+#garudaSkillMenu button{min-width:0;min-height:34px;padding:3px 2px;color:#fff3c6;background:#3e4c5b;border:1px solid #ad8c51;border-radius:5px;cursor:pointer;font-size:clamp(10px,2.9vw,13px)}
+#garudaSkillMenu button[data-fuel]{min-height:39px}#garudaSkillMenu button:disabled{opacity:.46;cursor:default}
+#garudaSkillMenu small{display:block;color:#d9dddf;font-size:10px}
 </style></head><body>
 <div id="app">
  <div id="play">
@@ -142,6 +148,14 @@ h3{margin:10px 0 5px;font-size:13px;color:#ffe9b0}
   <div id="panel">
    <div id="party"></div>
    <div id="who"></div><div id="desc"></div>
+   <section id="garudaSkillMenu" hidden aria-label="Pilihan jurus Garuda">
+    <header><strong id="garudaSkillFuel"></strong><button type="button" id="garudaSkillCancel">Tutup</button></header>
+    <div class="garuda-choices">
+     <button type="button" data-fuel="10"><b>Striker</b><small>10 Fuel</small></button>
+     <button type="button" data-fuel="15"><b>Nova Break</b><small>15 Fuel</small></button>
+     <button type="button" data-fuel="20"><b>OmegaBurst</b><small>20 Fuel</small></button>
+    </div>
+   </section>
    <div id="cmd" class="off">
     <button id="bAtk" aria-keyshortcuts="A">⚔<b>Serang</b></button>
     <button id="bDef" aria-keyshortcuts="D">🛡<b>Bertahan</b></button>
@@ -1961,10 +1975,12 @@ const DBG=Q.get('dbg')==='1';
 let SPEED=1,AUTO=false,TURBO=DBG?(+Q.get('turbo')||1):1;
 
 // ---------- data hero (urutan sama dengan Benteng Fajar)
+const GODAIX_BASE_ATK=47,GARUDA_SOLO_BONUS=.20,GARUDA_PILOT_BONUS=.35;
+const garudaAtk=bonus=>Math.round(GODAIX_BASE_ATK*(1+bonus)*100)/100;
 const HEROES={
- garuda:{role:'Robot',hp:500,armor:.30,atk:55,spd:10,cd:0,sk:'COMBO',desc:'Bertahan isi +5 Fuel (maks 20). Serang pakai 1. Combo di 10, 15, dan 20 Fuel. Heat 100%: lewati 1 giliran untuk mendingin.'},
+ garuda:{role:'Robot',hp:500,armor:GARUDA_SOLO_BONUS,atk:garudaAtk(GARUDA_SOLO_BONUS),spd:10,cd:0,sk:'COMBO',desc:'Bertahan isi +5 Fuel (maks 50). Serang pakai 1. Combo di 10, 15, dan 20 Fuel. Heat 100%: lewati 1 giliran untuk mendingin.'},
  godaiy:{role:'Petarung',hp:325,atk:47,spd:12,cd:4,sk:'HENSHIN',desc:'Berubah menjadi Ultra selama 6 giliran. ATK +25%, damage masuk -25%.'},
- godaix:{role:'Pilot GARUDA',hp:325,atk:47,spd:12,cd:4,sk:'PANGGIL GARUDA',desc:'Serang: 25% peluang Double Hit di luar kokpit. GARUDA punya HP dan Heat sendiri.'},
+ godaix:{role:'Pilot GARUDA',hp:325,atk:GODAIX_BASE_ATK,spd:12,cd:4,sk:'PANGGIL GARUDA',desc:'Serang: 25% peluang Double Hit di luar kokpit. GARUDA punya HP dan Heat sendiri.'},
  bayang:{role:'Pemburu bayangan · sabit roh',hp:450,atk:53,spd:12,cd:4,sk:'DAGGER',desc:'Dispersion: langsung memantulkan 60% HP yang hilang dari tiap hit, dibagi rata ke lawan yang sudah menyerang Bayang sejak giliran terakhirnya. Dagger menyerang dari jarak jauh sepanjang jejak dan menandai lawan selama 5 giliran; Bayang tetap bisa memilih lawan yang ditandai jalur Dagger miliknya meski dipancing Algojo. Desolate: +50 damage dan menembus Bertahan pada target bertanda. Pasif menahan 30% damage; Bertahan menahan 80%. Saat Haunt siap, pakai Dagger untuk membukanya.'},
  bagas:{role:'Tukang · palu',hp:50,atk:56,spd:8,cd:3,sk:'BANTING',desc:'Hantam tanah: semua musuh terluka, zombie bisa pusing 1 giliran.'},
  harsa:{role:'Insinyur · pistol',hp:250,atk:44,spd:9,cd:3,sk:'PERBAIKI',desc:'Perbaiki zirah tim: semua hero dapat perisai yang menahan damage.',ranged:1},
@@ -1974,8 +1990,22 @@ const HEROES={
  girang:{role:'Mandor · senapan angin',hp:260,atk:48,spd:8,cd:3,sk:'GELOMBANG',desc:'Gelombang suara: lukai semua musuh dan hempaskan zombie.',ranged:1},
  bewok:{role:'Penjaga · tinju',hp:470,atk:64,spd:6,cd:3,sk:'TABRAK',desc:'Pakai jaket ojol, ngebut naik motor, tabrak sampai meledak.'},
  godai:{role:'Pelari · knuckle',hp:280,atk:46,spd:13,cd:6,sk:'KSATRIA',desc:'Berubah jadi Ksatria Gerhana 6 giliran, jurus jadi BURST PUNCH. Bertahan saat berubah = api menyala. Pilihan kedua: Henshin Ultra dengan U.DAGGER.'}};
-const GARUDA_FUEL_MAX=20,GARUDA_SUPPORT_START_FUEL=5,GARUDA_HEAT_MAX=100,GARUDA_PILOT_ARMOR=.55,GARUDA_SUPPORT_ATK_SCALE=.8;
+const GARUDA_FUEL_MAX=50,GARUDA_SUPPORT_START_FUEL=5,GARUDA_HEAT_MAX=100,GARUDA_PILOT_ARMOR=GARUDA_PILOT_BONUS;
 const garudaTier=u=>u.fuel>=20?20:u.fuel>=15?15:u.fuel>=10?10:0;
+const GARUDA_SKILL_COOLDOWN=2;
+const garudaCooldownState=u=>u.garage??u.garudaOwner?.garage??u;
+const garudaCooldownLeft=u=>garudaCooldownState(u).garudaSkillCd||0;
+function stepGarudaCooldown(u){
+ if(u.key!=='garuda'&&!(u.key==='godaix'&&u.garage&&!u.garudaSupport))return;
+ const state=garudaCooldownState(u);
+ if(state.garudaSkillCd>0)state.garudaSkillCd--;
+}
+const startGarudaCooldown=u=>{garudaCooldownState(u).garudaSkillCd=GARUDA_SKILL_COOLDOWN+1;};
+const garudaCanCast=(u,tier)=>[10,15,20].includes(tier)&&u.fuel>=tier&&!u.overheat&&!garudaCooldownLeft(u);
+const garudaCastTier=(u,requested)=>{
+ const tier=requested??garudaTier(u);
+ return garudaCanCast(u,tier)?tier:0;
+};
 const garudaSkillName=u=>({10:'Striker',15:'Nova Break',20:'OmegaBurst'})[garudaTier(u)]||'COMBO';
 const HKEYS=['bagas','harsa','wulan','arman','retrobro','girang','bewok','godai','godaix','godaiy','bayang','garuda'];
 
@@ -2689,7 +2719,7 @@ const bayangMarked=t=>!!(t&&t.bayangMark&&t.bayangMark.left>0);
 const hauntAvailable=u=>u?.key==='bayang'&&!(u.hauntCd>0)&&!u.haunt;
 const hauntSelected=u=>hauntAvailable(u)&&!!u.hauntArmed;
 const heroSkillWait=u=>hauntSelected(u)?0:u.cd;
-const heroSkillReady=u=>u.key==='garuda'?garudaTier(u)>0:heroSkillWait(u)<=0;
+const heroSkillReady=u=>u.key==='garuda'?garudaCastTier(u)>0:heroSkillWait(u)<=0;
 function bayangFire(x,y,z,count,spread){
  for(let i=0;i<count;i++){
   const a=i*2.39996,r=spread*(.35+(i%4)*.22),dx=Math.cos(a)*r,dz=Math.sin(a)*r;
@@ -4238,10 +4268,10 @@ async function garudaGroundCombo(u,t,tier){
  }
 }
 
-async function garudaCombo(u,t){
- const tier=garudaTier(u);
+async function garudaCombo(u,t,requested){
+ const tier=garudaCastTier(u,requested);
  if(!tier||!t||t.hp<=0)return;
- u.fuel-=tier;hud();
+ u.fuel-=tier;startGarudaCooldown(u);hud();
  if(tier<20)return garudaGroundCombo(u,t,tier);
  const omega=tier===20,air=tier>=15;
  const from=u.g.position.clone(), dest=t.g.position.clone();
@@ -4367,8 +4397,8 @@ function stun(f){if(f.key==='garuda')return false;f.stun=1;if(f.wind){f.wind=0;i
 function knock(f){const x=f.hx,z=f.hz;tween(.45,k=>{if(f.hp>0)f.g.position.set(x+dir*1.4*Math.sin(Math.PI*k),.8*Math.sin(Math.PI*k),z)})}
 
 const API_CD=4;
-async function doSkill(u,t){if(hauntSelected(u)){if(!heroSkillReady(u))return;u.busy=true;try{await castHaunt(u)}finally{u.busy=false;resetPose(u);hud()}return}if(u.key==='garuda'||kotaroUltra(u))t=garudaScreenTarget(u,t);u.busy=true;const burst=knight(u),api=burst&&!!u.charge,wasUltra=ultraOn(u);u.cd=ultraOn(u)?U_DAGGER_CD+1:burst?2:u.d.cd;sfx('skill');hud();
- straight(u);u.g.position.y=0;await SKILL[u.key](u,t);if(u.key==='godai'&&!burst&&!wasUltra)u.cd=1;if(u.hp>0){if(u.key!=='bayang')u.g.position.set(u.hx,0,u.hz);u.g.rotation.set(0,u.ry,0);resetPose(u)}
+async function doSkill(u,t,garudaChoice){if(hauntSelected(u)){if(!heroSkillReady(u))return;u.busy=true;try{await castHaunt(u)}finally{u.busy=false;resetPose(u);hud()}return}if(u.key==='garuda'||kotaroUltra(u))t=garudaScreenTarget(u,t);u.busy=true;const burst=knight(u),api=burst&&!!u.charge,wasUltra=ultraOn(u);u.cd=ultraOn(u)?U_DAGGER_CD+1:burst?2:u.d.cd;sfx('skill');hud();
+ straight(u);u.g.position.y=0;await SKILL[u.key](u,t,garudaChoice);if(u.key==='godai'&&!burst&&!wasUltra)u.cd=1;if(u.hp>0){if(u.key!=='bayang')u.g.position.set(u.hx,0,u.hz);u.g.rotation.set(0,u.ry,0);resetPose(u)}
  // efek samping HANTAM API (aturan pemilik): langsung kembali jadi Godai, jurus isi ulang API_CD giliran. Kalau musuh sudah K.O. semua, tetap Ksatria untuk pose menang
  if(api&&u.hp>0&&u.form>0&&alive(opponents(u)).length){u.cd=API_CD;await revertAnim(u)}u.busy=false;hud()}
 
@@ -4606,7 +4636,7 @@ function applyTaunt(u,side,preferred){const f=taunter(side);if(!f||daggerFreeTar
 }
 const targetFor=u=>u.side==="h"?target(u):targetB(u);
 const activeTauntFor=u=>{const t=taunter(u.side);return t&&targetFor(u)===t?t:null};
-function autoCommand(u){if(u.key==='godaix'){if(canSummonGaruda(u))return {c:'summonGaruda'};if(canBoardGaruda(u)&&u.garudaSupport.garudaActions>0&&!u.garudaAutoBoarded)return {c:'boardGaruda'};return {c:'atk',t:targetFor(u)}}if(u.garudaPilot&&u.overheat)return {c:'ejectGaruda'};if(u.key==='garuda'){if(u.garudaOwner){const needsFuel=u.fuel<=2||(u.hp<=u.max*.35&&u.fuel<10);return needsFuel?{c:'def'}:{c:'atk',t:targetFor(u)}}if(garudaTier(u)===20)return {c:'skill',t:targetFor(u)};return {c:'def'}}const f=alive(opponents(u)),a=alive(team(u));
+function autoCommand(u){if(u.key==='godaix'){if(canSummonGaruda(u))return {c:'summonGaruda'};if(canBoardGaruda(u)&&u.garudaSupport.garudaActions>0&&!u.garudaAutoBoarded)return {c:'boardGaruda'};return {c:'atk',t:targetFor(u)}}if(u.garudaPilot&&u.overheat)return {c:'ejectGaruda'};if(u.key==='garuda'){if(u.garudaOwner){const needsFuel=u.fuel<=2||(u.hp<=u.max*.35&&u.fuel<10);return needsFuel?{c:'def'}:{c:'atk',t:targetFor(u)}}if(garudaCastTier(u)===20)return {c:'skill',t:targetFor(u)};return {c:'def'}}const f=alive(opponents(u)),a=alive(team(u));
  // sasaran mengikuti kunci
  const danger=f.some(x=>x.wind),low=u.hp<u.max*.28;
  if(hauntSelected(u)&&heroSkillReady(u))return {c:'skill'};
@@ -4621,7 +4651,38 @@ function autoCommand(u){if(u.key==='godaix'){if(canSummonGaruda(u))return {c:'su
  return {c:'atk',t:targetFor(u)}}
 const autoFor=u=>heroKit(u)?autoCommand(u):{c:'ai'};
 let lastHumanCmd=null;
-function command(u){if(human(u))lastHumanCmd=u;return new Promise(res=>{if(AUTO||!human(u)){res(autoFor(u));return}waitCmd=o=>{waitCmd=null;endTurnCam();placeCam();hud();res(o)};turnCamStart(u);hud()})}
+function command(u){if(human(u))lastHumanCmd=u;return new Promise(res=>{if(AUTO||!human(u)){res(autoFor(u));return}waitCmd=o=>{waitCmd=null;closeGarudaSkillMenu();endTurnCam();placeCam();hud();res(o)};turnCamStart(u);hud()})}
+let garudaSkillMenuActor=null;
+const garudaSkillSession=u=>!!(G&&!g_over&&!AUTO&&waitCmd&&u===current&&u?.key==='garuda'&&u.hp>0&&!u.overheat&&human(u)&&$('menu').classList.contains('hide')&&$('end').classList.contains('hide'));
+function closeGarudaSkillMenu(refocus=false){
+ const panel=$('garudaSkillMenu');
+ if(panel.hidden)return;
+ panel.hidden=true;garudaSkillMenuActor=null;$('bSk').setAttribute('aria-expanded','false');
+ if(refocus)$('bSk').focus();
+}
+function paintGarudaSkillMenu(u){
+ const panel=$('garudaSkillMenu');
+ if(panel.hidden)return;
+ if(garudaSkillMenuActor!==u||!garudaSkillSession(u)){closeGarudaSkillMenu();return;}
+ const target=targetFor(u);
+ const cd=garudaCooldownLeft(u);
+ $('garudaSkillFuel').textContent='Fuel '+u.fuel+'/'+GARUDA_FUEL_MAX+(cd?' · Cooldown '+cd+' giliran':' · Pilih jurus Garuda');
+ panel.querySelectorAll('[data-fuel]').forEach(b=>{b.disabled=!target||!garudaCanCast(u,Number(b.dataset.fuel));});
+}
+function toggleGarudaSkillMenu(u){
+ if(!garudaSkillSession(u))return;
+ if(!$('garudaSkillMenu').hidden){closeGarudaSkillMenu(true);return;}
+ garudaSkillMenuActor=u;$('garudaSkillMenu').hidden=false;$('bSk').setAttribute('aria-expanded','true');
+ paintGarudaSkillMenu(u);
+ ($('garudaSkillMenu').querySelector('[data-fuel]:not(:disabled)')||$('garudaSkillCancel')).focus();
+}
+function pickGarudaSkill(tier){
+ const u=garudaSkillMenuActor;
+ if(!garudaSkillSession(u)){closeGarudaSkillMenu();return;}
+ const t=targetFor(u);
+ if(!garudaCanCast(u,tier)||!t||t.hp<=0)return;
+ ac();sfx('ui');waitCmd({c:'skill',t,garudaChoice:tier});
+}
 function setCmd(c){
  if(!waitCmd){
   if(c==='def'&&garudaBoardInput?.fight===G&&garudaBoardInput.u===current&&human(current)&&current.hp>0){
@@ -4639,7 +4700,7 @@ function setCmd(c){
   if(c==='skill'&&!skReady(u,t)){toast('Jurus belum siap: '+skLeft(u)+' giliran lagi (Bertahan mempercepat)');return}
   waitCmd({c,t});return}
  if(u.key==='garuda'&&c==='atk'&&u.fuel<=0){toast('Fuel habis. Tekan Bertahan untuk isi ulang.');return}
- if(u.key==='garuda'&&c==='skill'&&!garudaTier(u)){toast('Combo pertama perlu 10 Fuel. Tekan Bertahan untuk isi ulang.');return}
+ if(u.key==='garuda'&&c==='skill'){toggleGarudaSkillMenu(u);return}
  if(c==='def'){waitCmd({c:'def'});return}
  if(c==='skill'){if(!heroSkillReady(u)){toast((hauntSelected(u)?'Haunt':'Jurus')+' belum siap: '+heroSkillWait(u)+' giliran lagi');return}if(hauntSelected(u)||!needsTarget(u)){waitCmd({c:'skill'});return}}
  waitCmd({c,t:targetFor(u)})}
@@ -4683,7 +4744,7 @@ async function summonGaruda(u){
  place(r,x,z,u.ry);
  r.name='GARUDA Bantuan';r.garudaOwner=u;r.garudaActions=0;
  r.hp=u.garage.hp;
- r.atk*=GARUDA_SUPPORT_ATK_SCALE;r.fuel=u.garage.fuel;r.heat=u.garage.heat;r.shield=u.garage.shield||0;
+ r.fuel=u.garage.fuel;r.heat=u.garage.heat;r.shield=u.garage.shield||0;
  resetPose(r);const landing=r.g.position.clone(),stage=$('stage');
  // Keep the flying approach comfortably inside the normal portrait camera where possible.
  const flyIn=landing.clone().add(new T.Vector3(-front*3.1,3.15,landing.z>0?-1.4:1.4));
@@ -4865,7 +4926,7 @@ async function boardGaruda(u){
   u.pilotRig=Object.fromEntries(['g','P','ky','h','d','atk','key','spec','face','name','hp','max','cd','ultraKit','shield','defCdPaid'].map(k=>[k,u[k]]));
   detachGarudaSupport(robot,true);
   u.hp=u.garage.hp;u.max=u.garage.max;u.shield=u.garage.shield||0;u.defCdPaid=false;
-  u.g=robot.g;u.P=robot.P;u.ky=robot.ky;u.h=robot.h;u.d=robot.d;u.atk=HEROES.garuda.atk;u.spd=speed;
+  u.g=robot.g;u.P=robot.P;u.ky=robot.ky;u.h=robot.h;u.d=robot.d;u.atk=garudaAtk(GARUDA_PILOT_BONUS);u.spd=speed;
   u.key='garuda';u.spec='garuda';u.face=SPECS.garuda.face;u.name='GodaiX / GARUDA';
   u.garudaPilot=true;u.garage.afterWreck=false;u.fuel=u.garage.fuel;u.heat=u.garage.heat;u.overheat=false;u.cooling=false;u.stun=0;u.form=0;u.cd=0;u.ultraKit=null;
   u.g.rotation.set(0,u.ry,0);u.g.position.set(u.hx,0,u.hz);retained=true;
@@ -5058,7 +5119,7 @@ async function garudaCooling(u){
 }
 
 const touchedTiny=u=>opponents(u).some(f=>f.type==='batu'&&f.touched);
-async function heroTurn(u){const laneAtStart=u.ultraCombo;current=u;if(u.key==='godaix'&&u.garudaProtect)u.garudaProtect=false;for(const f of opponents(u))f.touched=0;if(u.buff>0)u.buff--;u.def=false;if(u.defCdPaid)u.defCdPaid=false;else if(u.cd>0)u.cd--;
+async function heroTurn(u){const laneAtStart=u.ultraCombo;current=u;stepGarudaCooldown(u);if(u.key==='godaix'&&u.garudaProtect)u.garudaProtect=false;for(const f of opponents(u))f.touched=0;if(u.buff>0)u.buff--;u.def=false;if(u.defCdPaid)u.defCdPaid=false;else if(u.cd>0)u.cd--;
  if(u.form>0){u.form--;if(!u.form){const transition=revertForm(u);if(transition)await transition;u.cd=u.d.cd}}
  const activeHaunt=u.key==='bayang'?u.haunt:null;
  if(u.key==='godaix'&&u.garage&&!u.garudaSupport){
@@ -5104,7 +5165,7 @@ async function heroTurn(u){const laneAtStart=u.ultraCombo;current=u;if(u.key==='
  const garudaGuardInPlace=u.key==='garuda'&&o.c==='def';
  if(!garudaGuardInPlace&&!(o.c==='skill'&&(u.key==='garuda'||(u.key==='bayang'&&!hauntSelected(u))||(u.key==='godaix'&&!ultraOn(u))||(u.key==='godaiy'&&!kotaroUltra(u)))))await moveTo(u,u.hx+stepX(u)*.6,u.hz,.12,.15);
  if(o.c==='def'){if(!garudaGuardInPlace)await moveTo(u,u.hx,u.hz,.12,0);doDefend(u);if(u.key==='garuda'&&u.fuel<GARUDA_FUEL_MAX){garudaRechargeAura(u);await wait(.36);u.fuel=Math.min(GARUDA_FUEL_MAX,u.fuel+5);hud();await wait(.42)}else await wait(.35)}
- else if(o.c==='skill'){await doSkill(u,o.t||alive(opponents(u))[0])}
+ else if(o.c==='skill'){await doSkill(u,o.t||alive(opponents(u))[0],o.garudaChoice)}
  else await doAttack(u,o.t||alive(opponents(u))[0]);
  if(u.key==='garuda'){garudaActionHeat(u,o.c,Math.max(0,fuelBefore-u.fuel));if(u.garudaOwner)u.garudaActions++}
  if(activeHaunt&&(o.c==='def'||o.c==='skill'))await hauntAutoStrike(u,activeHaunt,o.t);
@@ -5372,7 +5433,7 @@ function bossPortrait(cn,u){const x=cn.getContext('2d'),R=(c,a,b,w,h)=>{x.fillSt
 const tandaN=u=>{const f=opponents(u).find(f=>f.marks?.has(u));return f?f.marks.get(u).n:-1};
 const foeMarks=u=>(u.bsk>0?'😡'+u.bsk:'')+(u.imm>0?'🛡'+u.ward:u.def?'🛡':'')+(u.broke>0?'💔'+u.broke:'')+(u.grow?'🪨'+u.big:'')+(u.wind?'⚠':'')+(u.stun?'💫':'');
 let tags=[];
-const GARUDA_TAG_METERS='<div class="garuda-meters" hidden><div class="garuda-meter fuel" role="meter" aria-label="Fuel" aria-valuemin="0" aria-valuemax="20"><span></span></div><div class="garuda-meter exhaust" role="meter" aria-label="Exhaust" aria-valuemin="0" aria-valuemax="100"><span></span></div></div>';
+const GARUDA_TAG_METERS='<div class="garuda-meters" hidden><div class="garuda-meter fuel" role="meter" aria-label="Fuel" aria-valuemin="0" aria-valuemax="50"><span></span></div><div class="garuda-meter exhaust" role="meter" aria-label="Exhaust" aria-valuemin="0" aria-valuemax="100"><span></span></div></div>';
 function updateGarudaTag(u,e){
  const meters=e.querySelector('.garuda-meters');if(!meters)return;
  const show=u.key==='garuda'&&u.hp>0;meters.hidden=!show;if(!show)return;
@@ -5421,22 +5482,30 @@ function hud(){if(G&&!g_over&&allies.length)music(bgm());if(!G)return;
   $('desc').textContent=mv.desc}
  else if(u&&human(u)){const burst=knight(u),sk=ultraOn(u)?'U.DAGGER':burst?(u.charge?'HANTAM API':'BURST PUNCH'):hauntSelected(u)?'HAUNT':kotaroUltra(u)?(u.kotaroPovReady?'Ultra Burst':'TINJU ULTRA'):u.key==='garuda'?garudaSkillName(u):u.d.sk;$('who').textContent='Giliran '+u.name+(u.key==='garuda'?' | Fuel '+u.fuel+'/'+GARUDA_FUEL_MAX+' | Heat '+u.heat+'%'+(u.cooling?' (mendingin)':u.overheat?' (overheat)':''):(heroSkillReady(u)?' | jurus siap':''))+(ultraOn(u)?' | Bayangan '+ultraWardCount(u)+'/'+U_DAGGER_SHADOWS+(u.ultraCombo?.trail.g.parent?' | Jalur '+(U_DAGGER_TRAIL_TURNS-u.ultraCombo.age):'')+(heroSkillReady(u)&&ultraPovReady(u,targetFor(u))?' | POV siap':''):'')+(activeTauntFor(u)?' · 😤 terpancing Algojo':targetFor(u)?' | Target '+targetFor(u).name:' · ketuk musuh = target');
   $('bSk').innerHTML='✨<b>'+sk+'</b><small>'+(!heroSkillReady(u)?'tunggu '+heroSkillWait(u):u.haunt?'klon '+u.haunt.left:'siap')+'</small>';$('bSk').classList.toggle('cool',!heroSkillReady(u));
-  if(u.key==='garuda'){const tier=garudaTier(u);$('bDef').insertAdjacentHTML('beforeend',u.fuel<GARUDA_FUEL_MAX?'<small>+5 Fuel</small>':'<small>Fuel penuh</small>');$('bSk').querySelector('small').textContent=tier?tier+' Fuel':'butuh 10 Fuel';$('bSk').classList.toggle('cool',!tier)}
+  if(u.key==='garuda'){const tier=garudaTier(u),cd=garudaCooldownLeft(u);$('bDef').insertAdjacentHTML('beforeend',u.fuel<GARUDA_FUEL_MAX?'<small>+5 Fuel</small>':'<small>Fuel penuh</small>');$('bSk').querySelector('b').textContent='Jurus';$('bSk').querySelector('small').textContent=cd?'Cooldown '+cd+' giliran':tier?'Pilih combo':'Butuh 10 Fuel';$('bSk').classList.toggle('cool',!!cd||!tier)}
   $('desc').textContent=kotaroUltra(u)?'Ultra: '+u.form+' giliran lagi. '+(u.kotaroPovReady?'Ultra Burst: 1.000% ATK Ultra, lalu kembali ke wujud biasa.':'Bertahan menyiapkan satu Ultra Burst.'):ultraOn(u)?'Jalur dan bayangan bertahan hingga 4 giliran. Bertahan mengisi maksimal 2 bayangan per Dagger. Dengan 2 bayangan hidup, pakai U.Dagger lagi di jalur yang sama untuk POV. Cooldown: 2 giliran.':burst?(u.charge?'ATK biasa +10 selama berapi. Hantam Api menghabiskan charge dan mengembalikan wujud Godai.':'Tinju api: sasaran dan musuh di dekatnya. Bertahan menyalakan aura dan memberi ATK biasa +10.'):hauntSelected(u)?'Panggil klon gelap di belakang setiap lawan selama '+HAUNT_TURNS+' giliran. Haunt menyerang otomatis tiap giliran Bayang. Bertahan memanggil dua pendamping yang menyerang serempak saat ATK atau Dagger.':u.haunt?'Haunt '+u.haunt.left+' giliran. '+(u.haunt.flanks?'Pendamping menyerang serempak: rapat di belakang saat ATK, dari dua sisi saat Dagger; Bayang tetap di tempat. ':'Bertahan untuk memanggil dua klon pendamping. ')+'Haunt menyerang otomatis tiap giliran Bayang. Damage 25% per bayangan. Desolate menembus Bertahan: +50 pada lawan bertanda, atau +70 jika Haunt dan dua pendamping siap.':u.d.desc;
-  if(deployed)$('desc').textContent='GARUDA bantuan memilih Serang (damage -20%) atau Bertahan (+5 Fuel). Perlindungan serangan tunggal hanya satu giliran setelah dipanggil. Masuk kokpit bebas giliran.';
-  else if(pilotShown)$('desc').textContent='GARUDA: Fuel '+pilotUnit.garage.fuel+'/'+GARUDA_FUEL_MAX+' | Heat '+pilotUnit.garage.heat+'%. '+'Di hanggar: +2–4 Fuel (maks. 20) dan pulih 10% HP setiap giliran GodaiX.'+((can&&u===pilotUnit)?' GodaiX: Serang punya 25% peluang Double Hit.':'');
+  if(deployed)$('desc').textContent='GARUDA bantuan: ATK +20% dari GodaiX, armor 20%. Memilih Serang atau Bertahan (+5 Fuel). Perlindungan serangan tunggal hanya satu giliran setelah dipanggil. Masuk kokpit bebas giliran.';
+  else if(pilotShown)$('desc').textContent='GARUDA: Fuel '+pilotUnit.garage.fuel+'/'+GARUDA_FUEL_MAX+' | Heat '+pilotUnit.garage.heat+'%. '+'Di hanggar: +2–4 Fuel (maks. 50) dan pulih 10% HP setiap giliran GodaiX.'+((can&&u===pilotUnit)?' GodaiX: Serang punya 25% peluang Double Hit.':'');
   if(u.key==='garuda')$('desc').textContent=u.cooling?'Overheat. GARUDA melewatkan giliran ini untuk mendingin.':u.overheat?(u.garudaPilot?'Overheat 100%. GodaiX hanya bisa Eject.':'Overheat. Lewat satu giliran untuk mendingin 20%.'):'Armor −'+Math.round(garudaArmor(u)*100)+'% damage. Heat: Serang +3–5%, Bertahan +1–3%, Combo +25/+40/+65%.'+(u.garudaPilot?' GodaiX pulih '+Math.round(GODAIX_COCKPIT_HEAL_SHARE*100)+'% dari HP maksimal per giliran di kokpit.':'');}
  else{$('who').textContent=G.ctrl==='f'?'Giliran komputer...':'Giliran musuh...';$('desc').textContent=''}
+ paintGarudaSkillMenu(u);
  if(cockpitInput){$('who').textContent='GodaiX sedang masuk kokpit...';$('desc').textContent=garudaBoardInput.defend?'Bertahan siap dijalankan setelah kokpit tertutup.':'Kamu bisa tekan Bertahan sekarang untuk mengantrekannya.';$('bDef').disabled=false;}
  }
 function updateTags(){for(const [u,e] of tags){if(u.hp<=0)continue;const [x,y]=screenOf(u.g.position.x,u.h+(u.side==='f'?.25:.15),u.g.position.z);e.style.transform='translate('+x+'px,'+y+'px) translate(-50%,-100%)'}}
 
 $('bGaruda').onclick=()=>setCmd(current?.garudaPilot?'ejectGaruda':current?.key==='godai'?'godaiUltra':current?.garudaSupport?'boardGaruda':'summonGaruda');
 $('bAtk').onclick=()=>setCmd('atk');$('bDef').onclick=()=>setCmd('def');$('bSk').onclick=()=>setCmd('skill');
+$('bSk').setAttribute('aria-controls','garudaSkillMenu');$('bSk').setAttribute('aria-expanded','false');
+$('garudaSkillCancel').onclick=()=>closeGarudaSkillMenu(true);
+$('garudaSkillMenu').querySelectorAll('[data-fuel]').forEach(b=>{b.onclick=()=>pickGarudaSkill(Number(b.dataset.fuel));});
 const battleKeys={KeyA:'atk',KeyD:'def',Space:'skill'};
 window.addEventListener('keydown',e=>{
  if(e.defaultPrevented||e.isComposing||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||
     e.target?.closest?.('input, textarea, select, [contenteditable]:not([contenteditable="false"])'))return;
+ if(!$('garudaSkillMenu').hidden){
+  if(e.code==='Escape'){e.preventDefault();closeGarudaSkillMenu(true);return;}
+  if(e.code==='Space'&&e.target?.closest?.('#garudaSkillMenu button'))return;
+ }
  const cmd=battleKeys[e.code];
  if(!cmd||!G||g_over||$('play').classList.contains('hide')||
     !$('menu').classList.contains('hide')||!$('end').classList.contains('hide'))return;
