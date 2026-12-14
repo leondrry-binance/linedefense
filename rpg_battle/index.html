@@ -1993,7 +1993,7 @@ const HEROES={
  godai:{role:'Pelari · knuckle',hp:280,atk:46,spd:13,cd:6,sk:'KSATRIA',desc:'Berubah jadi Ksatria Gerhana 6 giliran, jurus jadi BURST PUNCH. Bertahan saat berubah = api menyala. Pilihan kedua: Henshin Ultra dengan U.DAGGER.'}};
 const GARUDA_FUEL_MAX=50,GARUDA_SUPPORT_START_FUEL=5,GARUDA_HEAT_MAX=100,GARUDA_PILOT_ARMOR=GARUDA_PILOT_BONUS;
 const garudaTier=u=>u.fuel>=20?20:u.fuel>=15?15:u.fuel>=10?10:0;
-const GARUDA_SKILL_COOLDOWN=2;
+const GARUDA_SKILL_COOLDOWN=2,GARUDA_PICK_MIN_FUEL=25;
 const garudaCooldownState=u=>u.garage??u.garudaOwner?.garage??u;
 const garudaCooldownLeft=u=>garudaCooldownState(u).garudaSkillCd||0;
 function stepGarudaCooldown(u){
@@ -4664,7 +4664,7 @@ function closeGarudaSkillMenu(refocus=false){
 function paintGarudaSkillMenu(u){
  const panel=$('garudaSkillMenu');
  if(panel.hidden)return;
- if(garudaSkillMenuActor!==u||!garudaSkillSession(u)){closeGarudaSkillMenu();return;}
+ if(garudaSkillMenuActor!==u||!garudaSkillSession(u)||u.fuel<GARUDA_PICK_MIN_FUEL||garudaCooldownLeft(u)){closeGarudaSkillMenu();return;}
  const target=targetFor(u);
  const cd=garudaCooldownLeft(u);
  $('garudaSkillFuel').textContent='Fuel '+u.fuel+'/'+GARUDA_FUEL_MAX+(cd?' · Cooldown '+cd+' giliran':' · Pilih jurus Garuda');
@@ -4681,8 +4681,17 @@ function pickGarudaSkill(tier){
  const u=garudaSkillMenuActor;
  if(!garudaSkillSession(u)){closeGarudaSkillMenu();return;}
  const t=targetFor(u);
- if(!garudaCanCast(u,tier)||!t||t.hp<=0)return;
+ if(u.fuel<GARUDA_PICK_MIN_FUEL||!garudaCanCast(u,tier)||!t||t.hp<=0)return;
  ac();sfx('ui');waitCmd({c:'skill',t,garudaChoice:tier});
+}
+function garudaManualSkill(u){
+ if(!garudaSkillSession(u))return;
+ const cd=garudaCooldownLeft(u);
+ if(cd){toast('Jurus Garuda cooldown '+cd+' giliran.');return;}
+ if(u.fuel>=GARUDA_PICK_MIN_FUEL){toggleGarudaSkillMenu(u);return;}
+ const tier=garudaCastTier(u),t=targetFor(u);
+ if(!tier){toast('Combo pertama perlu 10 Fuel. Tekan Bertahan untuk isi ulang.');return;}
+ if(t?.hp>0)waitCmd({c:'skill',t,garudaChoice:tier});
 }
 function setCmd(c){
  if(!waitCmd){
@@ -4702,7 +4711,7 @@ function setCmd(c){
   if(c==='skill'&&!skReady(u,t)){toast('Jurus belum siap: '+skLeft(u)+' giliran lagi (Bertahan mempercepat)');return}
   waitCmd({c,t});return}
  if(u.key==='garuda'&&c==='atk'&&u.fuel<=0){toast('Fuel habis. Tekan Bertahan untuk isi ulang.');return}
- if(u.key==='garuda'&&c==='skill'){toggleGarudaSkillMenu(u);return}
+ if(u.key==='garuda'&&c==='skill'){garudaManualSkill(u);return}
  if(c==='def'){waitCmd({c:'def'});return}
  if(c==='skill'){if(!heroSkillReady(u)){toast((hauntSelected(u)?'Haunt':'Jurus')+' belum siap: '+heroSkillWait(u)+' giliran lagi');return}if(hauntSelected(u)||!needsTarget(u)){waitCmd({c:'skill'});return}}
  waitCmd({c,t:targetFor(u)})}
@@ -5486,7 +5495,7 @@ function hud(){if(G&&!g_over&&allies.length)music(bgm());if(!G)return;
   $('desc').textContent=mv.desc}
  else if(u&&human(u)){const burst=knight(u),sk=ultraOn(u)?'U.DAGGER':burst?(u.charge?'HANTAM API':'BURST PUNCH'):hauntSelected(u)?'HAUNT':kotaroUltra(u)?(u.kotaroPovReady?'Ultra Burst':'TINJU ULTRA'):u.key==='garuda'?garudaSkillName(u):u.d.sk;$('who').textContent='Giliran '+u.name+(u.key==='garuda'?' | Fuel '+u.fuel+'/'+GARUDA_FUEL_MAX+' | Heat '+u.heat+'%'+(u.cooling?' (mendingin)':u.overheat?' (overheat)':''):(heroSkillReady(u)?' | jurus siap':''))+(ultraOn(u)?' | Bayangan '+ultraWardCount(u)+'/'+U_DAGGER_SHADOWS+(u.ultraCombo?.trail.g.parent?' | Jalur '+(U_DAGGER_TRAIL_TURNS-u.ultraCombo.age):'')+(heroSkillReady(u)&&ultraPovReady(u,targetFor(u))?' | POV siap':''):'')+(activeTauntFor(u)?' · 😤 terpancing Algojo':targetFor(u)?' | Target '+targetFor(u).name:' · ketuk musuh = target');
   $('bSk').innerHTML='✨<b>'+sk+'</b><small>'+(!heroSkillReady(u)?'tunggu '+heroSkillWait(u):u.haunt?'klon '+u.haunt.left:'siap')+'</small>';$('bSk').classList.toggle('cool',!heroSkillReady(u));
-  if(u.key==='garuda'){const tier=garudaTier(u),cd=garudaCooldownLeft(u);$('bDef').insertAdjacentHTML('beforeend',u.fuel<GARUDA_FUEL_MAX?'<small>+5 Fuel</small>':'<small>Fuel penuh</small>');$('bSk').querySelector('b').textContent='Jurus';$('bSk').querySelector('small').textContent=cd?'Cooldown '+cd+' giliran':tier?'Pilih combo':'Butuh 10 Fuel';$('bSk').classList.toggle('cool',!!cd||!tier)}
+  if(u.key==='garuda'){const tier=garudaTier(u),cd=garudaCooldownLeft(u);$('bDef').insertAdjacentHTML('beforeend',u.fuel<GARUDA_FUEL_MAX?'<small>+5 Fuel</small>':'<small>Fuel penuh</small>');$('bSk').querySelector('b').textContent=u.fuel>=GARUDA_PICK_MIN_FUEL||!tier?'Jurus':garudaSkillName(u);$('bSk').querySelector('small').textContent=cd?'Cooldown '+cd+' giliran':u.fuel>=GARUDA_PICK_MIN_FUEL?'Pilih combo':tier?tier+' Fuel':'Butuh 10 Fuel';$('bSk').classList.toggle('cool',!!cd||!tier)}
   $('desc').textContent=kotaroUltra(u)?'Ultra: '+u.form+' giliran lagi. '+(u.kotaroPovReady?'Ultra Burst: 1.000% ATK Ultra, lalu kembali ke wujud biasa.':'Bertahan menyiapkan satu Ultra Burst.'):ultraOn(u)?'Jalur dan bayangan bertahan hingga 4 giliran. Bertahan mengisi maksimal 2 bayangan per Dagger. Dengan 2 bayangan hidup, pakai U.Dagger lagi di jalur yang sama untuk POV. Cooldown: 2 giliran.':burst?(u.charge?'ATK biasa +10 selama berapi. Hantam Api menghabiskan charge dan mengembalikan wujud Godai.':'Tinju api: sasaran dan musuh di dekatnya. Bertahan menyalakan aura dan memberi ATK biasa +10.'):hauntSelected(u)?'Panggil klon gelap di belakang setiap lawan selama '+HAUNT_TURNS+' giliran. Haunt menyerang otomatis tiap giliran Bayang. Bertahan memanggil dua pendamping yang menyerang serempak saat ATK atau Dagger.':u.haunt?'Haunt '+u.haunt.left+' giliran. '+(u.haunt.flanks?'Pendamping menyerang serempak: rapat di belakang saat ATK, dari dua sisi saat Dagger; Bayang tetap di tempat. ':'Bertahan untuk memanggil dua klon pendamping. ')+'Haunt menyerang otomatis tiap giliran Bayang. Damage 25% per bayangan. Desolate menembus Bertahan: +50 pada lawan bertanda, atau +70 jika Haunt dan dua pendamping siap.':u.d.desc;
   if(deployed)$('desc').textContent='GARUDA bantuan: ATK +20% dari GodaiX, armor 20%. Memilih Serang atau Bertahan (+5 Fuel). Perlindungan serangan tunggal hanya satu giliran setelah dipanggil. Masuk kokpit bebas giliran.';
   else if(pilotShown)$('desc').textContent='GARUDA: Fuel '+pilotUnit.garage.fuel+'/'+GARUDA_FUEL_MAX+' | Heat '+pilotUnit.garage.heat+'%. '+'Di hanggar: +2–4 Fuel (maks. 50) dan pulih 10% HP setiap giliran GodaiX.'+((can&&u===pilotUnit)?' GodaiX: Serang punya 25% peluang Double Hit.':'');
