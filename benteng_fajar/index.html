@@ -107,33 +107,16 @@ body.garuda-cockpit-active:before{left:0}body.garuda-cockpit-active:after{right:
  #gxCombatHands.gxGuardHit #gxCombatLeft,#gxCombatHands.gxGuardHit #gxCombatRight{filter:drop-shadow(0 0 4px #8feeff)}
  #garudaGlass .gxReferenceFrame{z-index:1}#garudaGlass .gxCombatHands{z-index:0}
 #garudaInstruments{width:min(66%,460px);bottom:calc(32% + clamp(4px,1.25vh,14px));z-index:3;gap:0;grid-template-columns:1fr 1.22fr 1fr}
+#garudaGlass .gxInstrumentDeck{z-index:2;pointer-events:none}
+body.garuda-cockpit-active #garudaOrders,body.garuda-cockpit-active #aGarudaReturn,body.garuda-cockpit-active #aGarudaFuel,
+#garudaOrders[hidden]{display:none!important}
 #garudaInstruments .gxMeter{
- --pod-indicator:#e6aa6d;position:relative;width:71%;justify-self:center;padding:2px 0 3px;border:1px solid #9b866d;border-radius:5px;
- background:linear-gradient(150deg,#273444 0%,#121c27 31%,#101926 83%,#25313c 100%);
- box-shadow:inset 0 0 0 2px #0f1722,0 1px 0 #1c171b;color:#fff0d2;pointer-events:none
+ --dial-accent:#ead0ae;position:relative;width:72%;justify-self:center;padding:2px 1px 4px;color:var(--dial-accent);
+ background:linear-gradient(145deg,#202e3c,#121c28 68%,#172530);border:1px solid #928270;border-radius:clamp(3px,.7vw,8px);
+ box-shadow:inset 0 0 0 2px #111c26,0 1px 0 #0e1722;box-sizing:border-box;pointer-events:none
 }
-#garudaInstruments .gxMeter:last-child{--pod-indicator:#7abca8}
-#garudaInstruments .gxMeter::before,#garudaInstruments .gxMeter::after{
- content:'';position:absolute;pointer-events:none;inset:-8% -11% -10%;
- clip-path:polygon(12% 0,88% 0,100% 11%,100% 83%,89% 100%,11% 100%,0 83%,0 11%);
-}
-#garudaInstruments .gxMeter::before{z-index:-1;inset:-9% -12% -11%;
- background:
- linear-gradient(110deg,#30242bea 0 7%,transparent 9% 90%,#30242bea 93%),
- linear-gradient(180deg,#dfbd92 0 5%,#8e7059 6%,#594750 22%,#3f3943 68%,#8b6550 86%,#ba8b62 94%,#51372d 100%);
- box-shadow:inset 0 0 0 2px #372c32
-}
-#garudaInstruments .gxMeter::after{z-index:1;
- background:
- radial-gradient(circle at 7% 16%,#26202a 0 1.4px,#d3a577 1.6px 2.2px,transparent 2.6px),
- radial-gradient(circle at 93% 16%,#26202a 0 1.4px,#d3a577 1.6px 2.2px,transparent 2.6px),
- radial-gradient(circle at 12% 88%,#26202a 0 1.4px,#c19b77 1.6px 2.2px,transparent 2.6px),
- radial-gradient(circle at 88% 88%,#26202a 0 1.4px,#c19b77 1.6px 2.2px,transparent 2.6px),
- linear-gradient(90deg,transparent 40%,var(--pod-indicator) 40% 60%,transparent 60%) center 97%/100% 1px no-repeat;
-}
-#garudaInstruments .gxMeter>svg,#garudaInstruments .gxMeter>.gxRead{position:relative;z-index:0}
-#garudaInstruments .gxRead{display:block;background:#172331;margin:0 7%;border-radius:2px;box-shadow:inset 0 1px #43505b66}
-
+#garudaInstruments .gxMeter:last-child{--dial-accent:#d0eee0}
+#garudaInstruments .gxRead{display:block;background:#172331;margin:0 8%;border-radius:2px;box-shadow:inset 0 1px #43505b66}
 #garudaInstruments .gxRadar{visibility:hidden}
 #garudaGlass .gxLiveRadar{z-index:4;pointer-events:none}
 #gxRadarContacts .gxEnemyDot{fill:#ff534b;stroke:#fff1c7;stroke-width:1.8;filter:drop-shadow(0 0 3px #ff382f)}
@@ -206,7 +189,26 @@ body.garuda-cockpit-active #aim{display:none}
 </defs><g clip-path="url(#gxWindowCut)"><use href="#gxOriginalCockpit" clip-path="url(#gxFrameNoHands)"/>
 <path d="M0 1298L20 1243L56 1175L100 1158L150 1154L166 1093L223 1084L249 1126L258 1151L283 1167L295 1186L286 1231L264 1260L251 1300L215 1331L182 1389L154 1452L129 1500L0 1540Z M941 1298L921 1243L885 1175L841 1158L791 1154L775 1093L718 1084L692 1126L683 1151L658 1167L646 1186L655 1231L677 1260L690 1300L726 1331L759 1389L787 1452L812 1500L941 1540Z" fill="url(#gxControlWell)"/>
 <path d="M133 1328L249 1335L236 1392L121 1387Z M808 1328L692 1335L705 1392L820 1387Z" fill="#27232e" stroke="#ad8771" stroke-width="6"/>
-</g></svg><svg class="gxCanopy gxLiveRadar" viewBox="0 0 941 1672" preserveAspectRatio="none" focusable="false"><ellipse cx="470.5" cy="1074" rx="96" ry="41" fill="none" stroke="#9fdf63" stroke-opacity=".22"/><circle cx="470.5" cy="1074" r="2.6" fill="#d6ffa7"/><g id="gxRadarContacts"></g></svg><svg class="gxCanopy gxHealthBay" viewBox="0 0 941 1672" preserveAspectRatio="none" focusable="false" aria-hidden="true">
+</g></svg><svg class="gxCanopy gxInstrumentDeck" viewBox="0 0 941 1672" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+ <defs>
+  <linearGradient id="gxDeckShell" x1="0" x2="0" y1="0" y2="1">
+   <stop stop-color="#ceac8b"/><stop offset=".19" stop-color="#92715b"/><stop offset=".65" stop-color="#6d5147"/><stop offset=".88" stop-color="#3d3942"/><stop offset="1" stop-color="#ab7d59"/>
+  </linearGradient>
+  <linearGradient id="gxDeckInner" x1="0" x2="1" y1="0" y2=".8">
+   <stop stop-color="#4b4147"/><stop offset=".48" stop-color="#2b2b33"/><stop offset="1" stop-color="#554045"/>
+  </linearGradient>
+ </defs>
+ <path d="M150 965L190 939H321L364 967H577L620 939H751L790 965L778 1070L751 1109L647 1129H294L190 1109L163 1070Z M358 993L388 974H553L583 993L601 1076L580 1117H361L340 1076Z" fill-rule="evenodd" fill="url(#gxDeckShell)" stroke="#4a342d" stroke-width="5" stroke-linejoin="round"/>
+ <path d="M173 974L195 953H307L331 969L334 1078L319 1101H192L174 1082Z M768 974L746 953H634L610 969L607 1078L622 1101H749L767 1082Z" fill="url(#gxDeckInner)" stroke="#aa8b71" stroke-width="4" stroke-linejoin="round"/>
+ <path d="M157 968L194 944H320L363 972H578L621 944H747L784 968M191 1105L294 1124H647L750 1105" fill="none" stroke="#edc4a0" stroke-opacity=".72" stroke-width="3" stroke-linejoin="round"/>
+ <path d="M355 992L386 976H555L586 992M360 1116H581" fill="none" stroke="#b2926f" stroke-width="3"/>
+ <path d="M187 1102H318M623 1102H754" fill="none" stroke="#38292a" stroke-width="4"/>
+ <path d="M215 1108H264M677 1108H726" fill="none" stroke="#d49157" stroke-width="2" stroke-linecap="round"/>
+ <g fill="#342b30" stroke="#d2ad84" stroke-width="2">
+  <circle cx="181" cy="975" r="5"/><circle cx="327" cy="975" r="5"/><circle cx="181" cy="1081" r="5"/><circle cx="327" cy="1081" r="5"/>
+  <circle cx="614" cy="975" r="5"/><circle cx="760" cy="975" r="5"/><circle cx="614" cy="1081" r="5"/><circle cx="760" cy="1081" r="5"/>
+ </g>
+ </svg><svg class="gxCanopy gxLiveRadar" viewBox="0 0 941 1672" preserveAspectRatio="none" focusable="false"><ellipse cx="470.5" cy="1074" rx="96" ry="41" fill="none" stroke="#9fdf63" stroke-opacity=".22"/><circle cx="470.5" cy="1074" r="2.6" fill="#d6ffa7"/><g id="gxRadarContacts"></g></svg><svg class="gxCanopy gxHealthBay" viewBox="0 0 941 1672" preserveAspectRatio="none" focusable="false" aria-hidden="true">
  <defs>
   <linearGradient id="gxBayMetal" x1="0" x2="0" y1="0" y2="1"><stop stop-color="#b59272"/><stop offset=".20" stop-color="#795744"/><stop offset=".62" stop-color="#423b43"/><stop offset="1" stop-color="#a18061"/></linearGradient>
   <linearGradient id="gxBayTrim" x1="0" x2="1" y1="0" y2=".75"><stop stop-color="#b19776"/><stop offset=".26" stop-color="#776555"/><stop offset=".72" stop-color="#373746"/><stop offset="1" stop-color="#895c43"/></linearGradient>
@@ -3875,15 +3877,15 @@ function hud(){for(const k in resEl){const b=resEl[k].querySelector('b');if(last
  document.querySelectorAll('.ic').forEach(c=>{const u=units.filter(q=>q.kind==='squad')[+c.dataset.i];c.classList.toggle('sel',u===active);c.classList.toggle('dn',u.down>0);const bi=c.querySelector('.bar i');bi.style.width=(u.down>0?(u.rec||0):u.hp/u.max*100)+'%';bi.style.background=u.down>0?'#ff2a2a':''});
  const a=active;const bh=$('aHaunt');bh.hidden=a.key!=='bayang';if(!bh.hidden){const left=Math.max(0,(a.bayHauntCd||0)-G.t),h=bayHaunts.get(a);bh.disabled=a.down>0||left>0;bh.textContent=h?'HAUNT '+Math.ceil(h.end-G.t)+' dtk':left>0?'HAUNT isi '+Math.ceil(left)+' dtk':'HAUNT [H]'}$('anm').textContent=a.name+' · '+a.role;const sk=$('aSk');if(a.key==='godaix'&&a.form>0){const left=Math.max(0,a.gxNext-G.t);sk.classList.toggle('rd',left<=0&&a.down<=0);sk.querySelector('.cd').style.width=100*(1-left/GX_DAGGER_CD)+'%';sk.querySelector('.fm').style.width=Math.max(0,a.form/GX_FORM*100)+'%';sk.querySelector('span').textContent='U.DAGGER'+(left?' '+Math.ceil(left)+'d':'');}else{const fo=a.key==='godai'&&a.form>0,pc=fo?Math.max(0,PCD-(G.t-(a.pAt||-99))):0;sk.classList.toggle('rd',(fo?pc<=0:a.skCd<=0)&&a.down<=0);sk.querySelector('.cd').style.width=fo?(1-pc/PCD)*100+'%':(a.skMax?(1-a.skCd/a.skMax)*100+'%':'100%');const fm=sk.querySelector('.fm');fm.style.width=fo?Math.max(0,a.form/12*100)+'%':0;sk.querySelector('span').textContent=fo?'👊 BURST PUNCH'+(pc>0?' '+Math.ceil(pc)+'d':' · wujud '+Math.ceil(a.form)+'d'):'⚡ '+a.skName+(a.skCd>0?' '+Math.ceil(a.skCd)+'d':'')}
  const ag=$('aGaruda'),r=garuda?.owner===a?garuda:null,gcd=Math.max(0,Math.ceil((a.garudaNext||0)-G.t));sk.hidden=a.key==='godaix'&&(r?.mode!=='pilot'||cockpitPilot());garudaHudStats(a,r);ag.hidden=a.key!=='godaix'||cockpitPilot();if(!ag.hidden){const boardDist=['support','parked'].includes(r?.mode)?Math.hypot(a.x-r.x,a.z-r.z):0,boardFar=boardDist>GARUDA_BOARD_RADIUS&&r?.serviceWalk?.kind!=='board';ag.disabled=boardFar||a.down>0||G.over||r?.mode==='inbound'||r?.mode==='returning'||(r?.mode==='parked'&&!r.fuel)||!!r?.service||(!r&&!!a.garudaHangar)||(!r&&(a.form>0||gcd>0));ag.textContent=r?.serviceWalk?.kind==='board'?'MENUJU GARUDA · BATAL [H]':r?.mode==='pilot'?'TURUN GARUDA [H]':['support','parked'].includes(r?.mode)?(a.down>0?'GARUDA SIAGA':boardFar?'DEKATI GARUDA ('+Math.ceil(boardDist)+' m)':'NAIK GARUDA [H]'):r?.mode==='returning'?'GARUDA PULANG...':r?'GARUDA MENUJU LOKASI...':a.garudaHangar?'REPAIR HANGGAR · '+gcd+' dtk':gcd?'GARUDA '+gcd+' dtk':'PANGGIL GARUDA [H]';
- const orders=$('garudaOrders');orders.hidden=!['support','parked'].includes(r?.mode);
+ const orders=$('garudaOrders'),outsideOrders=!cockpitPilot()&&['support','parked'].includes(r?.mode);orders.hidden=!outsideOrders;
  for(const [id,k] of [['garudaProtect','protect'],['garudaAtkOrder','atk'],['garudaFollow','follow']]){const button=$(id);button.disabled=!r?.fuel||a.down>0||!!r.service;button.setAttribute('aria-pressed',String(r?.mode==='support'&&r.order===k))}
  const fill=$('aGarudaFuel'),back=$('aGarudaReturn'),service=r?.service,walk=r?.serviceWalk;
- const serviceVisible=['parked','support'].includes(r?.mode);
+ const serviceVisible=outsideOrders;
  fill.hidden=!(serviceVisible&&(r.fuel<GARUDA_TANK||r.hp<GARUDA_HP||service||walk?.kind==='service'));
  fill.disabled=!service&&walk?.kind!=='service'&&!garudaServiceRequest(a,r);
  const missing=service?Math.max((GARUDA_TANK-service.fuel)/GARUDA_REFUEL_RATE,(GARUDA_HP-service.hp)/GARUDA_REPAIR_RATE):0;
  fill.textContent=service?'SERVIS '+Math.ceil(Math.max(0,missing-(G.t-service.at)))+' dtk · BATAL':walk?.kind==='service'?'MENUJU SERVIS · BATAL':fill.disabled?'SERVIS · DEKATI':'SERVIS GARUDA';
- back.hidden=!['support','parked'].includes(r?.mode);back.disabled=a.down>0;
+ back.hidden=!outsideOrders;back.disabled=a.down>0;
  const shoot=$('aGarudaShoot');shoot.hidden=r?.mode!=='pilot'||cockpitPilot();shoot.disabled=!r||r.hot||!!r.combo||r.fuel<GARUDA_FUEL_COST.shoot||G.t<r.next;
  if(r?.mode==='pilot'){const w=Math.max(0,(r.comboCd||0)-G.t);sk.classList.toggle('rd',w<=0&&!r.combo&&r.fuel>=GARUDA_BOOST.travel&&!r.hot);sk.querySelector('.cd').style.width=100*clamp(1-w/GARUDA_BOOST.cooldown,0,1)+'%';sk.querySelector('.fm').style.width=100*garudaFuelLeft(r)/GARUDA_TANK+'%';sk.querySelector('span').textContent='BOOST [Spasi]'+(w?' '+w.toFixed(1)+'d':'');}}
  if(cockpitPilot()){garudaBoostUI(r);for(const id of Object.keys(garudaDirs))$(id).disabled=!r.fuel;
