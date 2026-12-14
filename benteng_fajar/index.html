@@ -2,7 +2,7 @@
 <html lang="id"><head><meta charset="utf-8"><style>html{-webkit-text-size-adjust:100%;text-size-adjust:100%}#stageSelect{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;max-width:590px;margin:8px auto 12px}
 #stageSelect button{background:#263344;color:#f9e6bf;border:1px solid #6e839b;border-radius:10px;padding:9px 5px;cursor:pointer;font-weight:800}
 #stageSelect button.on{border-color:#ffcc68;background:#514028;color:#fff2cc}
-#stageSelect small{display:block;line-height:1.25;margin-top:3px;color:#ddd;font-weight:500}
+#bForestTest[hidden]{display:none!important}#stageSelect small{display:block;line-height:1.25;margin-top:3px;color:#ddd;font-weight:500}
 body.stage-forest #tb,body.stage-forest #res,body.stage-forest #core{display:none}
 #forestHud{color:#a5efdb;font-weight:750;font-size:12px;margin-top:4px}
 </style><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0">
@@ -321,7 +321,7 @@ body.garuda-cockpit-active #aim{display:none}
    <p id="layoutTitle" style="margin:4px;color:#ffd98a;font-weight:700">Denah benteng (dibangun otomatis oleh sekutu)</p><div id="lay"></div>
  <div><button class="big b2" id="qLow">Kualitas RENDAH<br><small>HP / mini PC · ringan</small></button><button class="big b2" id="qHigh">Kualitas TINGGI<br><small>bayangan · PC kuat</small></button></div>
  <p id="garageSetup">Saat naik GARUDA <button class="btn" id="garudaSetupChara" type="button" aria-pressed="false">Chara</button> <button class="btn on" id="garudaSetupCockpit" type="button" aria-pressed="true">Cockpit</button></p>
- <button class="big" id="bStart">MULAI BARU</button> <button class="big b2" id="bLoad">LANJUTKAN</button>
+ <button class="big" id="bStart">MULAI BARU</button> <button class="big b2" id="bLoad">LANJUTKAN</button> <button class="big b2" id="bForestTest" type="button" hidden>TES GELOMBANG 10<br><small>Gozira · tanpa mengubah simpanan</small></button>
 </div>
 <div id="end" class="hide"><h1 id="eT"></h1><p id="eP"></p><p id="eS" style="color:#e8a860"></p><div><button class="big hide" id="bCont">LANJUT TANPA AKHIR</button><button class="big" id="bAgain">MAIN LAGI</button><button class="big hide" id="bLast">LANJUTKAN DARI TERAKHIR</button><button class="big b2" id="bMenu">MENU UTAMA</button></div></div>
 <div id="nogl">Perangkat/browser ini tidak mendukung WebGL, jadi game 3D tidak bisa dimuat. Coba Chrome atau Edge terbaru.</div>
@@ -1073,7 +1073,36 @@ function mkAlgojoSurvival(){
  mark(h.g);return h;
 }
 const zedCache={};
-function makeZombie(type){if(type==='algojo'){const h=mkAlgojoSurvival();h.parts.armL.rotation.x=h.parts.armR.rotation.x=-1.4;return h}const o=zedSpec(type);const c=zedCache[type]||(zedCache[type]={});
+function makeGozira(){
+ const g=new T.Group(),body=new T.Group(),legL=new T.Group(),legR=new T.Group(),armL=new T.Group(),armR=new T.Group(),tail=new T.Group();
+ const dark=0x253b3b,hide=0x38524a,belly=0x657365,back=0x182e3a,spine=0x72c8b8,claw=0xabac90;
+ const facet=(p,x,y,z,r,sx,sy,sz,color)=>{const m=new T.Mesh(new T.IcosahedronGeometry(r,1),mat(color,{flatShading:true}));m.position.set(x,y,z);m.scale.set(sx,sy,sz);p.add(m);return m;};
+ g.add(body,legL,legR);body.position.y=3.8;body.add(armL,armR,tail);
+ facet(body,0,1.8,0,2.5,.94,1.55,1.02,hide);
+ facet(body,0,1.75,1.12,2,.85,1.5,.73,belly);
+ facet(body,0,4.5,.45,1.85,.83,1.52,1.18,dark);
+ const head=facet(body,0,6.5,.64,1.65,1.09,1.19,1.42,hide);
+ const jaw=facet(body,0,5.9,2.15,1.5,.93,.55,1.06,dark);
+ add(body,1.7,.21,1.43,0x190e12,0,5.98,2.37);
+ for(const dx of [-1,1]){
+  add(body,.37,.18,.58,0xffb865,dx*1.45,6.77,1.68);
+  for(let i=0;i<3;i++)add(body,.14,.29,.14,claw,dx*(.29+i*.21),5.92,3.05-i*.12);
+ }
+ for(const [o,x] of [[legL,-1.45],[legR,1.45]]){
+  o.position.set(x,3.15,.05);facet(o,0,-1.2,0,1.2,1.13,1.48,1.05,dark);
+  facet(o,0,-2.63,.52,1.05,1.18,.53,1.54,hide);
+  for(let k=-1;k<=1;k++)add(o,.22,.20,.56,claw,k*.52,-2.88,1.4);
+ }
+ for(const [o,x] of [[armL,-1.82],[armR,1.82]]){o.position.set(x,3.14,.40);facet(o,0,-.52,.27,.85,.71,1.16,.77,hide);facet(o,0,-1.08,.74,.65,.77,.68,1.11,dark);}
+ tail.position.set(0,.1,-1.45);
+ for(let i=0;i<6;i++){const x=Math.sin(i*.45)*i*.28;facet(tail,x,-i*.30,-.9-i*1.16,1.62-i*.19,.9,.61,1.1,i%2?back:hide);}
+ for(let i=0;i<8;i++){
+  const y=i<5?1.2+i*1.0:1.1-(i-4)*.62,z=i<5?-2.05+(i%2)*.10:-2.6-(i-4)*1.20;
+  const m=new T.Mesh(new T.ConeGeometry(.52+(i<5?.2:0),1.9-(i>4?(i-4)*.17:0),4),mat(i%2?spine:0x406878));m.position.set(0,y,z);m.rotation.x=-.88;m.rotation.y=Math.PI*.25;body.add(m);
+ }
+ return {g:mark(g),parts:{body,head,jaw,legL,legR,armL,armR,tail}};
+}
+function makeZombie(type){if(type==='gozira')return makeGozira();if(type==='algojo'){const h=mkAlgojoSurvival();h.parts.armL.rotation.x=h.parts.armR.rotation.x=-1.4;return h}const o=zedSpec(type);const c=zedCache[type]||(zedCache[type]={});
  const S=Object.assign({},o,{ftm:c.ftm||(c.ftm=new T.MeshLambertMaterial({map:faceTex(o.face)}))});const h=makeHuman(S);h.parts.armL.rotation.x=h.parts.armR.rotation.x=-1.4;return h}
 window.__T={makeHuman,SPECS,THREE:T};
 
@@ -1095,12 +1124,16 @@ function newNode(type,x,z,live){const rot=rnd(0,TAU),s=type==='wood'?rnd(.85,1.2
  for(const d of NODEDEF[type]){const im=IN[d[0]];parts.push({d,i:im.count++})}
  const n={type,x,z,rot,s,parts,live,max:type==='wood'?14:type==='stone'?18:10,left:0,reg:0};n.left=n.max;putInst(parts,x,z,rot,s);
  for(const p of parts){if(d0(p,'l1')||d0(p,'l2')){const im=IN[p.d[0]];im.setColorAt(p.i,new T.Color().setHSL(.33+rnd(-.02,.03),.5,rnd(.2,.3)))}}
- if(live)nodes.push(n);return n}
+ if(live){
+   if(type==='wood'&&isForest()){n.forestTree=true;n.treeId=nodes.length;n.hp=n.treeMax=46;n.dead=false;}
+   nodes.push(n);
+  }return n}
 function d0(p,k){return p.d[0]===k}
 function nodeShow(n,f){putInst(n.parts,n.x,n.z,n.rot,Math.max(.001,n.s*f))}
 function genWorld(){
  for(const k in IN){IN[k].count=0}nodes.length=0;
- const place=(type,cnt,rmin,rmax)=>{let tries=0;while(cnt>0&&tries++<500){const a=rnd(0,TAU),r=rnd(rmin,rmax),x=Math.cos(a)*r,z=Math.sin(a)*r;if(isForest()&&(Math.abs(x-FOREST_CAVE.x)<9&&z>-30&&z<-11||Math.hypot(x,z)<7))continue;if(nodes.some(n=>Math.hypot(n.x-x,n.z-z)<(type==='wood'?3:4.5)))continue;newNode(type,x,z,true);cnt--}};
+ const rand=isForest()?forestRng(G.forestSeed):rnd;
+ const place=(type,cnt,rmin,rmax)=>{let tries=0;while(cnt>0&&tries++<500){const a=rand(0,TAU),r=rand(rmin,rmax),x=Math.cos(a)*r,z=Math.sin(a)*r;if(isForest()&&(Math.abs(x-FOREST_CAVE.x)<9&&z>-30&&z<-11||Math.hypot(x,z)<7))continue;if(nodes.some(n=>Math.hypot(n.x-x,n.z-z)<(type==='wood'?3:4.5)))continue;newNode(type,x,z,true);cnt--}};
  if(isForest()){place('wood',68,8,46);place('stone',24,9,46);}else{place('wood',34,10,46);place('stone',16,12,46);place('scrap',7,14,46);}
  for(let i=0;i<150;i++){const a=rnd(0,TAU),r=rnd(62,110);newNode('wood',Math.cos(a)*r,Math.sin(a)*r,false)}
  for(const k in IN)IN[k].instanceMatrix.needsUpdate=true;
@@ -1139,6 +1172,47 @@ function buildMesh(t){const g=new T.Group();
 const G={res:{wood:+Q.get('w')||34,stone:+Q.get('s')||12,scrap:+Q.get('i')||5},phase:'title',wave:0,timer:0,kills:0,over:false,speed:1,queue:[],t:0,night:0,built:0,tool:null,endless:false,hutT:0};
 const FOREST_CAVE={x:20,z:-22,halfW:4.8,minZ:-26.5,maxZ:-17,entryZ:-15.5};
 let stageChoice=bfPrefs().stage==='forest'?'forest':'fort',forestRoof=null;
+function forestRng(seed){let x=seed>>>0;return (a,b)=>{x=(Math.imul(x,1664525)+1013904223)>>>0;return a+(b-a)*(x/4294967296);};}
+const forestTreeAt=(x,z,r)=>{let t=null,best=r*r;for(const n of nodes){if(!n.forestTree||n.dead)continue;const d=(n.x-x)**2+(n.z-z)**2;if(d<best){best=d;t=n;}}return t;};
+function forestTreeAim(u,range,spread=.29){
+ if(!isForest()||inCave(u))return null;
+ let t=null,best=Infinity;
+ const fx=Math.sin(u.fa),fz=Math.cos(u.fa);
+ for(const n of nodes){
+  if(!n.forestTree||n.dead)continue;
+  const dx=n.x-u.x,dz=n.z-u.z,d=Math.hypot(dx,dz),f=dx*fx+dz*fz;
+  if(d>range||f<=0||Math.abs(dx*fz-dz*fx)>Math.max(.45,d*spread)||!lineClear(u.x,u.z,n.x,n.z,.24))continue;
+  if(d<best){best=d;t=n;}
+ }return t;
+}
+function forestPutStump(n){
+ n.dead=true;n.hp=0;n.left=0;n.reg=0;nodeShow(n,.001);
+ const bark=n.parts.find(p=>p.d[0]==='trunk');if(bark)putInst([bark],n.x,n.z,n.rot,n.s*.48);
+}
+function forestRecordTrees(){
+ if(!isForest()||G.forestTest)return;
+ const sv=loadSave('forest');
+ if(!sv||sv.forestSeed!==G.forestSeed)return;
+ sv.forestCut=nodes.filter(n=>n.forestTree&&n.dead).map(n=>n.treeId);
+ try{localStorage.setItem(stageSaveKey('forest'),JSON.stringify(sv));}catch(e){}
+}
+function forestHitTree(n,d,src){
+ if(!isForest()||!n?.forestTree||n.dead||d<=0||inCave(src))return false;
+ n.hp=Math.max(0,n.hp-d);
+ if(n.hp<=0){forestPutStump(n);dust(n.x,1.3,n.z,0x67854c,12);sfx('crash');forestRecordTrees();}
+ else{dust(n.x,.85,n.z,0xa88056,4);sfx('hit');}
+ return true;
+}
+const goziraBody=t=>t?.type==='gozira'?2.7:0;
+const forestFightGap=(u,t)=>Math.max(0,Math.hypot(t.x-u.x,t.z-u.z)-goziraBody(t));
+function forestBossBlocks(o,x,z,nx,nz,r){
+ if(!isForest()||o.type==='gozira')return false;
+ for(const q of zs){
+  if(q.type!=='gozira'||q.dead)continue;
+  const old=Math.hypot(x-q.x,z-q.z),next=Math.hypot(nx-q.x,nz-q.z);
+  if(next<q.s.r+r&&next<old-.0001)return true;
+ }return false;
+}
 const isForest=()=>G.stage==='forest';
 const caveSafe=(x,z,r=0)=>isForest()&&Math.abs(x-FOREST_CAVE.x)<FOREST_CAVE.halfW+r&&z>FOREST_CAVE.minZ-r&&z<FOREST_CAVE.maxZ+r;
 const inCave=u=>!!u&&caveSafe(u.x,u.z);
@@ -1189,7 +1263,7 @@ function forestWaveSpec(n){
  if(n>=4&&n%2===0)types.push('besar');
  if(n===6)types.push('sentaur');
  if(n===8)types.push('jagal');
- if(n===10)types.push('raja');
+ if(n===10)types.push('gozira');
  return types;
 }
 const cname={wood:'Kayu',stone:'Batu',scrap:'Besi'};
@@ -1229,7 +1303,7 @@ function blocked(x,z,r,unit){const x0=cellOf(x-r),x1=cellOf(x+r),z0=cellOf(z-r),
 function unstick(o){if(!blocked(o.x,o.z,.3,true))return false;const cx=cellOf(o.x),cz=cellOf(o.z);let best=null,bd=1e9;
  for(let r=1;r<=6&&!best;r++)for(let i=-r;i<=r;i++)for(let j=-r;j<=r;j++){if(Math.max(Math.abs(i),Math.abs(j))!==r)continue;const a=cx+i,b=cz+j;if(a<-GH||a>=GH||b<-GH||b>=GH||isSolidCell(a,b,true))continue;const x=cc(a),z=cc(b);if(blocked(x,z,.5,true))continue;const d=(x-o.x)**2+(z-o.z)**2;if(d<bd){bd=d;best=[x,z]}}
  if(best){o.x=best[0];o.z=best[1];return true}return false}
-function moveBody(o,dx,dz,r,unit){const forbid=!unit&&isForest(),nx=o.x+dx;if(!blocked(nx,o.z,r,unit)&&!(forbid&&crossesCave(o.x,o.z,nx,o.z,r)))o.x=nx;const nz=o.z+dz;if(!blocked(o.x,nz,r,unit)&&!(forbid&&crossesCave(o.x,o.z,o.x,nz,r)))o.z=nz}
+function moveBody(o,dx,dz,r,unit){const forbid=!unit&&isForest(),nx=o.x+dx;if(!blocked(nx,o.z,r,unit)&&!forestBossBlocks(o,o.x,o.z,nx,o.z,r)&&!(forbid&&crossesCave(o.x,o.z,nx,o.z,r)))o.x=nx;const nz=o.z+dz;if(!blocked(o.x,nz,r,unit)&&!forestBossBlocks(o,o.x,o.z,o.x,nz,r)&&!(forbid&&crossesCave(o.x,o.z,o.x,nz,r)))o.z=nz}
 // ---------- particles / tracers
 const parts=[];for(let i=0;i<90;i++){const m=new T.Mesh(box(.16,.16,.16),new T.MeshBasicMaterial({color:0xffffff}));m.visible=false;scene.add(m);parts.push({m,l:0,vx:0,vy:0,vz:0})}
 let pi=0;function dust(x,y,z,c,n){for(let k=0;k<n;k++){const p=parts[pi=(pi+1)%parts.length];p.m.visible=true;p.m.material.color.setHex(c);p.m.position.set(x+rnd(-.4,.4),y+rnd(0,.4),z+rnd(-.4,.4));p.vx=rnd(-3,3);p.vy=rnd(1,4);p.vz=rnd(-3,3);p.l=rnd(.3,.6);p.m.scale.setScalar(rnd(.6,1.4))}}
@@ -1380,8 +1454,8 @@ function initUnits(){
  const wk=(k,x,z)=>{const u=mkUnit(k,k,x,z,'npc');u.role='worker';u.mode='kumpul';return u};wk('demoP',5,-1.5);wk('demoW',-5,-1);
  const r=mkUnit('reporter','reporter',-3.2,-3.4,'npc');r.role='post';r.home=[-3.2,-3.4];const c=mkUnit('kamera','kamera',2.6,-3,'npc');c.role='post';c.home=[2.6,-3];
 }
-function nearestZf(u,maxd){let b=null,bd=1e9;const fx=Math.sin(u.fa),fz=Math.cos(u.fa);for(const q of zs){if(q.dead)continue;const dx=q.x-u.x,dz=q.z-u.z,d=Math.hypot(dx,dz);if(d>maxd)continue;const cs=d>.01?(dx*fx+dz*fz)/d:1,sc=d*(1.9-.9*(cs+1)/2*1.0-(cs>0?.4*cs:0));if(sc<bd){bd=sc;b=q}}return b}
-function nearestZ(x,z,maxd,core){let b=null,bd=maxd*maxd;for(const q of zs){if(q.dead)continue;if(core&&Math.hypot(q.x,q.z)>32)continue;const d=(q.x-x)**2+(q.z-z)**2;if(d<bd){bd=d;b=q}}return b}
+function nearestZf(u,maxd){let b=null,bd=1e9;const fx=Math.sin(u.fa),fz=Math.cos(u.fa);for(const q of zs){if(q.dead)continue;const dx=q.x-u.x,dz=q.z-u.z,d=forestFightGap(u,q);if(d>maxd)continue;const dist=Math.hypot(dx,dz),cs=dist>.01?(dx*fx+dz*fz)/dist:1,sc=d*(1.9-.9*(cs+1)/2*1.0-(cs>0?.4*cs:0));if(sc<bd){bd=sc;b=q}}return b}
+function nearestZ(x,z,maxd,core){let b=null,bd=maxd*maxd;for(const q of zs){if(q.dead)continue;if(core&&Math.hypot(q.x,q.z)>32)continue;const d=Math.max(0,Math.hypot(q.x-x,q.z-z)-goziraBody(q))**2;if(d<bd){bd=d;b=q}}return b}
 function nearestNode(u){let b=null,bd=1e9;const need=G.res.wood<=G.res.stone?'wood':'stone';for(const n of nodes){if(n.left<=0)continue;let d=Math.hypot(n.x-u.x,n.z-u.z);if(n.type===need)d*=.7;if(n.type==='scrap'&&G.res.scrap>=8)d*=2;if(units.some(q=>q!==u&&q.node===n))d*=3;if(d<bd){bd=d;b=n}}return b}
 function lineClear(x0,z0,x1,z1,r){const d=Math.hypot(x1-x0,z1-z0),n=Math.ceil(d/.7);for(let i=1;i<=n;i++){const t=i/n;if(blocked(x0+(x1-x0)*t,z0+(z1-z0)*t,r,true))return false}return true}
 function astar(sx,sz,gx,gz){const W=GH*2,id=(a,b)=>(a+GH)*W+(b+GH),ok=(a,b)=>a>=-GH&&a<GH&&b>=-GH&&b<GH&&!isSolidCell(a,b,true);
@@ -1569,7 +1643,7 @@ function updUnit(u,dt){
    if(inCave(u))u.hp=Math.min(u.max,u.hp+3*dt);
   // regen near hut
  for(const b of buildings)if(b.type==='hut'&&Math.hypot(b.x-u.x,b.z-u.z)<9){u.hp=Math.min(u.max,u.hp+4*dt);break}
- const rideGaruda=pilotedGaruda(u),garudaStalled=rideGaruda&&!rideGaruda.fuel,fieldService=garuda?.owner===u&&garuda.mode==='parked'?garuda.service:null;const tz=u.dmg>0&&!inCave(u)&&!garudaStalled&&!fieldService?(u===active?nearestZf(u,u.range+(u.ranged?1:1.8)):nearestZ(u.x,u.z,u.role==='guard'||u.role==='fighter'?u.range+1:u.range+(u.kind==='squad'&&u!==active?1.5:0))):null;
+ const rideGaruda=pilotedGaruda(u),garudaStalled=rideGaruda&&!rideGaruda.fuel,fieldService=garuda?.owner===u&&garuda.mode==='parked'?garuda.service:null;const tz=u.dmg>0&&!inCave(u)&&!garudaStalled&&!fieldService?(u===active?(u.forestTreeGoal&&!u.forestTreeGoal.dead&&forestFightGap(u,u.forestTreeGoal)<=u.range+.55?u.forestTreeGoal:nearestZf(u,u.range+(u.ranged?1:1.8))):nearestZ(u.x,u.z,u.role==='guard'||u.role==='fighter'?u.range+1:u.range+(u.kind==='squad'&&u!==active?1.5:0))):null;
  if(u.kind==='squad'&&u!==active&&u.down<=0&&(u.mode==='perisai'||u.mode==='pedang'||u.mode==='kumpul'||u.mode==='panggil')){const sd=Math.hypot(u.x-active.x,u.z-active.z),thr=u.mode==='pedang'?18:u.mode==='kumpul'?11:8,walled=sd>4&&!lineClear(u.x,u.z,active.x,active.z,.5);u.lsT=(u.lsT||0)+dt;if(u.lsT>=1){u.lsT=0;u.prog=(u.lsd||sd)-sd;u.lsd=sd;const mvd=Math.hypot(u.x-(u.lx||u.x),u.z-(u.lz||u.z));u.lx=u.x;u.lz=u.z;const far=(u.mode==='perisai'||u.mode==='pedang')&&u.sl&&u.sl[2]&&Math.hypot(u.x-u.sl[0],u.z-u.sl[1])>2.4;u.idl=(far&&!tz&&mvd<.45)?(u.idl||0)+1:0}
   if((sd>thr||walled)&&!tz&&(u.prog||0)<.4)u.stk=(u.stk||0)+dt;else u.stk=Math.max(0,(u.stk||0)-dt*2);
   if(u.stk>(u.mode==='perisai'?12:14)||sd>45||u.idl>=8){u.stk=0;u.idl=0;u.lsd=null;const fx=Math.sin(active.fa),fz=Math.cos(active.fa);let ok=false;for(let i=0;i<12&&!ok;i++){const ang=active.fa+Math.PI+(i%2?1:-1)*Math.floor(i/2)*.5,r=i<6?3:4.2,nx=active.x+Math.sin(ang)*r,nz=active.z+Math.cos(ang)*r;if(!blocked(nx,nz,.5,true)){dust(u.x,.8,u.z,0xffffff,8);u.x=nx;u.z=nz;u.path=null;u.ft=null;u.dest=null;dust(nx,.8,nz,0xffffff,8);ok=true}}}}
@@ -1579,7 +1653,12 @@ function updUnit(u,dt){
   const l=Math.hypot(ix,iz);if(cockpitPilot()){rideGaruda.rawSteerX=l>.06?clamp(ix,-1,1):0;rideGaruda.rawSteerZ=l>.06?clamp(iz,-1,1):0;rideGaruda.rawTurn=turning;}
   if(rideGaruda?.combo){dir=null;u.dest=null;}else if(l>.06){const pilotCam=cockpitPilot(),a=pilotCam?u.fa:yaw+Math.PI,f=[Math.sin(a),Math.cos(a)],r=[-Math.cos(a),Math.sin(a)];const mx=f[0]*iz+r[0]*ix,mz=f[1]*iz+r[1]*ix,ml=Math.hypot(mx,mz);dir=[mx/ml*Math.min(1,l),mz/ml*Math.min(1,l)];u.dest=null}
   else if(u.dest){const approach=garuda?.owner===u&&garuda.serviceWalk?.goal===u.dest;dir=steer(u,u.dest[0],u.dest[1],approach?.14:.5);if(!dir)u.dest=null}
-  if(!dir&&!tz)gather=true}
+  if(isForest()&&u.forestTreeGoal){
+    const tr=u.forestTreeGoal;
+    if(tr.dead||l>.06)u.forestTreeGoal=null;
+    else if(!rideGaruda&&!inCave(u)){dir=steer(u,tr.x,tr.z,Math.max(1.05,u.range*.72));u.dest=null;}
+   }
+   if(!dir&&!tz)gather=true}
  else if(u.kind==='npc'){
   const fi=u.role==='fighter',guard=u.role==='guard',civil=u.role==='post'||u.role==='worker';
   if(u.call>0)u.call-=dt;
@@ -1629,14 +1708,14 @@ function updUnit(u,dt){
  // push away from solid if stuck
  // combat
  if(rideGaruda){if(!garudaStalled)garudaAutoAttack(rideGaruda,dt)}
- else if(tz&&u.dmg>0&&!u.gxRush){const d=Math.hypot(tz.x-u.x,tz.z-u.z);if(!(u===active&&cockpitPilot())&&(!dir||d>u.range*.2))turnTo(u,Math.atan2(tz.x-u.x,tz.z-u.z),dt,16);
+ else if(tz&&u.dmg>0&&!u.gxRush){const d=forestFightGap(u,tz);if(!(u===active&&cockpitPilot())&&(!dir||d>u.range*.2))turnTo(u,Math.atan2(tz.x-u.x,tz.z-u.z),dt,16);
   const fdA=Math.atan2(Math.sin(Math.atan2(tz.x-u.x,tz.z-u.z)-u.fa),Math.cos(Math.atan2(tz.x-u.x,tz.z-u.z)-u.fa));
   if(u.cd<=0&&!(u.rtn>0)&&d<=u.range+(u===active&&!u.ranged?1.8:.3)&&(u.ranged||Math.abs(fdA)<.75)&&(!rideGaruda||garudaSpend(rideGaruda,u.ranged?GARUDA_FUEL_COST.shoot:GARUDA_FUEL_COST.punch))){u.cd=u.cdMax*(u.kind==='squad'&&u!==active?(u.mode==='perisai'?(G.hh&&G.t-G.hh.t<3?.7:.85):u.mode==='pedang'?(G.hh&&G.t-G.hh.t<3?.6:.75):1):1);u.atk=.3;if(u.ranged&&u.mag){u.ammo--;if(u.ammo<=0){u.cd=u.reload;u.ammo=u.mag;u.rl=u.reload;dust(u.x,1.2,u.z,0xffe9a0,4)}}const dm=u.dmg*buff*(u.form>0?(u.key==='godaix'?1.25:2.2):1);
    if(u.ranged){tracer(u.x+Math.sin(u.fa)*.6,1.3,u.z+Math.cos(u.fa)*.6,tz.x,1.1,tz.z);sfx('shot');hurtZ(tz,dm,u);if(u.key==='arman'){const t2=zs.find(q=>q!==tz&&!q.dead&&Math.hypot(q.x-tz.x,q.z-tz.z)<2.2);if(t2){tracer(u.x,1.3,u.z,t2.x,1.1,t2.z);hurtZ(t2,dm*.6,u)}}}
    else{sfx('slash');u.lg=.18;{const sc=u.form>0?(u.key==="godaix"?0x9c47ef:0xff2a1a):0xffffff,sx0=u.x+Math.sin(u.fa)*.7,sz0=u.z+Math.cos(u.fa)*.7;tracer(sx0,1.6,sz0,tz.x,.9,tz.z,sc,3);tracer(sx0,.9,sz0,tz.x,1.5,tz.z,u.form>0?0xff9070:0xc8d8ff,2);dust(tz.x,1.1,tz.z,u.form>0?0xff4030:0xffffff,5)}if(u.key==='bayang')bayBasic(u,tz,dm);else if(u.key==='godaix'&&u.form>0)godaiXHit(u,tz,dm);else hurtZ(tz,dm,u);if(u.key==='bagas'||u.form>0&&u.key!=='godaix'){const rr=u.form>0?2.6:1.8;if(u.form>0)dust(tz.x,1,tz.z,0xc01818,3);for(const q of zs)if(q!==tz&&!q.dead&&Math.hypot(q.x-tz.x,q.z-tz.z)<rr&&Math.abs(Math.atan2(Math.sin(Math.atan2(q.x-u.x,q.z-u.z)-u.fa),Math.cos(Math.atan2(q.x-u.x,q.z-u.z)-u.fa)))<1.0)hurtZ(q,dm*.6,u)}}}}
  else if(gather&&u.gather>0&&!fieldService){let n=u.townJob?.kind==='gather'?u.townJob.target:null,bd=3.2;for(const q of n?[]:nodes)if(q.left>0){const d=Math.hypot(q.x-u.x,q.z-u.z);if(d<bd){bd=d;n=q}}
   if(n){workNow=n.type;turnTo(u,Math.atan2(n.x-u.x,n.z-u.z),dt);u.gt+=dt*u.gather*(u.buff>0?1.3:1);u.atk=.3;if(u.gt>=.9){u.gt=0;n.left--;const k=n.type==='wood'?'wood':n.type==='stone'?'stone':'scrap';G.res[k]+=1;bump(k);sfx('gather');dust(n.x,.8,n.z,k==='wood'?0x8a5a30:0x9a9a9a,2);
-    nodeShow(n,.35+.65*n.left/n.max);if(n.left<=0){nodeShow(n,.001);n.reg=n.type==='scrap'?200:120;u.node=null;IN[n.parts[0].d[0]].instanceMatrix.needsUpdate=true}}}}
+    nodeShow(n,.35+.65*n.left/n.max);if(n.left<=0){if(n.forestTree)forestHitTree(n,n.hp,u);else{nodeShow(n,.001);n.reg=n.type==='scrap'?200:120;}u.node=null;IN[n.parts[0].d[0]].instanceMatrix.needsUpdate=true}}}}
  if(u.hop)hopStep(u,dt);
  if(u.dash)dashStep(u,dt);if(u.gxRush)godaiXRush(u,dt);
  // pose
@@ -1839,7 +1918,7 @@ function bayTick(){
 
 function hurtU(u,d,source){if(u.down>0||u.tf||inCave(u))return;const mech=pilotedGaruda(u);if(mech){garudaHit(mech,d);return}if(garudaIntercept(u,source,d))return;const before=u.hp;if(u.kind==='squad')d*=HERO_DEF;if(u.key==='bayang')d*=.8;if(u.key==='godaix'&&u.form>0)d*=.75;if(u.key==='godai')if(u.form>0)d*=.65;u.hp-=d;if(u.key==='bayang'&&source)bayDispersion(u,source,before-Math.max(0,u.hp));dust(u.x,1,u.z,0xcc2222,2);if(u.hp<=0&&u.key==='godai'&&u.form>0){u.hp=1;startTf(u,true);return}if(u.hp<=0){if(u.key==='godaix'&&u.form>0)godaiXEnd(u);u.hp=0;u.down=99;u.rec=0;u.dn=0;sfx('bad');toast(u.name+' pingsan! Pulihkan sampai 100% (dekati temannya agar lebih cepat)')}}
 // ---------- zombies
-const ZS={biasa:{hp:55,spd:2.1,dmg:9,cd:1,sc:1,r:.5,bf:1},lari:{hp:32,spd:4.3,dmg:7,cd:.8,sc:.88,r:.45,bf:1},besar:{hp:320,spd:1.5,dmg:30,cd:1.4,sc:1.7,r:.9,bf:2},brutal:{hp:150,spd:3.1,dmg:17,cd:.9,sc:1.2,r:.6,bf:1.6},algojo:{hp:1600,spd:3.6,dmg:30,cd:1.0,sc:1.45,r:.7,bf:2},batu:{hp:950,spd:2.4,dmg:28,cd:1.3,sc:1.0,r:.6,bf:2},jagal:{hp:850,spd:3.4,dmg:26,cd:1.0,sc:1.45,r:.7,bf:2},sentaur:{hp:900,spd:3.8,dmg:27,cd:1.1,sc:1.3,r:.7,bf:2},raja:{hp:2600,spd:1.3,dmg:70,cd:1.3,sc:2.5,r:1.2,bf:3}};
+const ZS={gozira:{hp:3100,spd:.82,dmg:48,cd:3.4,sc:1,r:3.1,bf:4},biasa:{hp:55,spd:2.1,dmg:9,cd:1,sc:1,r:.5,bf:1},lari:{hp:32,spd:4.3,dmg:7,cd:.8,sc:.88,r:.45,bf:1},besar:{hp:320,spd:1.5,dmg:30,cd:1.4,sc:1.7,r:.9,bf:2},brutal:{hp:150,spd:3.1,dmg:17,cd:.9,sc:1.2,r:.6,bf:1.6},algojo:{hp:1600,spd:3.6,dmg:30,cd:1.0,sc:1.45,r:.7,bf:2},batu:{hp:950,spd:2.4,dmg:28,cd:1.3,sc:1.0,r:.6,bf:2},jagal:{hp:850,spd:3.4,dmg:26,cd:1.0,sc:1.45,r:.7,bf:2},sentaur:{hp:900,spd:3.8,dmg:27,cd:1.1,sc:1.3,r:.7,bf:2},raja:{hp:2600,spd:1.3,dmg:70,cd:1.3,sc:2.5,r:1.2,bf:3}};
 const ELITE={algojo:1,batu:1,jagal:1,sentaur:1};
 const ELN={algojo:'Algojo',batu:'Raksasa Batu',jagal:'Jagal',sentaur:'Sentaur'};
 function eliteInit(q){const P=q.P,t=q.type;q.el=1;q.spd0=q.spd;q.pny=new Set();q.marks=new Map();q.ward=0;q.immCd=0;q.smCd=4;q.spinCd=0;q.bsk=0;q.rage=0;q.eT=rnd(3,6);q.cab=0;q.chg=0;q.de=rnd(2,4);q.grow=0;q.gT=rnd(10,14);q.qk=rnd(6,9);q.tree=0;q.broke=0;q.imm=0;
@@ -1899,15 +1978,53 @@ function eliteTick(q,dt){const t=q.type,tg=q.tg;q.stun=Math.min(q.stun,1);
   else{if(q.de<=0&&near<2.6){q.de=6;const d=q.dmg*1.8;hurtU(tg,d,q);q.hp=Math.max(1,q.hp-d*.25);dust(tg.x,1.2,tg.z,0xff6a40,8);toast('🪓 Double Edge! Sentaur ikut terluka')}
    else if(q.eT<=0&&near<14&&near>5){q.eT=16;q.chg=.5;q.cfa=Math.atan2(tg.x-q.x,tg.z-q.z);toast('🐎 Sentaur menyerbu!')}}}}
 function spawnZ(type,side){const s=ZS[type],h=makeZombie(type),e=57;let x,z;const edge=isForest()?41:e,a=rnd(isForest()?-32:-40,isForest()?32:40);if(side===0){x=a;z=-edge}else if(side===1){x=edge;z=a}else if(side===2){x=a;z=edge}else{x=-edge;z=a}
- h.g.scale.setScalar(s.sc);scene.add(h.g);const sc=isForest()?.78+G.wave*.052:1+G.wave*.11,ds=isForest()?.88+G.wave*.035:1+G.wave*.05;
+ if(type==='gozira'&&G.forestTest){x=1;z=18;} 
+ h.g.scale.setScalar(s.sc);h.g.position.set(x,0,z);scene.add(h.g);if(type==='gozira'){toast('GOZIRA · Raksasa Hutan');sfx('horn');}
+ const sc=isForest()?.78+G.wave*.052:1+G.wave*.11,ds=isForest()?.88+G.wave*.035:1+G.wave*.05;
  const q={type,g:h.g,P:h.parts,x,z,hp:s.hp*sc,max:s.hp*sc,spd:s.spd*rnd(.9,1.12)*(1+Math.min(.25,G.wave*.02)),dmg:s.dmg*ds,cd:rnd(0,.6),s,ph:rnd(0,6),dead:0,stun:0,tg:null,tgT:0,nx:0,nz:0,navT:0,fa:0,bar:null,kx:0,kz:0};zs.push(q);if(ELITE[type])eliteInit(q);return q}
-function hurtZ(q,d,src){if(q.dead||inCave(src))return;
+function hurtZ(q,d,src){if(q.dead||inCave(src))return;if(q.forestTree){forestHitTree(q,d,src);return;}
   // FOLLOW assists the owner’s actual hits, never a teammate’s or its own.
   if(d>0&&garuda?.owner===src&&garuda.mode==='support'&&garuda.order==='follow')garuda.followAssist={target:q,until:G.t+1.4};
   if(q.type==='algojo'){if(src&&src.kind==='squad'){q.pny.add(src);if(q.bsk>0)markHit(q,src)}if(q.imm>0){const a=Math.min(q.ward,d*.9);q.ward-=a;d-=a;dust(q.x,1.6,q.z,0x9fd8ff,2);if(q.spinCd<=0&&!q.slam&&Math.random()<.5){q.spinCd=8;q.spin=1}if(q.ward<=0)algoBreak(q)}else if(q.rage>0)d*=.4}q.hp-=d;dust(q.x,1.1,q.z,0x6a1a1a,3);sfx('hit');const dx=q.x-src.x,dz=q.z-src.z,l=Math.hypot(dx,dz)||1,k=q.s.bf>1?.3:(src&&src.ranged===false?.8:1.3);q.kx+=dx/l*k;q.kz+=dz/l*k;
- if(q.s.bf>1)barFor(q,q.hp/q.max,3.6*q.s.sc);if(q.hp<=0){q.dead=.01;G.kills++;if(q.bar){scene.remove(q.bar);q.bar=null}if(q.marks)algoClear(q,true);if(Math.random()<.22){G.res.wood+=1;bump('wood')}}}
+ if(q.s.bf>1)barFor(q,q.hp/q.max,q.type==='gozira'?12.4:3.6*q.s.sc);if(q.hp<=0){q.dead=.01;G.kills++;if(q.bar){scene.remove(q.bar);q.bar=null}if(q.marks)algoClear(q,true);if(Math.random()<.22){G.res.wood+=1;bump('wood')}}}
+function forestEnemyTreeStrike(q,dt,tx,tz){
+ if(!isForest()||q.stun>0)return;
+ q.treeCd=(q.treeCd||0)-dt;if(q.treeCd>0)return;
+ const dx=tx-q.x,dz=tz-q.z,d=Math.hypot(dx,dz)||1,t=forestTreeAt(q.x+dx/d*.80,q.z+dz/d*.80,q.s.r+.95);
+ if(t&&forestHitTree(t,q.dmg*(q.s.bf>1?1.6:1),q)){q.treeCd=1.2;q.P.armR.rotation.x=-2.2;}
+}
+function updGozira(q,dt){
+ const P=q.P,goal=forestEnemyGoal(q),dx=goal[0]-q.x,dz=goal[1]-q.z,gap=Math.hypot(dx,dz),heading=Math.atan2(dx,dz);
+ q.cd-=dt;let move=false;
+ const danger=units.some(u=>u.down<=0&&!inCave(u)&&Math.hypot(u.x-q.x,u.z-q.z)<6.0);
+ turnTo(q,heading,dt,2.1);
+ if(q.stomp){
+  q.wind-=dt;P.body.position.y=3.8+Math.max(0,q.wind)*.54;P.armL.rotation.x=-.8;P.armR.rotation.x=-.8;
+  if(q.wind<=0){
+   q.stomp=false;q.cd=q.s.cd;P.body.position.y=3.8;dust(q.x,.2,q.z,0xbba58a,23);sfx('crash');
+   for(const u of units)if(u.down<=0&&!inCave(u)&&Math.hypot(u.x-q.x,u.z-q.z)<6.2)hurtU(u,q.dmg,q);
+   for(const n of nodes)if(n.forestTree&&!n.dead&&Math.hypot(n.x-q.x,n.z-q.z)<6)forestHitTree(n,n.hp,q);
+  }
+ }else if(danger&&q.cd<=0){q.stomp=true;q.wind=1.02;toast('GOZIRA mengangkat kaki!');}
+ else if(gap>4.1){
+  const step=Math.min(q.spd*dt,gap-4.1);
+  for(const a of [0,.57,-.57,1.02,-1.02]){
+   const x=q.x,z=q.z;moveBody(q,Math.sin(heading+a)*step,Math.cos(heading+a)*step,q.s.r,false);
+   if(Math.hypot(q.x-x,q.z-z)>.001){move=true;break;}
+  }
+ }
+ q.ph+=move?dt*2:0;const w=Math.sin(q.ph),k=move?.29:0;
+ P.legL.rotation.x=w*k;P.legR.rotation.x=-w*k;P.tail.rotation.y=.18*Math.sin(q.ph*.65);
+ if(!q.stomp){P.armL.rotation.x=-w*k;P.armR.rotation.x=w*k;P.body.position.y=3.8+(move?Math.abs(w)*.18:0);}
+ const tr=forestTreeAt(q.x+Math.sin(q.fa)*1.3,q.z+Math.cos(q.fa)*1.3,3.7);
+ if(move&&tr)forestHitTree(tr,tr.hp,q);q.kx=q.kz=0;
+ q.g.position.set(q.x,0,q.z);q.g.rotation.y=q.fa;
+ barFor(q,q.hp/q.max,12.4);
+ return false;
+}
 function updZ(q,dt){const P=q.P;
  if(q.dead){q.dead+=dt;q.g.rotation.x=-Math.min(1.5,q.dead*4);q.g.position.y=-Math.max(0,q.dead-.7)*1.5;if(q.dead>1.4){scene.remove(q.g);return true}return false}
+ if(q.type==='gozira')return updGozira(q,dt);
  q.cd-=dt;q.stun=Math.max(0,q.stun-dt);
  if(isForest()){
   if(caveSafe(q.x,q.z,q.s.r)){q.x=clamp(q.x,FOREST_CAVE.x-4.5,FOREST_CAVE.x+4.5);q.z=FOREST_CAVE.entryZ+q.s.r;}
@@ -1931,7 +2048,7 @@ function updZ(q,dt){const P=q.P;
     if(edge<q.s.r+.55){battack=nb;tx=null}else{tx=bx;tz=bz}}
    else{tx=cc(q.nx);tz=cc(q.nz)}}
   if(battack){turnTo(q,Math.atan2((battack===coreObj?0:battack.x)-q.x,(battack===coreObj?0:battack.z)-q.z),dt);if(q.cd<=0){q.cd=q.s.cd;hurtB(battack,q.dmg*(q.s.bf>1?1.5:1));P.armR.rotation.x=-2.2;sfx('crash')}}
-  if(tx!=null){const dx=tx-q.x,dz=tz-q.z,d=Math.hypot(dx,dz)||1,s=q.spd*(q.tg?1.15:1);const dir=isForest()?(lineClear(q.x,q.z,tx,tz,q.s.r)&&!crossesCave(q.x,q.z,tx,tz,q.s.r)?d>.35?[dx/d,dz/d]:null:steer(q,tx,tz,.45)):[dx/d,dz/d];if(dir){moveBody(q,dir[0]*s*dt,dir[1]*s*dt,q.s.r,false);q.fa=Math.atan2(dir[0],dir[1]);moving=true;}}
+  if(tx!=null){forestEnemyTreeStrike(q,dt,tx,tz);const dx=tx-q.x,dz=tz-q.z,d=Math.hypot(dx,dz)||1,s=q.spd*(q.tg?1.15:1);const dir=isForest()?(lineClear(q.x,q.z,tx,tz,q.s.r)&&!crossesCave(q.x,q.z,tx,tz,q.s.r)?d>.35?[dx/d,dz/d]:null:steer(q,tx,tz,.45)):[dx/d,dz/d];if(dir){moveBody(q,dir[0]*s*dt,dir[1]*s*dt,q.s.r,false);q.fa=Math.atan2(dir[0],dir[1]);moving=true;}}
   // spikes
   const sb=bgrid[cidx(clamp(cellOf(q.x),-GH,GH-1),clamp(cellOf(q.z),-GH,GH-1))];if(sb&&sb.type==='spike'){hurtZ(q,14*dt,{x:q.x,z:q.z});sb.hp-=5*dt;if(sb.hp<=0)killBuilding(sb)}
  }
@@ -1940,7 +2057,7 @@ function updZ(q,dt){const P=q.P;
  q.ph+=dt*q.spd*2.2*(moving?1:0);const sw=Math.sin(q.ph)*.7;P.legL.rotation.x=sw;P.legR.rotation.x=-sw;P.body.position.y=.5+Math.abs(Math.sin(q.ph))*.06;
  P.armL.rotation.x=-1.4+Math.sin(q.ph*.5)*.15;if(P.armR.rotation.x<-1.5)P.armR.rotation.x+=dt*6;else P.armR.rotation.x=-1.4+Math.sin(q.ph*.5+1)*.15;
  q.g.position.set(q.x,0,q.z);q.g.rotation.y=q.fa;q.g.rotation.x=0;
- if(q.bar)barFor(q,q.hp/q.max,3.6*q.s.sc);
+ if(q.bar)barFor(q,q.hp/q.max,q.type==='gozira'?12.4:3.6*q.s.sc);
  if(Math.random()<dt*.04)sfx('groan');
  return false}
 function clearLine(x0,z0,x1,z1){const n=Math.ceil(Math.hypot(x1-x0,z1-z0)/1.2);for(let i=1;i<n;i++){const t=i/n;if(isSolidCell(cellOf(x0+(x1-x0)*t),cellOf(z0+(z1-z0)*t),false))return false}return true}
@@ -1959,20 +2076,21 @@ function genPlan(k){const P=[];const ring=(h,wt,gates)=>{const gs=new Set(gates.
  else return null;return P}
 const SAVEK='benteng_fajar_save_v1';
  const stageSaveKey=stage=>stage==='forest'?SAVEK+'_forest':SAVEK;
-function saveGame(){try{if(G.over||!active)return;const sv={v:1,stage:G.stage||'fort',ts:Date.now(),picks:PICK.slice(),wave:G.wave,res:G.res,kills:G.kills,built:G.built,endless:G.endless,core:coreObj.hp,playT:G.t,plan:G.planKind||'manual',
+function saveGame(){try{if(G.over||!active||G.forestTest)return;const sv={v:1,stage:G.stage||'fort',forestSeed:isForest()?G.forestSeed:null,forestCut:isForest()?nodes.filter(n=>n.forestTree&&n.dead).map(n=>n.treeId):[],ts:Date.now(),picks:PICK.slice(),wave:G.wave,res:G.res,kills:G.kills,built:G.built,endless:G.endless,core:coreObj.hp,playT:G.t,plan:G.planKind||'manual',
  units:units.filter(u=>u.kind==='squad'||u.role==='fighter').map(u=>({k:u.key,hp:u.hp,ko:isForest()&&u.down>0,x:u.x,z:u.z,m:u.mode})),
  blds:buildings.filter(b=>b.hp>0).map(b=>({t:b.type,cx:b.cx,cz:b.cz,hp:b.hp}))};localStorage.setItem(stageSaveKey(G.stage),JSON.stringify(sv))}catch(e){}}
 const validPickCount=xs=>Array.isArray(xs)&&xs.length>=1&&xs.length<=4&&new Set(xs).size===xs.length&&xs.every(k=>SPECS[k]);
 function loadSave(stage=G.stage||stageChoice){try{const v=JSON.parse(localStorage.getItem(stageSaveKey(stage))||'null');return v&&v.v===1&&validPickCount(v.picks)?v:null}catch(e){return null}}
-function restoreSave(sv){G.planKind=isForest()?'manual':sv.plan||'manual';G.plan=isForest()?null:genPlan(G.planKind);G.wave=sv.wave;Object.assign(G.res,sv.res);G.kills=sv.kills||0;G.endless=!!sv.endless;coreObj.hp=Math.min(coreObj.max,sv.core||coreObj.max);
+function restoreSave(sv){if(isForest()){const cut=new Set(sv.forestCut||[]);for(const n of nodes)if(n.forestTree&&cut.has(n.treeId))forestPutStump(n);}G.planKind=isForest()?'manual':sv.plan||'manual';G.plan=isForest()?null:genPlan(G.planKind);G.wave=sv.wave;Object.assign(G.res,sv.res);G.kills=sv.kills||0;G.endless=!!sv.endless;coreObj.hp=Math.min(coreObj.max,sv.core||coreObj.max);
  for(const d of sv.blds){const b=addBuilding(d.t,d.cx,d.cz,true);if(b){b.hp=Math.min(b.max,d.hp)}}G.built=sv.built||G.built;
  if(sv.lost)coreObj.hp=Math.max(coreObj.hp,coreObj.max*.7);for(const d of sv.units){const u=units.find(q=>q.key===d.k);if(u){const ko=isForest()&&d.ko;u.hp=ko?0:sv.lost?u.max:Math.max(u.max*.35,d.hp);if(ko){u.down=99;u.rec=0;u.dn=1;}u.x=d.x;u.z=d.z;if(u.kind==='squad'&&d.m)u.mode=d.m}}
  startPrep();recompute();toast('Permainan dilanjutkan · gelombang '+(sv.wave+1))}
-function startPrep(){G.phase='prep';G.timer=isForest()?(G.wave===0?18:15):G.wave===0?(+Q.get('prep')||50):28;G.queue=[];if(isForest()){if(G.wave>0)toast('Gelombang '+G.wave+' bersih. Gua aman untuk memulihkan HP.');return;}if(G.wave>0)say('Rani','Liputan: warga di pos masih aman. Perkuat tembok sebelum gelombang '+(G.wave+1)+'!')}
+function startPrep(){G.phase='prep';G.timer=isForest()?(G.forestTest?7:G.wave===0?18:15):G.wave===0?(+Q.get('prep')||50):28;G.queue=[];if(isForest()){if(G.forestTest)toast('TES GELOMBANG 10 · Simpanan utama tetap');else if(G.wave>0)toast('Gelombang '+G.wave+' bersih. Gua aman untuk memulihkan HP.');return;}if(G.wave>0)say('Rani','Liputan: warga di pos masih aman. Perkuat tembok sebelum gelombang '+(G.wave+1)+'!')}
 function startWave(){if(isForest()&&G.wave>=10)return;saveGame();G.wave++;
  if(isForest()){
   const n=G.wave,types=forestWaveSpec(n),phase=Math.floor(Math.random()*4),duration=12+n*1.4;
-  G.queue=types.map((type,i)=>({type,t:i/types.length*duration,side:(phase+(n<3?0:Math.floor(i/4)))%4}));G.waveT=0;G.phase='wave';
+  G.queue=types.map((type,i)=>({type,t:i/types.length*duration,side:(phase+(n<3?0:Math.floor(i/4)))%4}));
+  if(G.forestTest){const boss=G.queue.find(q=>q.type==='gozira');if(boss){G.queue=G.queue.filter(q=>q!==boss);for(const q of G.queue)q.t+=2;boss.t=.25;G.queue.unshift(boss);}}G.waveT=0;G.phase='wave';
   toast('HUTAN · GELOMBANG '+n+'/10');sfx('horn');return;
  }
  const n=G.wave,total=Math.min(110,14+9*n),list=[];let lari=n>=2?Math.floor(total*Math.min(.32,.08+n*.03)):0,brutal=n>=4?Math.floor(total*Math.min(.22,(n-3)*.03)):0,besar=n>=3?Math.floor((n-1)/2)+(n>=8?2:0):0;
@@ -1990,9 +2108,9 @@ function waveClear(){const n=G.wave;
  G.res.wood+=8+n*2;G.res.stone+=4+n;G.res.scrap+=2+(n>>1);['wood','stone','scrap'].forEach(bump);sfx('win');
  for(const u of units)if(u.kind==='squad'&&u.down<=0)u.hp=Math.min(u.max,u.hp+u.max*.35);else if(u.down>0&&units.some(q=>q.kind==='squad'&&q.down<=0))u.rec=Math.min(99,(u.rec||0)+30);
  if(n>=10&&!G.endless){gameOver(true)}else{toast('Gelombang '+n+' selesai! Bonus bahan diterima');startPrep();saveGame()}}
-function gameOver(win){for(const u of units){endRide(u);lepasOjol(u)}G.over=true;if(typeof RS!=='undefined')RS.style.display='none';try{if(win||isForest())localStorage.removeItem(stageSaveKey(G.stage));else{const sv=loadSave();if(sv){sv.lost=1;localStorage.setItem(stageSaveKey(G.stage),JSON.stringify(sv))}}history.replaceState(null,'',location.pathname)}catch(e){}G.phase='end';$('end').classList.remove('hide');$('hud').classList.add('off');
+function gameOver(win){for(const u of units){endRide(u);lepasOjol(u)}G.over=true;if(typeof RS!=='undefined')RS.style.display='none';try{if(G.forestTest){}else if(win||isForest())localStorage.removeItem(stageSaveKey(G.stage));else{const sv=loadSave();if(sv){sv.lost=1;localStorage.setItem(stageSaveKey(G.stage),JSON.stringify(sv))}}history.replaceState(null,'',location.pathname)}catch(e){}G.phase='end';$('end').classList.remove('hide');$('hud').classList.add('off');
  $('eT').textContent=win?'PAGI TIBA!':isForest()?'TIM TUMBANG':'MARKAS JATUH';$('eP').textContent=win?'Matahari terbit. Mayat-mayat itu mundur ke dalam hutan. Benteng kalian bertahan semalaman penuh.':'Pos Komando dihancurkan. Gelombang terakhir terlalu kuat... coba bangun tembok berlapis dan lebih banyak menara.';
- $('eS').textContent='Gelombang '+G.wave+' · '+G.kills+' zombie dikalahkan · '+G.built+' bangunan dibuat';if(isForest()){$('eP').textContent=win?'Sepuluh gelombang di hutan selesai. Kalian bertahan tanpa membangun apa pun.':'Semua hero pilihan tumbang. Di stage ini hero yang KO tidak bisa bangkit.';$('eS').textContent='Gelombang '+G.wave+'/10 · '+G.kills+' musuh dikalahkan · 0 bangunan';}$('bCont').classList.toggle('hide',!win||isForest());{const sv=loadSave();$('bLast').classList.toggle('hide',win||!sv);if(sv&&!win)$('bLast').innerHTML='LANJUTKAN DARI TERAKHIR<br><small>awal gelombang '+(sv.wave+1)+' · bangunan &amp; bahan kembali</small>'}if(win)sfx('win')}
+ $('eS').textContent='Gelombang '+G.wave+' · '+G.kills+' zombie dikalahkan · '+G.built+' bangunan dibuat';if(isForest()){$('eP').textContent=win?'Sepuluh gelombang di hutan selesai. Kalian bertahan tanpa membangun apa pun.':'Semua hero pilihan tumbang. Di stage ini hero yang KO tidak bisa bangkit.';$('eS').textContent='Gelombang '+G.wave+'/10 · '+G.kills+' musuh dikalahkan · 0 bangunan';}$('bCont').classList.toggle('hide',!win||isForest());{const sv=G.forestTest?null:loadSave();$('bLast').classList.toggle('hide',win||!sv);if(sv&&!win)$('bLast').innerHTML='LANJUTKAN DARI TERAKHIR<br><small>awal gelombang '+(sv.wave+1)+' · bangunan &amp; bahan kembali</small>'}if(win)sfx('win')}
 
 // ---------- camera
 let camMode=Q.get('view')||'tilt',yaw=0,pitchFP=0,fx=0,fz=0;
@@ -2081,7 +2199,7 @@ function respawnCheck(dt){const sq=units.filter(u=>u.kind==='squad');
   const fresh=units.filter(u=>u.down>0&&!u.forestKOSaved);
   if(fresh.length){
    fresh.forEach(u=>{u.forestKOSaved=true;});
-   const sv=loadSave('forest');
+   const sv=G.forestTest?null:loadSave('forest');
    if(sv){for(const item of sv.units){const u=fresh.find(q=>q.key===item.k);if(u){item.ko=true;item.hp=0;item.x=u.x;item.z=u.z;}}
     try{localStorage.setItem(stageSaveKey('forest'),JSON.stringify(sv))}catch(e){}
    }
@@ -2944,7 +3062,7 @@ const GARUDA_BURST_TIME=5,GARUDA_BURST_SHOTS=10,GARUDA_BURST_INTERVAL=.53;
   if(t.dead)continue;
   const dx=t.x-u.x,dz=t.z-u.z,d=Math.hypot(dx,dz);
   const facing=d<.15?1:(dx*fx+dz*fz)/d;
-  if(d>GARUDA_BOOST.reach||cockpitPilot()&&(facing<.50||!garudaVisibleInCockpit(u,t))||!lineClear(u.x,u.z,t.x,t.z,.45))continue;
+  if(forestFightGap(u,t)>GARUDA_BOOST.reach||cockpitPilot()&&(facing<.50||!garudaVisibleInCockpit(u,t))||!lineClear(u.x,u.z,t.x,t.z,.45))continue;
   const v=d*(1.55-.55*facing);
   if(v<score){best=t;score=v}
  }
@@ -2977,7 +3095,7 @@ function garudaBoost(fromQueue=false){
   tone(195,GARUDA_BOOST.laserCharge,'triangle',.065,3.2);tone(330,GARUDA_BOOST.laserCharge,'sine',.04,2.9);
   toast('LASER CHARGE - target terkunci');return;
  }
- const gap=target?Math.hypot(target.x-u.x,target.z-u.z):99;
+ const gap=target?forestFightGap(u,target):99;
  if(gap>2.45&&!lineClear(u.x,u.z,u.x+Math.sin(heading)*.42,u.z+Math.cos(heading)*.42,.53)){
   garudaBoostFeedback(r,'BOOST terhalang. Hadap ke jalur yang terbuka.','TERHALANG');return;
  }
@@ -3087,7 +3205,7 @@ function garudaPunchHit(r,t,side,mode='punch',mult=1){
 function pilotMelee(){
  const u=active,r=pilotedGaruda(u);
  if(!r||u.down>0||r.hot||r.combo||G.t<(r.punchCd||0))return;
- const z=nearestZf(u,3.35);
+ const z=nearestZf(u,3.35)||forestTreeAim(u,3.35,.65);
  if(!garudaSpend(r,GARUDA_FUEL_COST.punch)){toast('Fuel kurang');return}
  const side=r.punchSide=(r.punchSide==='R'?'L':'R');u.cd=Math.max(u.cd,.52);r.punchCd=G.t+1.25;
  if(z&&lineClear(u.x,u.z,z.x,z.z,.33)){u.fa=Math.atan2(z.x-u.x,z.z-u.z);garudaPunchHit(r,z,side,'punch',1.70)}
@@ -3109,7 +3227,7 @@ const GARUDA_SHOOT_RANGE=36,GARUDA_SHOOT_POWER=2.05,GARUDA_SHOOT_CD=2.2,GARUDA_A
  const ux=Math.sin(u.fa),uz=Math.cos(u.fa);let best=null,score=Infinity;
  for(const t of zs){
   if(t.dead)continue;
-  const dx=t.x-u.x,dz=t.z-u.z,d=Math.hypot(dx,dz);
+  const dx=t.x-u.x,dz=t.z-u.z,d=forestFightGap(u,t);
   if(d>range)continue;
    const angle=Math.abs(Math.atan2(dx*uz-dz*ux,dx*ux+dz*uz));
    const direct=aim&&garudaUnderReticle(dx*ux+dz*uz,dx*uz-dz*ux,t);
@@ -3131,7 +3249,7 @@ function garudaSetPilotStyle(style){
 function garudaAutoAttack(r,dt){
  const u=r.owner;if(r.hot||r.combo||u.cd>0)return;
  const view=cockpitPilot(),style=r.pilotStyle||'auto';
- const melee=!view||style!=='shoot'?garudaAutoTarget(u,3.25,false):null;
+ const melee=!view||style!=='shoot'?(garudaAutoTarget(u,3.25,false)||(view&&style==='punch'?forestTreeAim(u,3.25,.34):null)):null;
  if(melee){
   if(!garudaSpend(r,GARUDA_FUEL_COST.punch))return;
   turnTo(u,Math.atan2(melee.x-u.x,melee.z-u.z),dt,16);
@@ -3139,7 +3257,7 @@ function garudaAutoAttack(r,dt){
  }
  if(view&&style==='punch'||G.t<r.next||!view&&G.t<(r.charaShotAt||0))return;
  const aim=view&&style==='shoot';
-  const t=garudaAutoTarget(u,aim?GARUDA_SHOOT_RANGE:view?14:7.5,view,aim);
+  const t=garudaAutoTarget(u,aim?GARUDA_SHOOT_RANGE:view?14:7.5,view,aim)||(aim?forestTreeAim(u,GARUDA_SHOOT_RANGE,.09):null);
  if(!t||!garudaSpend(r,GARUDA_FUEL_COST.shoot))return;
  if(!view)turnTo(u,Math.atan2(t.x-u.x,t.z-u.z),dt,16);
  u.cd=.72;r.next=G.t+(aim?GARUDA_SHOOT_CD:view?1.6:4.8);r.charaShotAt=G.t+4.8;
@@ -3514,7 +3632,7 @@ function garudaBurstTick(r,b,u){
  }
  function garudaPilotSkill(u){
  const r=garuda;if(r?.owner!==u||r.mode!=='pilot'||u.down>0||r.hot||r.combo||G.t<r.next)return;
- const target=nearestZf(u,10);
+ const target=nearestZf(u,10)||forestTreeAim(u,10,.24);
  if(!garudaSpend(r,GARUDA_FUEL_COST.shoot)){if(u===active)toast('Fuel kurang');return}
  if(target){u.fa=Math.atan2(target.x-u.x,target.z-u.z);r.g.rotation.y=u.fa;garudaFire(r,target,true);}
  else{garudaCue(r,'shoot');const x=u.x+Math.sin(u.fa)*.7,z=u.z+Math.cos(u.fa)*.7,y=r.height*.58;dust(x,y,z,0xb9ffef,5);tracer(x,y,z,x+Math.sin(u.fa)*9,y,z+Math.cos(u.fa)*9,0x60f4e1,3);sfx('shot');}
@@ -3733,7 +3851,7 @@ function garudaShouldRescue(r,u){
    r.combo=null;r.attackPose=null;garudaBoostFeedback(r,'Target keluar dari radius BOOST.','TARGET LEPAS');
   }
   if(r.combo&&b.approach){
-   const gap=t?Math.hypot(t.x-u.x,t.z-u.z):Infinity;
+   const gap=t?forestFightGap(u,t):Infinity;
    if(t?.dead){r.combo=null;r.attackPose=null;}
    else if(gap<=2.45){b.approach=false;b.next=G.t+.025;u.mv=0;r.attackPose=null;}
    else if(G.t>=b.endAt){r.combo=null;r.attackPose=null;if(t)garudaBoostFeedback(r,'Target tidak bisa didekati.','TARGET LEPAS');}
@@ -3749,7 +3867,7 @@ function garudaShouldRescue(r,u){
    }
   }
   if(r.combo&&!b.ranged&&!b.approach&&G.t>=b.next){
-   const gap=Math.hypot(t.x-u.x,t.z-u.z),clear=lineClear(u.x,u.z,t.x,t.z,.36);
+   const gap=forestFightGap(u,t),clear=lineClear(u.x,u.z,t.x,t.z,.36);
    if(t.dead){r.combo=null;if(r.attackPose?.kind==='charge')r.attackPose=null;}
    else if(!clear){r.combo=null;r.attackPose=null;garudaBoostFeedback(r,'Kombo BOOST terhenti: jalur terhalang.','TERHALANG');}
    else if(b.i<GARUDA_BOOST.hits&&gap>3.10){
@@ -3867,6 +3985,10 @@ function act(p){if(!p)return;const tl=G.tool;if(tl&&camMode==='fp')G.vmWork=.6;
    else if(tl==='demo'&&b!==coreObj){const d=BT[b.type];for(const k in d.cost)G.res[k]+=Math.floor(d.cost[k]*.5);killBuilding(b)}}
   lastCell=[cx,cz];return}
  const s=units.find(u=>u.kind==='squad'&&u!==active&&u.down<=0&&Math.hypot(u.x-p[0],u.z-p[1])<1.6);if(s){select(s);return}
+ if(isForest()&&!cockpitPilot()&&!pilotedGaruda(active)){
+  const t=forestTreeAt(p[0],p[1],1.5);active.forestTreeGoal=t;
+  if(t){active.dest=null;toast('Pohon dipilih untuk diserang');return;}
+ }
  active.dest=[clamp(p[0],-ARENA,ARENA),clamp(p[1],-ARENA,ARENA)];dust(p[0],.1,p[1],0xffffff,2)}
 const cvs=$('c');
 cvs.addEventListener('contextmenu',e=>e.preventDefault());
@@ -3975,8 +4097,8 @@ let PICK=(validPickCount(bfUrlPicks)?bfUrlPicks:validPickCount(bfLobby.picks)?bf
 function applyPicks(){const all=units.filter(q=>q.kind==='squad');let ring=0;for(const q of all){if(PICK.includes(q.key)){q.mode='perisai'}else{q.kind='npc';q.role='fighter';q.mode='-';const a=ring++*1.6+.4;q.home=[Math.cos(a)*7,Math.sin(a)*7]}}
  units.sort((a,b)=>(PICK.indexOf(a.key)<0?99:PICK.indexOf(a.key))-(PICK.indexOf(b.key)<0?99:PICK.indexOf(b.key)));active=units.find(q=>q.key===PICK[0]);fx=active.x;fz=active.z}
 let PLANK=[Q.get('plan'),bfLobby.plan,bfLastRun?.plan].find(x=>Object.hasOwn(LAYOUTS,x))||'starter';
-function startGame(sv){if(!validPickCount(PICK)||G.phase!=='title')return;G.stage=sv?.stage==='forest'||!sv&&stageChoice==='forest'?'forest':'fort';document.body.classList.toggle('stage-forest',isForest());applyPicks();if(isForest())forestEnter();ac();$('title').classList.add('hide');$('hud').classList.remove('off');$('mute').classList.remove('hide');setQuality(QUAL);
- buildHUD();setCam(camMode);G.phase='prep';startPrep();recompute();if(Q.get('dbg')==='1'){window.__G={blocked,lineClear,hurtZ,hurtU,get garuda(){return garuda},get cockpit(){return {motor:garudaMotorNodes?.gain||0,motorPitch:garudaMotorNodes?.rate||0,weapon:garudaPOV?.active||null,weaponPhase:garudaPOV?.p??0,on:cockpitPilot(),thrust:garudaThrust,eye:cam.position.toArray(),look:cam.getWorldDirection(new T.Vector3()).toArray()}},makeFire,setForm,G,units,zs,buildings,addBuilding,startWave,skill,select,setTool,setCam,coreObj,nodes,bayHaunt,bayBasic,bayMarks,bayHaunts,spawnZ,hurtB,act,aimPoint,get yaw(){return yaw},set yaw(v){yaw=v},BT,caveSafe,forestWaveSpec,forestEnemyGoal,updZ,moveBody,waveClear,respawnCheck,loadSave}}
+function startGame(sv,testForest=false){if(!validPickCount(PICK)||G.phase!=='title')return;G.stage=sv?.stage==='forest'||!sv&&stageChoice==='forest'?'forest':'fort';G.forestTest=isForest()&&testForest&&!sv;if(isForest())G.forestSeed=sv?.forestSeed??(Math.random()*4294967296>>>0);if(G.forestTest)G.wave=9;document.body.classList.toggle('stage-forest',isForest());applyPicks();if(isForest())forestEnter();ac();$('title').classList.add('hide');$('hud').classList.remove('off');$('mute').classList.remove('hide');setQuality(QUAL);
+ buildHUD();setCam(camMode);G.phase='prep';startPrep();recompute();if(Q.get('dbg')==='1'){window.__G={blocked,lineClear,hurtZ,hurtU,get garuda(){return garuda},get cockpit(){return {motor:garudaMotorNodes?.gain||0,motorPitch:garudaMotorNodes?.rate||0,weapon:garudaPOV?.active||null,weaponPhase:garudaPOV?.p??0,on:cockpitPilot(),thrust:garudaThrust,eye:cam.position.toArray(),look:cam.getWorldDirection(new T.Vector3()).toArray()}},makeFire,setForm,G,units,zs,buildings,addBuilding,startWave,skill,select,setTool,setCam,coreObj,nodes,bayHaunt,bayBasic,bayMarks,bayHaunts,spawnZ,hurtB,act,aimPoint,get yaw(){return yaw},set yaw(v){yaw=v},BT,caveSafe,forestWaveSpec,forestEnemyGoal,updZ,moveBody,waveClear,respawnCheck,loadSave,forestHitTree,forestBossBlocks,forestFightGap,garudaAutoTarget}}
  const ft=$('toast');G.planKind=isForest()?'manual':PLANK;G.plan=isForest()?null:genPlan(PLANK);if(sv&&sv.units)restoreSave(sv);else if(isForest())say('Pak Arman','Gua di timur laut aman untuk pulih. Kalahkan 10 gelombang. Yang KO tidak bisa bangkit.');else say('Pak Arman',PLANK==='manual'?'Mode Manual: pasang bangunan sendiri. Sekutu menjaga, memperbaiki, dan mencari bahan.':'Sekutu mulai membangun Pos Siaga atau denah pilihanmu. Mereka mengumpulkan bahan dan memperbaiki bangunan saat aman.');setInterval(()=>{if(G.phase==='prep'&&!G.over)saveGame()},8000)}
 (()=>{genWorld();initUnits();const ts=$('tsq'),sc=$('pcnt');const draw=()=>{ts.innerHTML='';for(const q of units.filter(x=>x.kind==='squad')){const d=document.createElement('div'),c=document.createElement('canvas');c.width=c.height=64;portrait(c,q);d.className='pk'+(PICK.includes(q.key)?' on':'');d.appendChild(c);const n=document.createElement('b');n.textContent=q.name;d.appendChild(n);const r=document.createElement('span');r.textContent=q.role;d.appendChild(r);const w=document.createElement('em'),W=WEAP[q.key]||['','Tangan kosong'],stt=STAT[q.key],rg=String(stt.range).replace('.',',');w.textContent=W[0]+' '+W[1]+' · '+(stt.ranged?'jarak jauh ':'jarak dekat ')+rg+(q.key==='godai'?' (zirah 2,8)':'');d.appendChild(w);const s=document.createElement('i');s.textContent='⚡ '+q.skName+' — '+DESC[q.key];d.appendChild(s);
   d.onclick=()=>{const i=PICK.indexOf(q.key);if(i>=0)PICK.splice(i,1);else if(PICK.length<4)PICK.push(q.key);else{PICK.shift();PICK.push(q.key)}if(validPickCount(PICK))bfPref({picks:PICK});draw()};ts.appendChild(d)}
@@ -3986,15 +4108,15 @@ function startGame(sv){if(!validPickCount(PICK)||G.phase!=='title')return;G.stag
  $('qLow').onclick=()=>{QUAL='rendah';bfPref({quality:QUAL});$('qLow').classList.add('sel');$('qHigh').classList.remove('sel')};$('qHigh').onclick=()=>{QUAL='tinggi';bfPref({quality:QUAL});$('qHigh').classList.add('sel');$('qLow').classList.remove('sel')};
  {const ly=$('lay');for(const k in LAYOUTS){const b=document.createElement('button');b.className='lb'+(k===PLANK?' on':'');b.innerHTML='<b>'+LAYOUTS[k].n+'</b><small>'+LAYOUTS[k].d+'</small>';b.onclick=()=>{PLANK=k;bfPref({plan:k});[...ly.children].forEach(c=>c.classList.remove('on'));b.classList.add('on')};ly.appendChild(b)}}
  function paintStage(){
-  const forest=stageChoice==='forest';
+  const forest=stageChoice==='forest';$('bForestTest').hidden=!forest;
   for(const [id,on] of [['stageFort',!forest],['stageForest',forest]]){$(id).classList.toggle('on',on);$(id).setAttribute('aria-pressed',String(on));}
   $('layoutTitle').hidden=forest;$('lay').hidden=forest;$('lay').style.display=forest?'none':'';
   const sv=loadSave(stageChoice),b=$('bLoad');b.disabled=!sv;b.innerHTML='LANJUTKAN<br><small>'+(sv?'tersimpan · gelombang '+(sv.wave+1):'belum ada simpanan untuk stage ini')+'</small>';
  }
  for(const [id,k] of [['stageFort','fort'],['stageForest','forest']])$(id).onclick=()=>{stageChoice=k;bfPref({stage:k});paintStage();};
- paintStage();
- $('bStart').onclick=()=>startGame();{const sv=loadSave(),b=$('bLoad');b.disabled=!sv;b.innerHTML='LANJUTKAN<br><small>'+(sv?'tersimpan · gelombang '+(sv.wave+1)+'':'belum ada simpanan')+'</small>';b.onclick=()=>{const v=loadSave();if(!v)return;PICK.length=0;v.picks.forEach(k=>PICK.push(k));startGame(v)};{let fl=null;try{fl=sessionStorage.getItem('bf_load');sessionStorage.removeItem('bf_load')}catch(e){}if((fl==='1'||(Q.get('load')==='1'&&Q.get('dbg')==='1'))&&sv){PICK.length=0;sv.picks.forEach(k=>PICK.push(k));setTimeout(()=>startGame(sv),0)}}}$('bAgain').onclick=()=>{try{sessionStorage.setItem('bf_go','1')}catch(e){}location.replace(location.pathname+'?q='+QUAL)};$('bMenu').onclick=()=>{location.replace(location.pathname)};$('bLast').onclick=()=>{try{sessionStorage.setItem('bf_load','1')}catch(e){}location.replace(location.pathname+'?q='+QUAL)};$('bCont').onclick=()=>{if(isForest())return;G.endless=true;G.over=false;G.phase='prep';$('end').classList.add('hide');$('hud').classList.remove('off');startPrep()};
- setQuality(QUAL);resize();setCam(camMode);cam.position.set(0,26,30);cam.lookAt(0,0,0);requestAnimationFrame(frame);{let fl=null;try{fl=sessionStorage.getItem('bf_go');sessionStorage.removeItem('bf_go')}catch(e){}if(fl==='1'||(Q.get('go')==='1'&&Q.get('dbg')==='1'))startGame()}})();
+ paintStage();$('bForestTest').onclick=()=>{if(stageChoice==='forest')startGame(null,true);};
+ $('bStart').onclick=()=>startGame();{const sv=loadSave(),b=$('bLoad');b.disabled=!sv;b.innerHTML='LANJUTKAN<br><small>'+(sv?'tersimpan · gelombang '+(sv.wave+1)+'':'belum ada simpanan')+'</small>';b.onclick=()=>{const v=loadSave();if(!v)return;PICK.length=0;v.picks.forEach(k=>PICK.push(k));startGame(v)};{let fl=null;try{fl=sessionStorage.getItem('bf_load');sessionStorage.removeItem('bf_load')}catch(e){}if((fl==='1'||(Q.get('load')==='1'&&Q.get('dbg')==='1'))&&sv){PICK.length=0;sv.picks.forEach(k=>PICK.push(k));setTimeout(()=>startGame(sv),0)}}}$('bAgain').onclick=()=>{try{sessionStorage.setItem('bf_go',G.forestTest?'test':'1')}catch(e){}location.replace(location.pathname+'?q='+QUAL)};$('bMenu').onclick=()=>{location.replace(location.pathname)};$('bLast').onclick=()=>{try{sessionStorage.setItem('bf_load','1')}catch(e){}location.replace(location.pathname+'?q='+QUAL)};$('bCont').onclick=()=>{if(isForest())return;G.endless=true;G.over=false;G.phase='prep';$('end').classList.add('hide');$('hud').classList.remove('off');startPrep()};
+ setQuality(QUAL);resize();setCam(camMode);cam.position.set(0,26,30);cam.lookAt(0,0,0);requestAnimationFrame(frame);{let fl=null;try{fl=sessionStorage.getItem('bf_go');sessionStorage.removeItem('bf_go')}catch(e){}if(fl==='test')startGame(null,true);else if(fl==='1'||(Q.get('go')==='1'&&Q.get('dbg')==='1'))startGame()}})();
 })();
 
 
