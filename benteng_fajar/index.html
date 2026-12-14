@@ -309,7 +309,7 @@ body.garuda-cockpit-active #aim{display:none}
   <div id="wv"></div><div id="forestHud" hidden></div><div id="goziraHud" hidden><span id="goziraHPLabel"></span><i><b id="goziraHPBar"></b></i></div><div class="bar" id="core" title="Pos Komando"><i></i></div><button id="bGo" class="hide">⚔ MULAI GELOMBANG</button><div id="garudaStatus" hidden aria-label="Status Garuda"><div><b>HP</b><span id="gHudHP"></span><i id="gBarHP"></i></div><div><b>Fuel</b><span id="gHudFuel"></span><i id="gBarFuel"></i></div><div><b>Overheat</b><span id="gHudHeat"></span><i id="gBarHeat"></i></div><div id="gPilotStatus" hidden><b>HP GodaiX</b><span id="gHudPilot"></span><i id="gBarPilot"></i></div></div></div>
  <div id="cam"><button id="viewToggle" class="btn" type="button" aria-expanded="false" aria-controls="camMenu" aria-label="Buka menu View">View <span aria-hidden="true">▾</span></button><div id="camMenu" hidden aria-label="Menu kamera dan tampilan"><div id="garageCam" hidden><button class="btn" id="garudaChara" type="button">Chara</button><button class="btn" id="garudaCockpit" type="button">Cockpit</button></div><button class="btn" id="cFP" title="FP">👁</button><button class="btn" id="cLow" title="Bawah">⬇</button><button class="btn on" id="cTilt" title="Miring">◢</button><button class="btn" id="cTop" title="Atas">⬆</button><button class="btn" id="cL">⟲</button><button class="btn" id="cR">⟳</button><button class="btn" id="cIn">＋</button><button class="btn" id="cOut">－</button></div><button class="btn hide" id="mute">🔊</button></div>
  <canvas id="mm" width="132" height="132"></canvas>
- <div id="squad"></div><div id="act"><div class="nm" id="anm"></div><button id="aSk"><div class="cd"></div><div class="fm"></div><span></span></button><button id="aHaunt" type="button" hidden style="color:#e6c4ff;border-color:#814aa4;min-width:112px;margin:0 0 5px;padding:8px">HAUNT [H]</button><button id="aGaruda" type="button" hidden style="color:#90ffe8;border-color:#308884;min-width:112px;margin:0 0 5px;padding:8px">PANGGIL GARUDA [H]</button><div id="garudaOrders" hidden><button id="garudaProtect" type="button" title="Jaga garis depan GodaiX. Blokir satu serangan tiap 5 detik, biaya 4 Fuel.">PROTECT</button><button id="garudaAtkOrder" type="button" title="Kejar target lebih jauh dari berbagai arah.">ATK</button><button id="garudaFollow" type="button" title="Ikuti GodaiX dan bantu serang musuh yang sudah dekat, tanpa mengejar atau menahan serangan.">FOLLOW</button></div><button id="aGarudaShoot" type="button" hidden>TEMBAK [T]</button><button id="aGarudaFuel" type="button" hidden title="Isi bensin dan repair HP Garuda bersamaan.">SERVIS GARUDA</button><button id="aGarudaReturn" type="button" hidden>GARUDA KEMBALI</button><button id="aMd"><span></span></button></div>
+ <div id="squad"></div><div id="act"><div class="nm" id="anm"></div><button id="aSk"><div class="cd"></div><div class="fm"></div><span></span></button><button id="aHaunt" type="button" hidden style="color:#e6c4ff;border-color:#814aa4;min-width:112px;margin:0 0 5px;padding:8px">HAUNT [H]</button><button id="aGaruda" type="button" hidden style="color:#90ffe8;border-color:#308884;min-width:112px;margin:0 0 5px;padding:8px">PANGGIL GARUDA [H]</button><div id="garudaOrders" hidden><button id="garudaProtect" type="button" title="Jaga garis depan GodaiX. Blokir satu serangan tiap 5 detik, biaya 4 Fuel.">PROTECT</button><button id="garudaAtkOrder" type="button" title="Serang dari jauh, gunakan Boost dan kombo otomatis jika jalur aman.">ATK</button><button id="garudaFollow" type="button" title="Ikuti GodaiX dan bantu serang musuh yang sudah dekat, tanpa mengejar atau menahan serangan.">FOLLOW</button></div><button id="aGarudaShoot" type="button" hidden>TEMBAK [T]</button><button id="aGarudaFuel" type="button" hidden title="Isi bensin dan repair HP Garuda bersamaan.">SERVIS GARUDA</button><button id="aGarudaReturn" type="button" hidden>GARUDA KEMBALI</button><button id="aMd"><span></span></button></div>
  <div id="tb" class="pn"></div>
 </div>
 <div id="joy"><i></i></div><div id="aim"></div>
@@ -2159,7 +2159,7 @@ function goziraSweepHit(q,enraged){
  }
  const r=garuda;
  if(r&&['parked','support'].includes(r.mode)&&!inCave(r.g.position)&&Math.hypot(r.x-q.x,r.z-q.z)<=GOZIRA_SWEEP_RANGE&&lineClear(q.x,q.z,r.x,r.z,.15)){
-  garudaHit(r,q.dmg*(enraged?1.35:1.16));if(garuda===r)r.goziraKnock=goziraKnock(q,r);
+  garudaHit(r,q.dmg*(enraged?1.35:1.16));if(garuda===r){r.goziraKnock=goziraKnock(q,r);if(r.combo?.ai){r.combo=null;r.attackPose=null;}}
  }
  for(const n of nodes)if(n.forestTree&&!n.dead&&Math.hypot(n.x-q.x,n.z-q.z)<GOZIRA_SWEEP_RANGE&&lineClear(q.x,q.z,n.x,n.z,.15))forestHitTree(n,n.hp,q);
  dust(q.x,1,q.z,0xffc681,25);sfx('crash');
@@ -3303,7 +3303,7 @@ function garudaCamera(){
  }if(VM.g)VM.g.visible=false;marker.visible=false;
  $('garudaGlass').classList.toggle('thrust',garudaThrust);for(const id of Object.keys(garudaDirs))$(id).classList.toggle('engaged',[...garudaHeld.values()].includes(id));
 }
-const GARUDA_BOOST={travel:3,combat:5,cooldown:1.7,hits:4,reach:11,laserCharge:.64,punchScale:.60};
+const GARUDA_BOOST={travel:2,combat:5,cooldown:1.7,hits:4,reach:11,laserCharge:.64,punchScale:.60};
 function garudaVisibleInCockpit(u,t,allowPartial=false){
  if(!cockpitPilot())return true;
  const r=garuda,a=u.fa,fx=Math.sin(a),fz=Math.cos(a),dx=t.x-u.x,dz=t.z-u.z;
@@ -3773,7 +3773,7 @@ const GARUDA_BOARD_RADIUS=8,GARUDA_BOARD_REACH=2.15;
    r.serviceWalk={kind:'board',goal,until:G.t+Math.max(12,d/Math.max(1,u.spd)*2.0+4),check:G.t+2.2,x:u.x,z:u.z};u.dest=goal;u.path=null;
    toast('GARUDA berhenti. GodaiX menuju kokpit.');hud();return true;
   }
-  garudaCancelWalk(r);r.mode='pilot';r.standWatch=false;r.view=garudaPreset;r.pilotStyle='auto';r.charaShotAt=G.t+2.4;r.heat??=0;if(camMode==='fp')setCam('tilt');r.interceptUntil=0;r.guarded=true;r.next=G.t;r.heroVisible=u.g.visible;u.x=r.x;u.z=r.z;u.fa=r.fa;u.g.position.set(u.x,0,u.z);u.g.visible=false;u.dest=null;u.path=null;garudaCamera();dust(u.x,.7,u.z,0x52f6e0,10);toast('GARUDA: AUTO · PUNCH atau SHOOT untuk pilih mode');return true
+  garudaCancelWalk(r);if(r.combo?.ai){r.combo=null;r.attackPose=null;}r.mode='pilot';r.standWatch=false;r.view=garudaPreset;r.pilotStyle='auto';r.charaShotAt=G.t+2.4;r.heat??=0;if(camMode==='fp')setCam('tilt');r.interceptUntil=0;r.guarded=true;r.next=G.t;r.heroVisible=u.g.visible;u.x=r.x;u.z=r.z;u.fa=r.fa;u.g.position.set(u.x,0,u.z);u.g.visible=false;u.dest=null;u.path=null;garudaCamera();dust(u.x,.7,u.z,0x52f6e0,10);toast('GARUDA: AUTO · PUNCH atau SHOOT untuk pilih mode');return true
  }
  if(garuda||u.form>0||u.gxRush||u.tf||garudaHangarTick(u)||(u.garudaNext||0)>G.t)return false;
  const landing=garudaLanding(u);if(!landing){toast('Tidak ada ruang untuk GARUDA mendarat');return false}
@@ -3784,6 +3784,7 @@ const GARUDA_BOARD_RADIUS=8,GARUDA_BOARD_REACH=2.15;
 }
 function garudaOrder(mode){
  const u=active,r=garuda;if(!r||r.owner!==u||!['support','parked'].includes(r.mode)||u.down>0||!r.fuel||r.service)return;
+ if(r.combo?.ai){r.combo=null;r.attackPose=null;}
  if(r.mode==='support'&&r.order===mode){r.order=null;r.mode='parked';toast('GARUDA siaga di tempat');hud();return}
  garudaCancelWalk(r);r.followAssist=null;r.order=mode;r.mode='support';r.standWatch=false;r.path=null;r.guardTarget=null;r.assault=null;toast(mode==='protect'?'GARUDA menjaga garis depan':mode==='atk'?'GARUDA memburu musuh':'GARUDA mengikuti GodaiX');hud();
 }
@@ -3882,8 +3883,8 @@ function garudaFire(r,target,pilot,mult=pilot?2.4:1){
  garudaCue(r,'shoot');if(!cockpitPilot()){dust(mx,y,mz,0xb9ffef,6);tracer(mx,y,mz,target.x,1.1,target.z,0x60f4e1,3);}dust(target.x,1.1,target.z,0x63fff0,5);sfx('shot');
  hurtZ(target,garudaAttackPower(r)*mult,{x:p.x,z:p.z,ranged:true,kind:'garuda'});return true
 }
-function garudaChargedLaser(r,t,damage){
- const u=r.owner,a=u.fa,mx=u.x+Math.sin(a)*.82-Math.cos(a)*.4,mz=u.z+Math.cos(a)*.82+Math.sin(a)*.4,y=r.height*.58;
+function garudaChargedLaser(r,t,damage,u=r.owner){
+ const a=u.fa,mx=u.x+Math.sin(a)*.82-Math.cos(a)*.4,mz=u.z+Math.cos(a)*.82+Math.sin(a)*.4,y=r.height*.58;
  garudaCue(r,'laser');if(t&&!cockpitPilot()){
   dust(mx,y,mz,0xcafff4,13);
  tracer(mx,y,mz,t.x,1.12,t.z,0xa4fff6,7);trc[ti].l=.22;
@@ -3909,7 +3910,85 @@ function garudaBurstTick(r,b,u){
   if(t&&!t.forestObstacle){t.kx*=.14;t.kz*=.14;}
   b.next+=GARUDA_BURST_INTERVAL;
  }
- function garudaPilotSkill(u){
+ function garudaGroundBoostTick(r,b,p,dt){
+ const t=b.target,feedback=(msg,caption)=>{if(!b.ai)garudaBoostFeedback(r,msg,caption);};
+  if(t&&!b.ranged&&!t.dead&&(Math.hypot(t.x-b.x0,t.z-b.z0)>(b.ai&&t.type==='gozira'?GARUDA_BOOST.reach+goziraBody(t):GARUDA_BOOST.reach)+.05||b.ai&&(inCave(t)||!garudaAIWithin(r,r.owner,t)))){
+   r.combo=null;r.attackPose=null;feedback('Target keluar dari radius BOOST.','TARGET LEPAS');
+  }
+  if(r.combo&&b.approach){
+   const gap=t?forestFightGap(p,t):Infinity;
+   if(t?.dead){r.combo=null;r.attackPose=null;}
+   else if(gap<=2.45){b.approach=false;b.next=G.t+.025;p.mv=0;r.attackPose=null;}
+   else if(G.t>=b.endAt){r.combo=null;r.attackPose=null;if(t)feedback('Target tidak bisa didekati.','TARGET LEPAS');}
+   else{
+    const dashHeading=t?Math.atan2(t.x-p.x,t.z-p.z):b.heading;
+    if(!b.keepFacing)p.fa=dashHeading;
+    const step=Math.min(23*dt,gap-2.20),x=p.x,z=p.z,dx=Math.sin(dashHeading),dz=Math.cos(dashHeading);
+    if((!b.ai||garudaAIDashClear(r,r.owner,x+dx*step,z+dz*step))&&lineClear(x,z,x+dx*step,z+dz*step,.53))moveBody(p,dx*step,dz*step,.53,true);
+    const moved=Math.hypot(p.x-x,p.z-z);
+    if(moved<.001&&step>.008){
+     if(t||b.distance<1)feedback('BOOST terhenti: jalur terhalang.','TERHALANG');
+     r.combo=null;r.attackPose=null;
+    }else{b.distance+=moved;p.mv=Math.min(1,p.mv+dt*8);if(b.ai)r.walkPh+=dt*17;else p.ph+=dt*17;p.g.position.set(p.x,0,p.z);}
+   }
+  }
+  if(r.combo&&!b.ranged&&!b.approach&&G.t>=b.next){
+   const gap=forestFightGap(p,t),clear=lineClear(p.x,p.z,t.x,t.z,.36);
+   if(t.dead){r.combo=null;if(r.attackPose?.kind==='charge')r.attackPose=null;}
+   else if(!clear){r.combo=null;r.attackPose=null;feedback('Kombo BOOST terhenti: jalur terhalang.','TERHALANG');}
+   else if(b.i<GARUDA_BOOST.hits&&gap>3.10){
+    b.approach=true;b.endAt=G.t+.75;garudaCue(r,'approach','R');
+   }else{
+    if(b.chargeAt==null)p.fa=Math.atan2(t.x-p.x,t.z-p.z);
+    if(b.i<GARUDA_BOOST.hits){
+     const i=b.i++;
+     garudaPunchHit(r,t,i%2===0?'L':'R','punch',GARUDA_BOOST.punchScale);
+     t.kx*=.14;t.kz*=.14;b.next=G.t+.32;
+    }else if(b.chargeAt==null){
+     b.chargeAt=G.t;b.next=G.t+GARUDA_BOOST.laserCharge;garudaCue(r,'charge','R');
+     tone(195,GARUDA_BOOST.laserCharge,'triangle',.065,3.2);tone(330,GARUDA_BOOST.laserCharge,'sine',.04,2.9);
+    }else if(!b.ai&&!garudaVisibleInCockpit(p,t)){
+     r.combo=null;r.attackPose=null;feedback('Target keluar dari pandangan kokpit.','TARGET LEPAS');
+    }else{
+     r.g.position.set(p.x,0,p.z);r.g.rotation.y=p.fa;
+     garudaChargedLaser(r,t,undefined,p);r.combo=null;if(b.ai)r.next=G.t+.7;else p.cd=Math.max(p.cd,.70);
+    }
+   }
+  }
+
+}
+function garudaAIWithin(r,u,t){
+ const dx=t.x-r.x,dz=t.z-r.z,l=Math.hypot(dx,dz)||1,step=Math.max(0,l-2.25-goziraBody(t));
+ return Math.hypot(r.x+dx/l*step-u.x,r.z+dz/l*step-u.z)<=GARUDA_ATK_LEASH-.06;
+}
+function garudaAIDashClear(r,u,x,z){
+ const d=Math.hypot(x-u.x,z-u.z),before=Math.hypot(r.x-u.x,r.z-u.z);
+ return d<=GARUDA_ATK_LEASH||(before>GARUDA_ATK_LEASH&&d<before)
+  ? !crossesCave(r.x,r.z,x,z,.05)&&lineClear(r.x,r.z,x,z,.53)
+  : false;
+}
+function garudaAIStartBoost(r,u,t,goal){
+ if(r.combo||r.hot||!t||t.dead||inCave(r)||inCave(t)||G.t<(r.aiBoostAt||0)||G.t<(r.comboCd||0)||r.fuel<GARUDA_BOOST.travel)return false;
+ const gap=forestFightGap(r,t);
+ let target=null,heading=null;
+ if(gap<=GARUDA_BOOST.reach&&r.fuel>=GARUDA_BOOST.combat&&garudaAIWithin(r,u,t)&&lineClear(r.x,r.z,t.x,t.z,.43)){
+  const a=Math.atan2(t.x-r.x,t.z-r.z);
+  if(gap<=2.45||garudaAIDashClear(r,u,r.x+Math.sin(a)*.6,r.z+Math.cos(a)*.6)){target=t;heading=a;}
+ }
+ if(!target&&goal&&(gap>GARUDA_BOOST.reach||gap<4)){
+  const dx=goal[0]-r.x,dz=goal[1]-r.z,d=Math.hypot(dx,dz);
+  if(d>=3.2){
+   const step=Math.min(d-.4,5.7),x=r.x+dx/d*step,z=r.z+dz/d*step;
+   if(garudaAIDashClear(r,u,x,z))heading=Math.atan2(dx,dz);
+  }
+ }
+ if(heading==null||!garudaSpend(r,target?GARUDA_BOOST.combat:GARUDA_BOOST.travel))return false;
+ r.aiBoostAt=G.t+(target?7.4:4.3);r.comboCd=G.t+GARUDA_BOOST.cooldown;
+ r.path=null;r.fa=heading;r.combo={ai:true,target,heading,x0:r.x,z0:r.z,i:0,approach:true,endAt:G.t+(target?.94:.25),next:0,distance:0};
+ garudaCue(r,'approach','R');dust(r.x,.12,r.z,0x7ddee4,10);garudaHeat(r,target?25:8);
+ return true;
+}
+function garudaPilotSkill(u){
  const r=garuda;if(r?.owner!==u||r.mode!=='pilot'||u.down>0||r.hot||r.combo||G.t<r.next)return;
  const target=forestInterceptShot(u,nearestZf(u,10))||forestTreeAim(u,10,.24);
  if(!garudaSpend(r,GARUDA_FUEL_COST.shoot)){if(u===active)toast('Fuel kurang');return}
@@ -4045,7 +4124,7 @@ function garudaShouldRescue(r,u){
   if(k>=1){u.garudaNext=Math.max(u.garudaNext||0,G.t+GARUDA_RETURN_COOLDOWN);if(r.hp<GARUDA_HP)u.garudaHangar={at:G.t,hp:r.hp};garudaEnd(r.hp<GARUDA_HP?'GARUDA sedang diperbaiki di hanggar':'GARUDA sudah kembali');u.garudaReserve=GARUDA_TANK;}
   return;
  }
- if(r.mode==='support'&&(!r.order||!r.fuel)){r.mode='parked';r.mv=0}
+ if(r.mode==='support'&&(!r.order||(!r.fuel&&!r.combo?.ai))){r.mode='parked';r.mv=0;r.combo=null;}
  if(r.mode==='parked'){
   garudaMotor(null,0,dt);
   garudaServiceTick(r);garudaServiceApproach(r);
@@ -4061,7 +4140,8 @@ function garudaShouldRescue(r,u){
  }else if(r.mode==='support'){
   const gap=Math.hypot(r.x-u.x,r.z-u.z);
   const protect=r.order==='protect',attack=r.order==='atk',follow=r.order==='follow';
-  const rescue=protect&&garudaShouldRescue(r,u);
+  r.heat=Math.max(0,(r.heat||0)-dt*(r.hot?16:6));if(r.hot&&r.heat<=60)r.hot=false;
+   const rescue=protect&&garudaShouldRescue(r,u);
   if(rescue&&gap<=GARUDA_BOARD_REACH&&lineClear(u.x,u.z,r.x,r.z,.34)&&garudaAction(u)){
    garudaView('cockpit');toast('GARUDA mengevakuasi GodaiX ke kokpit!');return;
   }
@@ -4090,7 +4170,11 @@ function garudaShouldRescue(r,u){
    stop=.27;
   }else if(attack&&enemy){goal=garudaAssaultSlot(r,u,enemy);stop=.32;}
   else{goal=garudaFrontSlot(r,u,protect,escort?travel:null);}
-  let dir=goal?steer(r,goal[0],goal[1],stop):null;
+  if(attack&&(r.combo?.ai||!returning&&garudaAIStartBoost(r,u,enemy,goal))){
+    garudaGroundBoostTick(r,r.combo,r,dt);if(!r.combo?.approach)r.mv=Math.max(0,r.mv-dt*9);
+    r.g.position.set(r.x,0,r.z);r.g.rotation.y=r.fa;
+   }else{
+   let dir=goal?steer(r,goal[0],goal[1],stop):null;
   if(escort&&dir){
    const along=(r.x-u.x)*travel.x+(r.z-u.z)*travel.z,lateral=(r.x-u.x)*travel.z-(r.z-u.z)*travel.x;
    if(along<1.72){const sidestep=clamp(-lateral*.115,-.27,.27),cx=travel.x+travel.z*sidestep,cz=travel.z-travel.x*sidestep,n=Math.hypot(cx,cz);
@@ -4108,7 +4192,7 @@ function garudaShouldRescue(r,u){
   if(target&&(!dir||G.t>=r.next)){
    turnTo(r,Math.atan2(target.x-r.x,target.z-r.z),dt,16);
    const melee=Math.hypot(target.x-r.x,target.z-r.z)<=2.85,clear=lineClear(r.x,r.z,target.x,target.z,melee?.30:.22)&&(!(protect||attack)||melee||garudaSightPastOwner(r,u,target));
-   if(clear&&G.t>=r.next&&garudaSpend(r,melee?GARUDA_FUEL_COST.punch:GARUDA_FUEL_COST.shoot)){
+   if(clear&&!r.hot&&G.t>=r.next&&garudaSpend(r,melee?GARUDA_FUEL_COST.punch:GARUDA_FUEL_COST.shoot)){
     r.next=G.t+(protect?(melee?.90:.93):attack?(melee?.82:.80):2.1);
     if(melee)garudaPunchHit(r,target,r.punchSide=(r.punchSide==='R'?'L':'R'),'punch');
     else garudaFire(r,target,false);
@@ -4118,6 +4202,7 @@ function garudaShouldRescue(r,u){
   }
   else if(!dir&&!target&&(protect||attack))turnTo(r,u.fa,dt,9);
   r.g.rotation.y=r.fa;
+   }
  }else{
   u.hp=Math.min(u.max,u.hp+dt*GODAIX_PILOT_RECOVERY);
   r.heat=Math.max(0,(r.heat||0)-dt*(r.hot?24:5));if(r.hot&&r.heat<=60)r.hot=false;
@@ -4125,51 +4210,9 @@ function garudaShouldRescue(r,u){
    if(r.boostQueue<=G.t||u!==active){r.boostQueue=0;r.boostQueuedIntent=null;}
    else if(!r.combo&&G.t>=(r.comboCd||0))garudaBoost(true);
   }
-  const b=r.combo,t=b?.target;
-  if(b?.ranged)garudaBurstTick(r,b,u);
-  if(t&&!b.ranged&&!t.dead&&Math.hypot(t.x-b.x0,t.z-b.z0)>GARUDA_BOOST.reach+.05){
-   r.combo=null;r.attackPose=null;garudaBoostFeedback(r,'Target keluar dari radius BOOST.','TARGET LEPAS');
-  }
-  if(r.combo&&b.approach){
-   const gap=t?forestFightGap(u,t):Infinity;
-   if(t?.dead){r.combo=null;r.attackPose=null;}
-   else if(gap<=2.45){b.approach=false;b.next=G.t+.025;u.mv=0;r.attackPose=null;}
-   else if(G.t>=b.endAt){r.combo=null;r.attackPose=null;if(t)garudaBoostFeedback(r,'Target tidak bisa didekati.','TARGET LEPAS');}
-   else{
-    const dashHeading=t?Math.atan2(t.x-u.x,t.z-u.z):b.heading;
-    if(!b.keepFacing)u.fa=dashHeading;
-    const step=Math.min(23*dt,gap-2.20),x=u.x,z=u.z,dx=Math.sin(dashHeading),dz=Math.cos(dashHeading);
-    if(lineClear(x,z,x+dx*step,z+dz*step,.53))moveBody(u,dx*step,dz*step,.53,true);
-    const moved=Math.hypot(u.x-x,u.z-z);
-    if(moved<.001&&step>.008){
-     if(t||b.distance<1)garudaBoostFeedback(r,'BOOST terhenti: jalur terhalang.','TERHALANG');
-     r.combo=null;r.attackPose=null;
-    }else{b.distance+=moved;u.mv=Math.min(1,u.mv+dt*8);u.ph+=dt*17;u.g.position.set(u.x,0,u.z);}
-   }
-  }
-  if(r.combo&&!b.ranged&&!b.approach&&G.t>=b.next){
-   const gap=forestFightGap(u,t),clear=lineClear(u.x,u.z,t.x,t.z,.36);
-   if(t.dead){r.combo=null;if(r.attackPose?.kind==='charge')r.attackPose=null;}
-   else if(!clear){r.combo=null;r.attackPose=null;garudaBoostFeedback(r,'Kombo BOOST terhenti: jalur terhalang.','TERHALANG');}
-   else if(b.i<GARUDA_BOOST.hits&&gap>3.10){
-    b.approach=true;b.endAt=G.t+.75;garudaCue(r,'approach','R');
-   }else{
-    if(b.chargeAt==null)u.fa=Math.atan2(t.x-u.x,t.z-u.z);
-    if(b.i<GARUDA_BOOST.hits){
-     const i=b.i++;
-     garudaPunchHit(r,t,i%2===0?'L':'R','punch',GARUDA_BOOST.punchScale);
-     t.kx*=.14;t.kz*=.14;b.next=G.t+.32;
-    }else if(b.chargeAt==null){
-     b.chargeAt=G.t;b.next=G.t+GARUDA_BOOST.laserCharge;garudaCue(r,'charge','R');
-     tone(195,GARUDA_BOOST.laserCharge,'triangle',.065,3.2);tone(330,GARUDA_BOOST.laserCharge,'sine',.04,2.9);
-    }else if(!garudaVisibleInCockpit(u,t)){
-     r.combo=null;r.attackPose=null;garudaBoostFeedback(r,'Target keluar dari pandangan kokpit.','TARGET LEPAS');
-    }else{
-     r.g.position.set(u.x,0,u.z);r.g.rotation.y=u.fa;
-     garudaChargedLaser(r,t);r.combo=null;u.cd=Math.max(u.cd,.70);
-    }
-   }
-  }
+   const b=r.combo;
+   if(b?.ranged)garudaBurstTick(r,b,u);
+   else if(b)garudaGroundBoostTick(r,b,u,dt);
   r.g.position.set(u.x,0,u.z);r.g.rotation.y=u.fa;r.g.rotation.x=0;
  }
  garudaGaitAudio(r,dt);
@@ -4382,7 +4425,7 @@ function applyPicks(){const all=units.filter(q=>q.kind==='squad');let ring=0;for
  units.sort((a,b)=>(PICK.indexOf(a.key)<0?99:PICK.indexOf(a.key))-(PICK.indexOf(b.key)<0?99:PICK.indexOf(b.key)));active=units.find(q=>q.key===PICK[0]);fx=active.x;fz=active.z}
 let PLANK=[Q.get('plan'),bfLobby.plan,bfLastRun?.plan].find(x=>Object.hasOwn(LAYOUTS,x))||'starter';
 function startGame(sv,testForest=false){if(!validPickCount(PICK)||G.phase!=='title')return;G.stage=sv?.stage==='forest'||!sv&&stageChoice==='forest'?'forest':'fort';G.forestTest=isForest()&&testForest&&!sv;if(isForest())G.forestSeed=sv?.forestSeed??(Math.random()*4294967296>>>0);if(G.forestTest)G.wave=9;document.body.classList.toggle('stage-forest',isForest());applyPicks();if(isForest())forestEnter();ac();$('title').classList.add('hide');$('hud').classList.remove('off');$('mute').classList.remove('hide');setQuality(QUAL);
- buildHUD();setCam(camMode);G.phase='prep';startPrep();recompute();if(Q.get('dbg')==='1'){window.__G={blocked,lineClear,hurtZ,hurtU,get garuda(){return garuda},get cockpit(){return {motor:garudaMotorNodes?.gain||0,motorPitch:garudaMotorNodes?.rate||0,weapon:garudaPOV?.active||null,weaponPhase:garudaPOV?.p??0,on:cockpitPilot(),thrust:garudaThrust,eye:cam.position.toArray(),look:cam.getWorldDirection(new T.Vector3()).toArray()}},makeFire,setForm,G,units,zs,buildings,addBuilding,startWave,skill,select,setTool,setCam,coreObj,nodes,bayHaunt,bayBasic,bayMarks,bayHaunts,spawnZ,hurtB,act,aimPoint,get yaw(){return yaw},set yaw(v){yaw=v},BT,caveSafe,forestWaveSpec,forestEnemyGoal,updZ,moveBody,waveClear,respawnCheck,loadSave,forestHitTree,forestBossBlocks,forestFightGap,garudaAutoTarget,goziraFireLane,goziraBreathPulse,goziraGroundTick,goziraFieldFilter,goziraSweepHit,goziraKnockStep,forestTreeAim,forestInterceptShot,garudaAutoAttack,pilotMelee,goziraVictoryTick,garudaBoostIntent}}
+ buildHUD();setCam(camMode);G.phase='prep';startPrep();recompute();if(Q.get('dbg')==='1'){window.__G={blocked,lineClear,hurtZ,hurtU,get garuda(){return garuda},get cockpit(){return {motor:garudaMotorNodes?.gain||0,motorPitch:garudaMotorNodes?.rate||0,weapon:garudaPOV?.active||null,weaponPhase:garudaPOV?.p??0,on:cockpitPilot(),thrust:garudaThrust,eye:cam.position.toArray(),look:cam.getWorldDirection(new T.Vector3()).toArray()}},makeFire,setForm,G,units,zs,buildings,addBuilding,startWave,skill,select,setTool,setCam,coreObj,nodes,bayHaunt,bayBasic,bayMarks,bayHaunts,spawnZ,hurtB,act,aimPoint,get yaw(){return yaw},set yaw(v){yaw=v},BT,caveSafe,forestWaveSpec,forestEnemyGoal,updZ,moveBody,waveClear,respawnCheck,loadSave,forestHitTree,forestBossBlocks,forestFightGap,garudaAutoTarget,goziraFireLane,goziraBreathPulse,goziraGroundTick,goziraFieldFilter,goziraSweepHit,goziraKnockStep,forestTreeAim,forestInterceptShot,garudaAutoAttack,pilotMelee,goziraVictoryTick,garudaBoostIntent,garudaTick}}
  const ft=$('toast');G.planKind=isForest()?'manual':PLANK;G.plan=isForest()?null:genPlan(PLANK);if(sv&&sv.units)restoreSave(sv);else if(isForest())say('Pak Arman','Gua di timur laut aman untuk pulih. Kalahkan 10 gelombang. Yang KO tidak bisa bangkit.');else say('Pak Arman',PLANK==='manual'?'Mode Manual: pasang bangunan sendiri. Sekutu menjaga, memperbaiki, dan mencari bahan.':'Sekutu mulai membangun Pos Siaga atau denah pilihanmu. Mereka mengumpulkan bahan dan memperbaiki bangunan saat aman.');if(isForest()&&!sv&&!G.forestTest)saveGame();setInterval(()=>{if(G.phase==='prep'&&!G.over)saveGame()},8000)}
 (()=>{genWorld();initUnits();const ts=$('tsq'),sc=$('pcnt');const draw=()=>{ts.innerHTML='';for(const q of units.filter(x=>x.kind==='squad')){const d=document.createElement('div'),c=document.createElement('canvas');c.width=c.height=64;portrait(c,q);d.className='pk'+(PICK.includes(q.key)?' on':'');d.appendChild(c);const n=document.createElement('b');n.textContent=q.name;d.appendChild(n);const r=document.createElement('span');r.textContent=q.role;d.appendChild(r);const w=document.createElement('em'),W=WEAP[q.key]||['','Tangan kosong'],stt=STAT[q.key],rg=String(stt.range).replace('.',',');w.textContent=W[0]+' '+W[1]+' · '+(stt.ranged?'jarak jauh ':'jarak dekat ')+rg+(q.key==='godai'?' (zirah 2,8)':'');d.appendChild(w);const s=document.createElement('i');s.textContent='⚡ '+q.skName+' — '+DESC[q.key];d.appendChild(s);
   d.onclick=()=>{const i=PICK.indexOf(q.key);if(i>=0)PICK.splice(i,1);else if(PICK.length<4)PICK.push(q.key);else{PICK.shift();PICK.push(q.key)}if(validPickCount(PICK))bfPref({picks:PICK});draw()};ts.appendChild(d)}
