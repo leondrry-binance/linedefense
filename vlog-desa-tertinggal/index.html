@@ -633,8 +633,8 @@ VOX.pack=function(who,text){const P=window.VOXPACK;return P&&P[who+'|'+text]||nu
 VOX.stop=function(){if(VOX.cur){try{VOX.cur.stop()}catch(e){}VOX.cur=null}};
 VOX.play=async function(who,text,pk){const C=A.ctx;if(!C)return false;try{let b=VOX.buf[who+'|'+text];if(!b){const bin=atob(pk.u),ab=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)ab[i]=bin.charCodeAt(i);b=await C.decodeAudioData(ab.buffer);VOX.buf[who+'|'+text]=b}
  VOX.stop();const s=C.createBufferSource();s.buffer=b;const g=C.createGain();g.gain.value=who==='ratih'?.85:1.15;if(who==='hantu'){s.playbackRate.value=.92;g.gain.value=1.2}s.connect(g);g.connect(A.master);const r=C.createGain();r.gain.value=who==='hantu'?.9:(who==='ratih'?.6:.18);g.connect(r);r.connect(A.rev);s.start();VOX.cur=s;return true}catch(e){return false}};
-VOX.allow=function(who,text){if(who==='hantu'||who==='ratih')return true;const n=performance.now();if(text.length>44||n-(VOX.last||0)<7000)return false;VOX.last=n;return true};
-VOX.say=function(who,text,cfg){if(A.mute||!VOX.allow(who,text))return;const pk=VOX.pack(who,text);if(pk&&A.ctx){speechSynthesis&&speechSynthesis.cancel&&speechSynthesis.cancel();VOX.play(who,text,pk).then(ok=>{if(!ok)VOX.tts(who,text,cfg)});return}VOX.tts(who,text,cfg)};
+VOX.allow=function(){return true};
+VOX.say=function(who,text,cfg){if(A.mute||!VOX.allow(who,text))return;const pk=VOX.pack(who,text);if(window.VOXPACK){if(pk&&A.ctx){speechSynthesis&&speechSynthesis.cancel&&speechSynthesis.cancel();VOX.play(who,text,pk)}return}VOX.tts(who,text,cfg)};
 VOX.tts=function(who,text,cfg){VOX.stop();if(A.mute||!VOX.ok)return;try{speechSynthesis.cancel();
  const C={arga:{v:VOX.male||VOX.any,pitch:VOX.male?1:.85,rate:.98,vol:1},tasya:{v:VOX.female||VOX.any,pitch:VOX.female?1.04:1.2,rate:1,vol:1},hantu:{v:VOX.male||VOX.any,pitch:.45,rate:.72,vol:.95},ratih:{v:VOX.female||VOX.any,pitch:1.5,rate:.84,vol:.85},chat:{v:VOX.any,pitch:1,rate:1,vol:.5}}[who]||{v:VOX.any,pitch:1,rate:1,vol:1};
  const c=Object.assign({},C,cfg||{});if(cfg){if(cfg.pitch!=null)c.pitch=clamp(cfg.pitch,.4,1.6);if(cfg.pitch!=null&&cfg.pitch<.5)c.pitch=.5}
@@ -657,11 +657,11 @@ let people={},gFace='';
 /* ---- dialog ---- */
 const DLG={q:[],cur:null,t:0,age:0};
 function moodOf(w){const m=S.mental[w];if(S.pose[w]==='shock')return'shock';return m>62?'calm':m>32?'nervous':'scared'}
-function say(who,text,o){o=o||{};return new Promise(res=>{DLG.q.push({who,text,cfg:o.cfg,mood:o.mood,dur:Math.max(o.dur||clamp(text.length*.055+1.1,2.3,7),(VOX.pack(who,text)?VOX.pack(who,text).d+.7:0)),res});if(!DLG.cur)nextLine()})}
+function say(who,text,o){o=o||{};return new Promise(res=>{DLG.q.push({who,text,quiet:o.quiet,cfg:o.cfg,mood:o.mood,dur:Math.max(o.dur||clamp(text.length*.055+1.1,2.3,7),(VOX.pack(who,text)?VOX.pack(who,text).d+.7:0)),res});if(!DLG.cur)nextLine()})}
 function nextLine(){const l=DLG.q.shift();const d=$('dlg');if(!l){DLG.cur=null;d.classList.remove('on');return}
  DLG.cur=l;DLG.t=l.dur;DLG.age=0;d.classList.add('on');const gk=l.who==='hantu'||l.who==='ratih';
  $('dImg').src=gk?(gFace||(gFace=ghostFace())):portrait(l.who,l.mood||moodOf(l.who));$('dName').textContent=l.who==='hantu'?'???':(l.who==='ratih'?'Ratih':PERSON[l.who].name);$('dName').className=gk?'g':'';$('dTxt').textContent=l.text;
- d.className='on'+(gk?' ghost':'');VOX.say(l.who,l.text,l.cfg)}
+ d.className='on'+(gk?' ghost':'');if(!l.quiet)VOX.say(l.who,l.text,l.cfg)}
 function dlgUpdate(dt){if(!DLG.cur)return;DLG.age+=dt;DLG.t-=dt;if(DLG.t<=0){const c=DLG.cur;DLG.cur=null;c.res();nextLine()}}
 function skipLine(){if(DLG.cur&&DLG.age>.9)DLG.t=Math.min(DLG.t,.05)}
 /* ---- chat ---- */
@@ -723,7 +723,8 @@ const AMB={
   const g=ghostGet('anak'),w=best.W(best.o.wins[0],best.f0+.45,best.d/2-.55);ghostShow(g,w[0],w[1],w[2],best.ry,false,.85);if(g.userData.head)g.userData.head.rotation.y=0;SFX.whisper(0,2);await wait(2.4);ghostHide(g);hurt('both',3);chatBurst(CH.hot,2)}
 };
 const AMBW=['langkah','bisik','bayang','pintu','kedip','tawa','ranting','kentong','siluet'];
-async function runAmbient(){if(S.ev||S.over||S.halt)return;S.ev={name:'amb'};let k=pick(AMBW);if(S.lastAmb===k)k=pick(AMBW);S.lastAmb=k;try{await AMB[k]()}catch(e){console.error(e)}S.ev=null;S.nextAmb=S.time+rr(13,24)*(S.fearLevel>.6?.8:1)}
+async function runAmbient(){if(S.ev||S.over||S.halt)return;S.ev={name:'amb'};let k=pick(AMBW);if(S.lastAmb===k)k=pick(AMBW);S.lastAmb=k;try{await AMB[k]();if(Math.random()<.5&&S.time-(S.lastReact||-99)>28){S.lastReact=S.time;const r=pick(REACT);say(r[0],r[1],{mood:r[2]})}}catch(e){console.error(e)}S.ev=null;S.nextAmb=S.time+rr(13,24)*(S.fearLevel>.6?.8:1)}
+const REACT=[['tasya','Eh... kamu denger itu?','scared'],['arga','Sstt... diem dulu.','nervous'],['tasya','Ga... barusan apa tuh?','scared'],['arga','Hah? Apaan tuh?','scared'],['tasya','Aku merinding, Ga.','nervous'],['arga','Tenang... tenang, Tas.','nervous'],['tasya','Jangan jauh-jauh ya, Ga.','nervous'],['arga','Kamu juga denger, kan?','nervous']];
 const BANTER=[['tasya','Ga, kamu denger nggak? Kayak ada yang ngikutin langkah kita deh.'],['arga','Itu cuma gema, Tas. Gema doang.'],['tasya','Kok nggak ada suara ayam atau anjing ya di sini? Sepi banget.'],['arga','Guys, yang lagi nonton, tulis di komentar ya, kalian dari kota mana.'],['tasya','Rumahnya masih rapi banget ya. Kayak orangnya baru keluar sebentar.'],['arga','Dingin banget ya. Padahal nggak ada angin.'],['tasya','Jangan jauh-jauh dari aku ya, Ga.']];
 
 /* ===== CERITA / EVENT ===== */
@@ -893,7 +894,7 @@ function update(dt){
  if(!S.ev&&!S.over&&S.shockQ){const w=S.shockQ;S.shockQ=null;S.ev={name:'syok'};shockEvent(w).catch(e=>console.error(e)).then(()=>{S.ev=null})}
  if(!S.ev&&!S.over){if(S.mental.arga<=0)S.shockQ='arga';else if(S.mental.tasya<=0)S.shockQ='tasya'}
  if(!S.ev&&!S.over&&!S.halt&&S.time>=S.nextAmb)runAmbient();
- if(!S.ev&&!S.over&&!S.halt&&S.time-S.lastBanter>80&&S.time>S.nextAmb-6&&Math.random()<dt*.03){S.lastBanter=S.time;const b=pick(BANTER);say(b[0],b[1])}
+ if(!S.ev&&!S.over&&!S.halt&&S.time-S.lastBanter>80&&S.time>S.nextAmb-6&&Math.random()<dt*.03){S.lastBanter=S.time;const b=pick(BANTER);say(b[0],b[1],{quiet:true})}
  // statistik
  if(!S.over){S.mentalMin=Math.min(S.mental.arga,S.mental.tasya);
   const dr=(S.lamp&&S.batt>0?.035:.11)*(S.ev&&S.ev.name!=='pos'?.4:1);S.mental.arga=Math.max(0,S.mental.arga-dr*dt);S.mental.tasya=Math.max(0,S.mental.tasya-dr*dt);
