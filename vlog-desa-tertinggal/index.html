@@ -609,10 +609,19 @@ A.update=function(dt,S){if(!A.on||A.mute)return;const C=A.ctx;A.fear=lerp(A.fear
  A.tM-=dt;if(A.tM<=0){A.tM=34+Math.random()*30;if(!S.halt)A.murmur(7+Math.random()*4,Math.random()*1.6-.8,.025+Math.random()*.02)}
  if(S.mentalMin<35&&!S.over){A.heartT-=dt;const per=lerp(.45,1.0,S.mentalMin/35);if(A.heartT<=0){A.heartT=per+.4;A.heart(0,lerp(1.1,.35,S.mentalMin/35))}}}
 
-/* suara orang (TTS id-ID) */
-const VOX={ok:false,voice:null,queue:0};
-VOX.init=function(){if(!('speechSynthesis' in window))return;const pickV=()=>{const vs=speechSynthesis.getVoices();VOX.voices=vs;VOX.voice=vs.find(v=>/id[-_]ID/i.test(v.lang))||vs.find(v=>/^id/i.test(v.lang))||null;VOX.ok=true};pickV();speechSynthesis.onvoiceschanged=pickV};
-VOX.say=function(who,text,cfg){if(A.mute||!VOX.ok||!VOX.voice)return;try{const u=new SpeechSynthesisUtterance(text);u.voice=VOX.voice;u.lang=VOX.voice.lang;const c=Object.assign({arga:{pitch:.78,rate:1.0,vol:1},tasya:{pitch:1.5,rate:1.05,vol:1},hantu:{pitch:.05,rate:.52,vol:.9},ratih:{pitch:1.9,rate:.7,vol:.85},chat:{pitch:1,rate:1,vol:.5}}[who]||{pitch:1,rate:1,vol:1},cfg||{});u.pitch=c.pitch;u.rate=c.rate;u.volume=c.vol;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}};
+/* suara orang (TTS id-ID): pilih suara paling natural, kalimat dipotong supaya ada jeda wajar */
+const VOX={ok:false,male:null,female:null,any:null};
+VOX.init=function(){if(!('speechSynthesis' in window))return;const sc=v=>{const n=v.name.toLowerCase();let k=0;if(/natural|neural|online/.test(n))k+=10;if(/google/.test(n))k+=5;if(/microsoft/.test(n))k+=3;if(v.localService===false)k+=1;return k};
+ const pickV=()=>{const all=speechSynthesis.getVoices().filter(v=>/^id([-_]|$)/i.test(v.lang)||/indonesia/i.test(v.name));all.sort((a,b)=>sc(b)-sc(a));
+  const isM=v=>/ardi|andika|male|pria|rizki|budi/i.test(v.name)&&!/female/i.test(v.name),isF=v=>/gadis|damayanti|female|wanita|sari|google/i.test(v.name);
+  VOX.male=all.find(isM)||null;VOX.female=all.find(v=>isF(v)&&v!==VOX.male)||all.find(v=>v!==VOX.male)||null;VOX.any=all[0]||null;if(!VOX.male&&all.length>1)VOX.male=all.find(v=>v!==VOX.female)||null;VOX.ok=!!VOX.any};
+ pickV();speechSynthesis.onvoiceschanged=pickV};
+VOX.say=function(who,text,cfg){if(A.mute||!VOX.ok)return;try{speechSynthesis.cancel();
+ const C={arga:{v:VOX.male||VOX.any,pitch:VOX.male?1:.85,rate:.98,vol:1},tasya:{v:VOX.female||VOX.any,pitch:VOX.female?1.04:1.2,rate:1,vol:1},hantu:{v:VOX.male||VOX.any,pitch:.45,rate:.72,vol:.95},ratih:{v:VOX.female||VOX.any,pitch:1.5,rate:.84,vol:.85},chat:{v:VOX.any,pitch:1,rate:1,vol:.5}}[who]||{v:VOX.any,pitch:1,rate:1,vol:1};
+ const c=Object.assign({},C,cfg||{});if(cfg){if(cfg.pitch!=null)c.pitch=clamp(cfg.pitch,.4,1.6);if(cfg.pitch!=null&&cfg.pitch<.5)c.pitch=.5}
+ const parts=text.replace(/\.\.\./g,'…').split(/(?<=[.?!…,])\s+/).filter(x=>x.trim());
+ parts.forEach((t,i)=>{const u=new SpeechSynthesisUtterance(t);if(c.v){u.voice=c.v;u.lang=c.v.lang}else u.lang='id-ID';const last=/[.?!…]$/.test(t);
+  u.pitch=clamp(c.pitch*(1+(Math.random()-.5)*.06)*(last?.96:1.02),.4,1.7);u.rate=clamp(c.rate*(1+(Math.random()-.5)*.05)*(last?.97:1.02),.5,1.3);u.volume=c.vol;speechSynthesis.speak(u)})}catch(e){}};
 
 /* ===== SISTEM GAME ===== */
 const S={on:false,over:false,time:0,u:0,spd:0,halt:false,lamp:false,live:false,batt:100,view:'fp',
