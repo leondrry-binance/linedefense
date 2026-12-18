@@ -594,6 +594,15 @@ const SFX={
  splash(pan){A.noise({ft:'lowpass',f0:1400,f1:300,dur:.9,vol:.5,pan,q:.4,a:.02})},
  gasp(){A.noise({ft:'bandpass',f0:1200,f1:700,dur:.4,vol:.18,pan:0,q:2,a:.06})},
  hop(pan,v){A.tone({f0:80,f1:45,dur:.3,vol:.55*(v||1),pan});A.noise({ft:'lowpass',f0:500,dur:.2,vol:.3*(v||1),pan})},
+ breath(pan,n){n=n||2;for(let i=0;i<n;i++){A.noise({ft:'bandpass',f0:900,f1:500,dur:.9,vol:.16,pan,q:1.2,a:.35,delay:i*1.5});A.noise({ft:'bandpass',f0:1400,f1:700,dur:.7,vol:.08,pan,q:2,a:.2,delay:i*1.5+.9})}},
+ rustle(pan){for(let i=0;i<6;i++)A.noise({ft:'highpass',f0:2500+Math.random()*1500,dur:.08+Math.random()*.08,vol:.1,pan,q:.5,delay:i*.07+Math.random()*.05})},
+ wood(pan){A.tone({type:'sawtooth',f0:90+Math.random()*30,f1:60,dur:1.3,vol:.1,pan,lp:300,vib:3});A.noise({ft:'bandpass',f0:300,dur:1,vol:.08,pan,q:6,a:.3})},
+ rumble(){A.tone({type:'sine',f0:38,f1:30,dur:3.4,vol:.35,a:1.2});A.noise({ft:'lowpass',f0:120,dur:3.2,vol:.25,q:.4,a:1.2})},
+ hum(){A.tone({type:'sine',f0:118,dur:4,vol:.07,a:1.5,vib:.4});A.tone({type:'sine',f0:121,dur:4,vol:.06,a:1.5})},
+ flap(pan){for(let i=0;i<5;i++)A.noise({ft:'bandpass',f0:700,dur:.06,vol:.18,pan,q:1.5,delay:i*.07})},
+ distSteps(pan){for(let i=0;i<8;i++){const d=i*.62+Math.random()*.08;A.noise({ft:'lowpass',f0:260,dur:.12,vol:.07,pan:pan+i*.03,q:.5,delay:d});A.tone({f0:55,f1:40,dur:.1,vol:.05,pan,delay:d})}},
+ gust(){A.noise({ft:'bandpass',f0:250,f1:900,dur:3,vol:.22,q:.7,a:1.3})},
+ cry(pan){A.tone({type:'sine',f0:700,f1:540,dur:1.6,vol:.05,pan,vib:5,a:.5});A.tone({type:'sine',f0:1050,f1:800,dur:1.5,vol:.025,pan,vib:6,a:.5})},
  whoosh(pan){A.noise({ft:'bandpass',f0:300,f1:1800,dur:.7,vol:.3,pan,q:.9,a:.2})}
 };
 A.heart=function(bpm,v){const C=A.ctx;if(!C)return;A.tone({f0:62,f1:42,dur:.14,vol:.55*v});A.tone({f0:58,f1:38,dur:.14,vol:.4*v,delay:.19})};
@@ -603,10 +612,13 @@ A.murmur=function(dur,pan,vol){ // suara orang ngobrol jauh
 A.update=function(dt,S){if(!A.on||A.mute)return;const C=A.ctx;A.fear=lerp(A.fear,S.fearLevel||0,dt*.7);
  A.nodes.dg.gain.setTargetAtTime(.03+A.fear*.16,C.currentTime,.5);A.nodes.hg.gain.setTargetAtTime(A.fear*.03,C.currentTime,.4);
  A.nodes.wf.frequency.setTargetAtTime(300+Math.sin(S.time*.2)*140+A.fear*200,C.currentTime,.8);A.nodes.wg.gain.setTargetAtTime(.1+Math.sin(S.time*.13)*.05+Math.max(0,Math.sin(S.time*.07))*.08,C.currentTime,1);
- A.tC-=dt;if(A.tC<=0){A.tC=.18+Math.random()*.5;const p=Math.random()*1.6-.8,f=4300+Math.random()*900;for(let i=0;i<3;i++)A.tone({f0:f,f1:f*.97,dur:.05,vol:.012,pan:p,delay:i*.06,a:.01})}
+ A.tC-=dt;A.silent=Math.max(0,(A.silent||0)-dt);if(A.tC<=0&&A.silent>0)A.tC=.5;if(A.tC<=0){A.tC=.18+Math.random()*.5;const p=Math.random()*1.6-.8,f=4300+Math.random()*900;for(let i=0;i<3;i++)A.tone({f0:f,f1:f*.97,dur:.05,vol:.012,pan:p,delay:i*.06,a:.01})}
  A.tD-=dt;if(A.tD<=0){A.tD=9+Math.random()*14;const r=Math.random();const p=Math.random()*2-1;if(r<.34)SFX.dog(p*.9);else if(r<.64)SFX.owl(p);else if(r<.8&&S.u>380&&S.u<450)SFX.splash(p*.5);else A.noise({ft:'bandpass',f0:600,f1:300,dur:2.2,vol:.1,pan:p,q:2,a:.8})}
  A.tF-=dt;if(A.tF<=0){A.tF=3+Math.random()*4;if(S.u>400&&S.u<450){const p=Math.random()-.5;for(let i=0;i<3;i++)A.tone({type:'square',f0:260+Math.random()*60,f1:200,dur:.08,vol:.02,pan:p,delay:i*.11,lp:900})}}
- A.tM-=dt;if(A.tM<=0){A.tM=34+Math.random()*30;if(!S.halt)A.murmur(7+Math.random()*4,Math.random()*1.6-.8,.025+Math.random()*.02)}
+ A.tE=(A.tE===undefined?5:A.tE)-dt;if(A.tE<=0&&!S.over){A.tE=(3.5+Math.random()*6)*(1-A.fear*.45);const pan=(Math.random()<.5?-1:1)*(.3+Math.random()*.7);const T=[['jangkrik',2],['langkah',2],['bisik',2],['napas',1.5],['pintu',1],['kayu',1.5],['ayunan',1],['dengung',1],['gonggong',1],['angin',2],['semak',2],['gagak',1],['tangis',.6],['gemuruh',.8],['lonceng',.5],['tetes',1],['ranting',1.2]];
+ let pool=T.filter(t=>t[0]!==A.lastE);let tot=0;pool.forEach(t=>tot+=t[1]);let r=Math.random()*tot,pk=pool[0][0];for(const t of pool){r-=t[1];if(r<=0){pk=t[0];break}}A.lastE=pk;
+ ({jangkrik:()=>{A.silent=5+Math.random()*5;A.noise({ft:'bandpass',f0:4500,dur:.12,vol:.05,pan:0,q:4});if(Math.random()<.6)setTimeout(()=>SFX.thump(pan*.6,.5+Math.random()*.4),A.silent*500)},langkah:()=>SFX.distSteps(pan),bisik:()=>SFX.whisper(pan,2+(Math.random()*3|0)),napas:()=>SFX.breath(pan*.5,2),pintu:()=>SFX.creak(pan,1+Math.random()),kayu:()=>SFX.wood(pan),ayunan:()=>SFX.swing(pan),dengung:()=>SFX.hum(),gonggong:()=>SFX.dog(pan),angin:()=>SFX.gust(),semak:()=>SFX.rustle(pan),gagak:()=>SFX.flap(pan),tangis:()=>SFX.cry(pan),gemuruh:()=>SFX.rumble(),lonceng:()=>SFX.bell(pan),tetes:()=>{for(let i=0;i<3;i++)setTimeout(()=>SFX.drip(pan),i*900)},ranting:()=>SFX.snap(pan)}[pk])()}
+ A.tM-=dt;if(A.tM<=0){A.tM=60+Math.random()*50;if(!S.halt)A.murmur(7+Math.random()*4,Math.random()*1.6-.8,.025+Math.random()*.02)}
  if(S.mentalMin<35&&!S.over){A.heartT-=dt;const per=lerp(.45,1.0,S.mentalMin/35);if(A.heartT<=0){A.heartT=per+.4;A.heart(0,lerp(1.1,.35,S.mentalMin/35))}}}
 
 /* suara orang (TTS id-ID): pilih suara paling natural, kalimat dipotong supaya ada jeda wajar */
@@ -616,7 +628,14 @@ VOX.init=function(){if(!('speechSynthesis' in window))return;const sc=v=>{const 
   const isM=v=>/ardi|andika|male|pria|rizki|budi/i.test(v.name)&&!/female/i.test(v.name),isF=v=>/gadis|damayanti|female|wanita|sari|google/i.test(v.name);
   VOX.male=all.find(isM)||null;VOX.female=all.find(v=>isF(v)&&v!==VOX.male)||all.find(v=>v!==VOX.male)||null;VOX.any=all[0]||null;if(!VOX.male&&all.length>1)VOX.male=all.find(v=>v!==VOX.female)||null;VOX.ok=!!VOX.any};
  pickV();speechSynthesis.onvoiceschanged=pickV};
-VOX.say=function(who,text,cfg){if(A.mute||!VOX.ok)return;try{speechSynthesis.cancel();
+VOX.buf={};VOX.cur=null;
+VOX.pack=function(who,text){const P=window.VOXPACK;return P&&P[who+'|'+text]||null};
+VOX.stop=function(){if(VOX.cur){try{VOX.cur.stop()}catch(e){}VOX.cur=null}};
+VOX.play=async function(who,text,pk){const C=A.ctx;if(!C)return false;try{let b=VOX.buf[who+'|'+text];if(!b){const bin=atob(pk.u),ab=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)ab[i]=bin.charCodeAt(i);b=await C.decodeAudioData(ab.buffer);VOX.buf[who+'|'+text]=b}
+ VOX.stop();const s=C.createBufferSource();s.buffer=b;const g=C.createGain();g.gain.value=who==='ratih'?.85:1.15;if(who==='hantu'){s.playbackRate.value=.92;g.gain.value=1.2}s.connect(g);g.connect(A.master);const r=C.createGain();r.gain.value=who==='hantu'?.9:(who==='ratih'?.6:.18);g.connect(r);r.connect(A.rev);s.start();VOX.cur=s;return true}catch(e){return false}};
+VOX.allow=function(who,text){if(who==='hantu'||who==='ratih')return true;const n=performance.now();if(text.length>44||n-(VOX.last||0)<7000)return false;VOX.last=n;return true};
+VOX.say=function(who,text,cfg){if(A.mute||!VOX.allow(who,text))return;const pk=VOX.pack(who,text);if(pk&&A.ctx){speechSynthesis&&speechSynthesis.cancel&&speechSynthesis.cancel();VOX.play(who,text,pk).then(ok=>{if(!ok)VOX.tts(who,text,cfg)});return}VOX.tts(who,text,cfg)};
+VOX.tts=function(who,text,cfg){VOX.stop();if(A.mute||!VOX.ok)return;try{speechSynthesis.cancel();
  const C={arga:{v:VOX.male||VOX.any,pitch:VOX.male?1:.85,rate:.98,vol:1},tasya:{v:VOX.female||VOX.any,pitch:VOX.female?1.04:1.2,rate:1,vol:1},hantu:{v:VOX.male||VOX.any,pitch:.45,rate:.72,vol:.95},ratih:{v:VOX.female||VOX.any,pitch:1.5,rate:.84,vol:.85},chat:{v:VOX.any,pitch:1,rate:1,vol:.5}}[who]||{v:VOX.any,pitch:1,rate:1,vol:1};
  const c=Object.assign({},C,cfg||{});if(cfg){if(cfg.pitch!=null)c.pitch=clamp(cfg.pitch,.4,1.6);if(cfg.pitch!=null&&cfg.pitch<.5)c.pitch=.5}
  const parts=text.replace(/\.\.\./g,'…').split(/(?<=[.?!…,])\s+/).filter(x=>x.trim());
@@ -638,7 +657,7 @@ let people={},gFace='';
 /* ---- dialog ---- */
 const DLG={q:[],cur:null,t:0,age:0};
 function moodOf(w){const m=S.mental[w];if(S.pose[w]==='shock')return'shock';return m>62?'calm':m>32?'nervous':'scared'}
-function say(who,text,o){o=o||{};return new Promise(res=>{DLG.q.push({who,text,cfg:o.cfg,mood:o.mood,dur:o.dur||clamp(text.length*.055+1.1,2.3,7),res});if(!DLG.cur)nextLine()})}
+function say(who,text,o){o=o||{};return new Promise(res=>{DLG.q.push({who,text,cfg:o.cfg,mood:o.mood,dur:Math.max(o.dur||clamp(text.length*.055+1.1,2.3,7),(VOX.pack(who,text)?VOX.pack(who,text).d+.7:0)),res});if(!DLG.cur)nextLine()})}
 function nextLine(){const l=DLG.q.shift();const d=$('dlg');if(!l){DLG.cur=null;d.classList.remove('on');return}
  DLG.cur=l;DLG.t=l.dur;DLG.age=0;d.classList.add('on');const gk=l.who==='hantu'||l.who==='ratih';
  $('dImg').src=gk?(gFace||(gFace=ghostFace())):portrait(l.who,l.mood||moodOf(l.who));$('dName').textContent=l.who==='hantu'?'???':(l.who==='ratih'?'Ratih':PERSON[l.who].name);$('dName').className=gk?'g':'';$('dTxt').textContent=l.text;
@@ -705,7 +724,7 @@ const AMB={
 };
 const AMBW=['langkah','bisik','bayang','pintu','kedip','tawa','ranting','kentong','siluet'];
 async function runAmbient(){if(S.ev||S.over||S.halt)return;S.ev={name:'amb'};let k=pick(AMBW);if(S.lastAmb===k)k=pick(AMBW);S.lastAmb=k;try{await AMB[k]()}catch(e){console.error(e)}S.ev=null;S.nextAmb=S.time+rr(13,24)*(S.fearLevel>.6?.8:1)}
-const BANTER=[['tasya','Ga, kamu denger nggak? Kayak ada yang ngikutin langkah kita.'],['arga','Itu cuma gema, Tas. Gema.'],['tasya','Kenapa nggak ada satu pun suara ayam atau anjing di sini?'],['arga','Guys, kalau ada yang nonton: tulis di komentar kalian dari kota mana.'],['tasya','Rumah-rumahnya masih rapi banget. Seperti orangnya baru keluar sebentar.'],['arga','Dingin banget ya. Padahal nggak ada angin.'],['tasya','Jangan jauh-jauh dariku ya, Ga.']];
+const BANTER=[['tasya','Ga, kamu denger nggak? Kayak ada yang ngikutin langkah kita deh.'],['arga','Itu cuma gema, Tas. Gema doang.'],['tasya','Kok nggak ada suara ayam atau anjing ya di sini? Sepi banget.'],['arga','Guys, yang lagi nonton, tulis di komentar ya, kalian dari kota mana.'],['tasya','Rumahnya masih rapi banget ya. Kayak orangnya baru keluar sebentar.'],['arga','Dingin banget ya. Padahal nggak ada angin.'],['tasya','Jangan jauh-jauh dari aku ya, Ga.']];
 
 /* ===== CERITA / EVENT ===== */
 const VIEW_NEED=80;
@@ -713,87 +732,87 @@ async function failOut(r,g,kind,who,amt){if(g)ghostHide(g,true);if(r.res==='stat
 const rp=()=>pick(['arga','tasya']);
 const EVS=[
 {name:'gerbang',u:11,async run(){halt(true);await wait(1.4);
- await say('arga','Halo guys! Balik lagi di channel Jelajah Sunyi. Malam ini kita masuk ke Desa Karang Sunyi.',{mood:'joke'});
+ await say('arga','Halo guys! Balik lagi nih di Jelajah Sunyi. Malem ini kita masuk ke Desa Karang Sunyi, ya.',{mood:'joke'});
  setHint('Tekan tombol 📱 LIVE untuk mulai siaran');pulse('bLive',1);await waitFor(()=>S.live);pulse('bLive',0);setHint('');
  chatAdd('halo kak! udah mulai?','','dewi_kopi');chatAdd('first!!','','BangJoko77');await wait(1.2);
- await say('tasya','Kita udah live, Ga. Katanya desa ini ditinggal sejak banjir bandang tahun sembilan delapan. Semua warga pergi dalam satu malam.');
- await say('arga','Rumahnya masih utuh, barang-barangnya masih ada. Tapi nggak ada satu orang pun. Gelap banget, nyalain senter dulu.');
+ await say('tasya','Udah live nih, Ga. Katanya sih desa ini ditinggal pas banjir bandang, taun sembilan delapan. Warganya pergi semua, dalam semalem.');
+ await say('arga','Eh, rumahnya masih utuh ya. Barang-barangnya juga masih ada. Tapi kok nggak ada orang sama sekali... Gelap banget, nyalain senter dulu deh.');
  setHint('Nyalakan senter HP: tekan 🔦 LAMPU');pulse('bLamp',1);await waitFor(()=>S.lamp);pulse('bLamp',0);setHint('');
- await say('tasya','Oke. Kita jalan pelan-pelan. Kalau ada kejadian, tekan tombol EKSEKUSI yang muncul. Cepat, jangan panik.');
+ await say('tasya','Oke. Jalan pelan-pelan aja ya. Kalau ada apa-apa, pencet tombolnya cepet. Jangan panik, ya.');
  setHint('Jalan otomatis. Saat ada kejadian, tekan tombol pilihan yang muncul.');setTimeout(()=>setHint(''),6000);halt(false)}},
 {name:'jendela',u:56,async run(){halt(true);const h=HOUSE.jendela,w=h.W(h.o.wins[0],h.f0+.45,h.d/2-.55),wc=h.W(h.o.wins[0],h.f0+1.6,h.d/2);await wait(.4);focus({x:wc[0],y:wc[1],z:wc[2]});
- await say('tasya','Ga... pelan-pelan. Rumah di kanan itu. Jendelanya... ada yang berdiri.',{mood:'scared'});
+ await say('tasya','Ga... eh, pelan-pelan. Rumah yang kanan itu... di jendelanya, ada yang berdiri.',{mood:'scared'});
  const g=ghostGet('anak');ghostShow(g,w[0],w[1],w[2],h.ry,false,.92);g.userData.head.rotation.y=0;SFX.whisper(.7,3);chatBurst(CH.hot,3);
  const r=await choose([{label:'🔦 SOROT & REKAM',ok:true,lamp:'on',live:'on',reward:1},{label:'🚶 JALAN PELAN-PELAN',ok:true},{label:'📣 TERIAK "SIAPA DI SANA?"',ok:false}],11,{title:'SOSOK DI JENDELA',tick:f=>{g.userData.head.rotation.y=sstep(.25,.85,f)*Math.PI}});
- if(r.res==='ok'&&r.o.reward){ghostHide(g,true);SFX.scream(.6);flash('#fff',.5,.55);win(1,40);await say('arga','Guys, kalian lihat itu?! Anak kecil di jendela... dan dia ngilang pas kena cahaya.',{mood:'scared'});await say('tasya','Rekamannya kena, Ga. Tapi lehernya tadi... muter ke belakang.',{mood:'scared'})}
- else if(r.res==='ok'){ghostHide(g);hurt('both',3);await say('arga','Pelan... jangan noleh. Terus jalan.',{mood:'nervous'});await say('tasya','Dia ngikutin kita pakai matanya, Ga.',{mood:'scared'})}
- else{await failOut(r,g,'anak',rp(),26);await say('arga','Ayo jalan! Jangan berhenti!',{mood:'scared'})}
+ if(r.res==='ok'&&r.o.reward){ghostHide(g,true);SFX.scream(.6);flash('#fff',.5,.55);win(1,40);await say('arga','Guys, kalian liat nggak?! Anak kecil, di jendela... terus ngilang pas kena senter!',{mood:'scared'});await say('tasya','Rekamannya dapet, Ga. Tapi tadi lehernya... muter ke belakang, ih.',{mood:'scared'})}
+ else if(r.res==='ok'){ghostHide(g);hurt('both',3);await say('arga','Pelan-pelan... jangan noleh. Jalan aja terus.',{mood:'nervous'});await say('tasya','Dia ngeliatin kita terus, Ga...',{mood:'scared'})}
+ else{await failOut(r,g,'anak',rp(),26);await say('arga','Ayo jalan, ayo! Jangan berhenti!',{mood:'scared'})}
  focus(null);halt(false)}},
 {name:'panggil',u:108,async run(){halt(true);const h=HOUSE.panggil,dc=h.W(0,h.f0+1.3,h.d/2);focus({x:dc[0],y:dc[1],z:dc[2]});await wait(.5);SFX.whisper(-.8,2);
- await say('hantu','Tasya... sini, Tas...',{cfg:{pitch:.8,rate:.85,vol:.8}});await say('tasya','Ga? Kamu manggil aku?',{mood:'scared'});await say('arga','Nggak. Aku diem dari tadi.',{mood:'scared'});
+ await say('hantu','Tasya... sini, Tas...',{cfg:{pitch:.8,rate:.85,vol:.8}});await say('tasya','Ga? Eh, kamu manggil aku?',{mood:'scared'});await say('arga','Hah? Nggak, aku diem dari tadi.',{mood:'scared'});
  await say('hantu','Tasyaaa... jawab dong...',{cfg:{pitch:.8,rate:.8,vol:.9}});
  const g=ghostGet('kunti'),c0=ahead(-10,.7);ghostShow(g,c0.x,c0.y+.12,c0.z,0,false,.8);faceCam(g);chatBurst(CH.fear,2);focus(null);
  const r=await choose([{label:'🗣 JAWAB "IYA, AKU DI SINI!"',ok:false},{label:'🤫 DIAM & MATIKAN LAMPU',ok:true,lamp:'off'},{label:'🎙 DIAM & REKAM SUARA',ok:true,lamp:'off',live:'on',reward:1}],10,{title:'SUARA MEMANGGIL NAMA',tick:f=>{const p=ahead(-10+7.4*f,.7);g.position.set(p.x,p.y+.12+Math.sin(S.gt*2)*.06,p.z);faceCam(g)}});
  if(r.res==='ok'){const sd=Math.random()<.5?1:-1;for(let i=0;i<46;i++){const k=i/45,p=ahead(-2.6+10*k,.9*sd);g.position.set(p.x,p.y+.12,p.z);faceCam(g);await wait(.06)}ghostHide(g);
-  if(r.o.reward){win(1,35);await say('tasya','...dia lewat tepat di sebelahku, Ga. Dan rekamannya dapet suaranya.',{mood:'scared'})}else{await say('tasya','Dia... lewat. Jangan pernah jawab kalau dipanggil di tempat kayak gini.',{mood:'scared'})}}
- else if(r.res==='state'){await failOut(r,g,'kunti','both',10);await say('arga','Lampunya! Kenapa nggak dimatiin!',{mood:'scared'})}
- else{await failOut(r,g,'kunti','tasya',30);await say('tasya','Kenapa tadi aku jawab...',{mood:'shock'})}
+  if(r.o.reward){win(1,35);await say('tasya','Dia lewat... tepat di sebelahku, Ga. Dan suaranya ke-rekam.',{mood:'scared'})}else{await say('tasya','Dia... udah lewat. Jangan pernah jawab, ya, kalau ada yang manggil di tempat kayak gini.',{mood:'scared'})}}
+ else if(r.res==='state'){await failOut(r,g,'kunti','both',10);await say('arga','Lampunya, Ga! Kenapa nggak dimatiin!',{mood:'scared'})}
+ else{await failOut(r,g,'kunti','tasya',30);await say('tasya','Duh, kenapa tadi aku jawab...',{mood:'shock'})}
  halt(false)}},
-{name:'pos',u:184,async run(){halt(true);await say('arga','Pos ronda. Lampu minyaknya masih nyala... siapa yang nyalain?',{mood:'nervous'});
- await say('tasya','Ga, ada powerbank di bangku! Masih ada isinya.');addBatt(35);toast('+35% baterai (powerbank)','good');
+{name:'pos',u:184,async run(){halt(true);await say('arga','Eh, pos ronda. Lampu minyaknya masih nyala lho... siapa yang nyalain?',{mood:'nervous'});
+ await say('tasya','Ga, ada powerbank di bangku! Masih ada isinya nih.');addBatt(35);toast('+35% baterai (powerbank)','good');
  await choose([{label:'🛋 ISTIRAHAT SEBENTAR',ok:true,cls:'calm'}],12,{title:'POS RONDA — AMAN SEMENTARA',scare:0});
  heal('both',30);toast('Tenang sebentar... mental pulih','good');await wait(1.6);const k=G.kentongan;SFX.kentong(.5,3);if(k)k.amp=.6;S.shake=.5;hurt('both',5);
- await say('tasya','Ga... kentongannya bunyi sendiri. Nggak ada orang.',{mood:'scared'});await say('arga','Ayo jalan lagi. Jangan lihat ke belakang.',{mood:'nervous'});halt(false)}},
-{name:'ayunan',u:238,async run(){halt(true);const sw=G.swings,sp=G.swingPos;focus({x:sp.x,y:1.2,z:sp.z});await say('tasya','Ga... ayunannya gerak sendiri. Padahal nggak ada angin.',{mood:'scared'});S.swingAmp=.85;SFX.swing(-.5);
+ await say('tasya','Ga... itu kentongannya bunyi sendiri. Nggak ada orang, Ga.',{mood:'scared'});await say('arga','Udah, ayo jalan lagi. Jangan liat ke belakang.',{mood:'nervous'});halt(false)}},
+{name:'ayunan',u:238,async run(){halt(true);const sw=G.swings,sp=G.swingPos;focus({x:sp.x,y:1.2,z:sp.z});await say('tasya','Ga... itu ayunannya gerak sendiri. Padahal nggak ada angin lho.',{mood:'scared'});S.swingAmp=.85;SFX.swing(-.5);
  const g=ghostGet('anak');ghostShow(g,sp.x,.95,sp.z,0,true,.95);let hinted=false;chatBurst(CH.hot,2);
- const r=await choose([{label:'📸 ARAHKAN KAMERA & REKAM',ok:true,live:'on',reward:1},{label:'🔦 SOROT AYUNAN',ok:false},{label:'🚶 LEWATI',ok:true}],12,{title:'ANAK DI AYUNAN',tick:f=>{const p=ahead(-1.2,1);g.position.set(lerp(sp.x,S.cam.x+camFwd().x*3.2,sstep(.2,1,f)),.95-sstep(.2,1,f)*.95,lerp(sp.z,S.cam.z+camFwd().z*3.2,sstep(.2,1,f)));faceCam(g);if(f>.25&&!hinted){hinted=true;if(!S.live)say('tasya','Aku nggak lihat apa-apa! Coba lihat lewat kamera HP-mu, Ga!',{mood:'scared'})}}});
- if(r.res==='ok'&&r.o.reward){ghostHide(g,true);win(1,50);S.swingAmp=0;await say('arga','Guys... di layar jelas banget: ada anak kecil di ayunan. Tapi aslinya kosong.',{mood:'scared'});await say('tasya','Dia lihat langsung ke kamera, Ga.',{mood:'scared'})}
- else if(r.res==='ok'){ghostHide(g);S.swingAmp=0;hurt('both',3);await say('arga','Udah, kita lewat aja.',{mood:'nervous'})}
+ const r=await choose([{label:'📸 ARAHKAN KAMERA & REKAM',ok:true,live:'on',reward:1},{label:'🔦 SOROT AYUNAN',ok:false},{label:'🚶 LEWATI',ok:true}],12,{title:'ANAK DI AYUNAN',tick:f=>{const p=ahead(-1.2,1);g.position.set(lerp(sp.x,S.cam.x+camFwd().x*3.2,sstep(.2,1,f)),.95-sstep(.2,1,f)*.95,lerp(sp.z,S.cam.z+camFwd().z*3.2,sstep(.2,1,f)));faceCam(g);if(f>.25&&!hinted){hinted=true;if(!S.live)say('tasya','Aku nggak liat apa-apa! Coba liat lewat kamera HP kamu, Ga!',{mood:'scared'})}}});
+ if(r.res==='ok'&&r.o.reward){ghostHide(g,true);win(1,50);S.swingAmp=0;await say('arga','Guys... di layar jelas banget lho, ada anak kecil di ayunan. Tapi aslinya kosong.',{mood:'scared'});await say('tasya','Dia ngeliat langsung ke kamera, Ga...',{mood:'scared'})}
+ else if(r.res==='ok'){ghostHide(g);S.swingAmp=0;hurt('both',3);await say('arga','Udah deh, kita lewat aja.',{mood:'nervous'})}
  else{S.swingAmp=0;await failOut(r,g,'anak',rp(),28)}
  focus(null);halt(false)}},
 {name:'bambu',u:344,async run(){halt(true);const g=ghostGet('bayang');let gu=S.u+24;const pl=()=>{const p=sidePt(gu,-2.2);g.position.set(p.x,bY(gu),p.z);faceCam(g)};ghostShow(g,0,0,0,0,false,.95);pl();
- const f0=ahead(14,-2.2);focus({x:f0.x,y:1.4,z:f0.z});SFX.whoosh(0);await say('tasya','Ga... di antara bambu... ada mata merah.',{mood:'scared'});await say('tasya','Dia ngeliatin cahaya senter kita. Jangan sampai dia dekat!',{mood:'scared'});chatBurst(CH.hot,3);
+ const f0=ahead(14,-2.2);focus({x:f0.x,y:1.4,z:f0.z});SFX.whoosh(0);await say('tasya','Ga... di antara bambu itu... ada mata merah.',{mood:'scared'});await say('tasya','Dia ngeliatin senter kita, Ga. Jangan sampe dia deket!',{mood:'scared'});chatBurst(CH.hot,3);
  const r=await choose([{label:'🤫 MATIKAN LAMPU & DIAM',ok:true,lamp:'off'},{label:'🔦 SOROT DIA!',ok:false},{label:'🏃 MUNDUR CEPAT',ok:true,cost:1}],14,{title:'PEMBURU CAHAYA',scare:.8,tick:(f,dt)=>{gu-=dt*(S.lamp?3.1:.45);pl();focus({x:g.position.x,y:1.4,z:g.position.z});if(gu<=S.u+2.3&&S.lamp&&S.choice)S.choice.t=S.choice.limit}});
  if(r.res==='ok'&&r.o.cost){hurt('both',12);S.panic=3;ghostHide(g);await say('arga','Mundur! Mundur!',{mood:'scared'})}
- else if(r.res==='ok'){heal('both',4);while(gu>S.u-2.5){gu-=.06*8;pl();await wait(.06)}ghostHide(g);S.shake=.4;win(0,15);await say('arga','...dia lewat. Tepat di sebelahku. Matanya nyala merah, Tas.',{mood:'scared'});await say('tasya','Dia benci cahaya. Ingat itu.',{mood:'nervous'})}
+ else if(r.res==='ok'){heal('both',4);while(gu>S.u-2.5){gu-=.06*8;pl();await wait(.06)}ghostHide(g);S.shake=.4;win(0,15);await say('arga','Dia... lewat. Tepat di sebelahku. Matanya merah nyala, Tas.',{mood:'scared'});await say('tasya','Dia benci cahaya, Ga. Inget itu.',{mood:'nervous'})}
  else{await failOut(r,g,'bayang',rp(),30)}
  focus(null);halt(false)}},
 {name:'jembatan',u:408,async run(){halt(true);S.pose.tasya='stare';const w=sidePt(425,-4.6);const g=ghostGet('kunti');const gx=w.x,gz=w.z;const wc={x:gx,y:-.8,z:gz};focus(wc);
- await say('arga','Tas? Tasya, kenapa berhenti?',{mood:'nervous'});await say('tasya','...ada anak kecil nyanyi dari bawah jembatan. Dengar, Ga?',{mood:'shock',dur:3.2});
+ await say('arga','Tas? Tasya, kok berhenti?',{mood:'nervous'});await say('tasya','Ada anak kecil nyanyi... dari bawah jembatan. Denger nggak, Ga?',{mood:'shock',dur:3.2});
  ghostShow(g,gx,-1.8,gz,0,false,.85);faceCam(g);SFX.splash(-.4);SFX.laugh(-.4);chatBurst(CH.hot,3);
  const r=await choose([{label:'🤝 TEPUK BAHU TASYA & SOROT',ok:true,lamp:'on'},{label:'📣 TERIAK MEMANGGIL NAMANYA',ok:true,cost:1},{label:'🎥 REKAM KUNTILANAK',ok:true,live:'on',reward:1,cost2:1}],10,{title:'TASYA TERPAKU DI JEMBATAN',tick:f=>{const rise=sstep(0,.35,f),near=sstep(.3,1,f);const p=sidePt(425,lerp(-4.6,-2.2,near));g.position.set(p.x,lerp(-1.8,-.9,rise),p.z);faceCam(g)}});
  S.pose.tasya='';
- if(r.res==='ok'&&r.o.cost2){ghostHide(g,true);win(1,70);hurt('tasya',28);SFX.scream(-.3);await say('tasya','Aku... kenapa aku di sini? Ga! Kamu malah ngerekam?!',{mood:'scared'})}
- else if(r.res==='ok'&&r.o.cost){ghostHide(g);hurt('both',9);await say('tasya','Hah?! Aku... aku tadi mau turun ke sungai?',{mood:'scared'})}
- else if(r.res==='ok'){ghostHide(g,true);SFX.scream(-.3);flash('#fff',.4,.45);heal('tasya',8);await say('tasya','Terima kasih, Ga. Aku tadi... nggak bisa gerak. Lampunya ngusir dia.',{mood:'nervous'})}
+ if(r.res==='ok'&&r.o.cost2){ghostHide(g,true);win(1,70);hurt('tasya',28);SFX.scream(-.3);await say('tasya','Aku... kok aku di sini? Ga! Kamu malah ngerekam?!',{mood:'scared'})}
+ else if(r.res==='ok'&&r.o.cost){ghostHide(g);hurt('both',9);await say('tasya','Hah?! Aku... tadi aku mau turun ke sungai?',{mood:'scared'})}
+ else if(r.res==='ok'){ghostHide(g,true);SFX.scream(-.3);flash('#fff',.4,.45);heal('tasya',8);await say('tasya','Makasih, Ga. Tadi aku... nggak bisa gerak sama sekali. Lampunya ngusir dia.',{mood:'nervous'})}
  else{await failOut(r,g,'kunti','tasya',34)}
  S.pose.tasya='';focus(null);halt(false)}},
-{name:'powerbank',u:452,async run(){halt(true);await say('tasya','Ga! Di pagar itu ada powerbank lagi!');addBatt(35);toast('+35% baterai','good');await say('arga','Siapa ya yang ninggalin...? Udah, ambil aja.',{mood:'nervous'});halt(false)}},
+{name:'powerbank',u:452,async run(){halt(true);await say('tasya','Ga! Itu di pager, ada powerbank lagi!');addBatt(35);toast('+35% baterai','good');await say('arga','Siapa sih yang ninggalin...? Udah deh, ambil aja.',{mood:'nervous'});halt(false)}},
 {name:'kuburan',u:468,async run(){halt(true);const g=ghostGet('pocong');const st=sidePt(S.u+26,-20);let hx=st.x,hz=st.z;ghostShow(g,hx,-2,hz,0,false,.9);focus({x:hx,y:1.2,z:hz});
- await say('tasya','Ga... kuburan di kiri. Tanahnya... bergerak.',{mood:'scared'});SFX.thump(-.6,1);chatBurst(CH.hot,3);
+ await say('tasya','Ga... itu kuburan yang kiri. Tanahnya... gerak, Ga.',{mood:'scared'});SFX.thump(-.6,1);chatBurst(CH.hot,3);
  let d0=26,hop=0;const r=await choose([{label:'🌳 SEMBUNYI DI BALIK POHON KAMBOJA',ok:true,lamp:'off'},{label:'🏃 LARI LURUS!',ok:true,cost:1},{label:'🔦 SOROT!',ok:false}],10,{title:'POCONG BANGKIT',scare:.9,tick:(f,dt)=>{const k=sstep(0,.12,f),m=sstep(.1,1,f);const pp=sidePt(S.u+lerp(26,3,m),lerp(-20,-1.4,m));hop+=dt*6;g.position.set(pp.x,-2+2*k+Math.abs(Math.sin(hop))*.5*k,pp.z);faceCam(g);if(Math.abs(Math.sin(hop))<.07&&k>.9)A.on&&SFX.hop(-.4,Math.min(1,1.2-m*.6));focus({x:g.position.x,y:1.2,z:g.position.z})}});
- if(r.res==='ok'&&r.o.cost){hurt('both',14);S.panic=5;ghostHide(g);await say('arga','LARI! Jangan nengok ke belakang!',{mood:'scared'})}
- else if(r.res==='ok'){heal('both',3);const sd=-1;for(let i=0;i<50;i++){const k=i/49,pp=sidePt(S.u+lerp(3,-8,k),lerp(-1.6,-4,k)*1);g.position.set(pp.x,Math.abs(Math.sin(i*.5))*.35,pp.z);faceCam(g);if(i%8==0)A.on&&SFX.hop(-.3,.6);await wait(.07)}ghostHide(g);win(0,20);await say('tasya','Dia berhenti tepat di sebelah pohon... terus pergi. Jantungku mau copot, Ga.',{mood:'scared'})}
- else{await failOut(r,g,'pocong',rp(),32);await say('arga','Pocong! Ya Allah... jalan terus, jalan!',{mood:'scared'})}
+ if(r.res==='ok'&&r.o.cost){hurt('both',14);S.panic=5;ghostHide(g);await say('arga','LARI! Jangan noleh ke belakang!',{mood:'scared'})}
+ else if(r.res==='ok'){heal('both',3);const sd=-1;for(let i=0;i<50;i++){const k=i/49,pp=sidePt(S.u+lerp(3,-8,k),lerp(-1.6,-4,k)*1);g.position.set(pp.x,Math.abs(Math.sin(i*.5))*.35,pp.z);faceCam(g);if(i%8==0)A.on&&SFX.hop(-.3,.6);await wait(.07)}ghostHide(g);win(0,20);await say('tasya','Dia berhenti, pas di sebelah pohon... terus pergi. Duh, jantungku mau copot, Ga.',{mood:'scared'})}
+ else{await failOut(r,g,'pocong',rp(),32);await say('arga','Pocong! Ya Allah... jalan terus, ayo jalan!',{mood:'scared'})}
  focus(null);halt(false)}},
 {name:'beringin',u:532,async run(){halt(true);const b=G.beringin,g=ghostGet('kunti');const px=b.sx+(S.cam.x-b.sx)*.15,pz=b.sz+(S.cam.z-b.sz)*.15;ghostShow(g,b.x+(S.cam.x-b.x)*.3,5.4,b.z+(S.cam.z-b.z)*.3,0,false,.9);faceCam(g);focus({x:g.position.x,y:5,z:g.position.z});
- SFX.klaughSlow(.6);await say('tasya','Ga... itu beringinnya. Dan di dahan atas... ada yang duduk. Tertawa.',{mood:'scared'});chatBurst(CH.hot,3);const sy=g.position.y;
+ SFX.klaughSlow(.6);await say('tasya','Ga... itu beringinnya. Terus di dahan atas... ada yang duduk. Ketawa.',{mood:'scared'});chatBurst(CH.hot,3);const sy=g.position.y;
  let r=await choose([{label:'🎥 REKAM + 🔦 SOROT KE ATAS',ok:true,lamp:'on',live:'on',reward:1},{label:'🙉 TUTUP TELINGA & JALAN',ok:true,cost:1},{label:'😂 TERTAWA BALIK',ok:false}],10,{title:'TAWA DI ATAS BERINGIN',tick:f=>{g.position.y=lerp(sy,2.4,sstep(.2,1,f));faceCam(g)}});
- if(r.res==='ok'&&r.o.reward){ghostHide(g,true);SFX.scream(.5);flash('#fff',.5,.6);win(1,60);await say('arga','Guys! Kuntilanak di beringin! Kena kamera, dan dia kabur kena senter!',{mood:'scared'})}
- else if(r.res==='ok'){hurt('both',5);ghostHide(g);await say('tasya','Jalan terus, Ga. Jangan dengar!',{mood:'scared'})}
+ if(r.res==='ok'&&r.o.reward){ghostHide(g,true);SFX.scream(.5);flash('#fff',.5,.6);win(1,60);await say('arga','Guys! Kuntilanak, di beringin! Kena kamera, terus dia kabur kena senter!',{mood:'scared'})}
+ else if(r.res==='ok'){hurt('both',5);ghostHide(g);await say('tasya','Jalan terus, Ga. Jangan didengerin!',{mood:'scared'})}
  else{await failOut(r,g,'kunti',rp(),30)}
  focus(null);await wait(.8);
  // sumur & Ratih
  const sm=G.sumur,ra=ghostGet('anak');ghostShow(ra,sm.x,sm.y+1.05,sm.z,0,false,.8);faceCam(ra);ra.userData.head.rotation.y=0;focus({x:sm.x,y:sm.y+1.8,z:sm.z});await wait(.6);
- await say('ratih','Kakak... jangan takut. Aku Ratih.',{mood:'calm'});await say('ratih','Waktu banjir, Pak Lurah menutup pintu desa. Kami disuruh turun ke sumur ini, satu per satu.');
- await say('ratih','Tolong ceritakan ini ke orang-orang di luar sana. Supaya ada yang tahu.');
+ await say('ratih','Kakak... jangan takut ya. Aku Ratih.',{mood:'calm'});await say('ratih','Waktu banjir itu, Pak Lurah nutup pintu desa. Kami disuruh turun ke sumur ini, satu-satu.');
+ await say('ratih','Tolong ceritain ini ke orang-orang di luar sana. Biar ada yang tahu.');
  r=await choose([{label:'📱 SIARKAN CERITA RATIH',ok:true,live:'on',reward:1,ratih:1},{label:'🔦 SOROT SUMUR',ok:true,lamp:'on',cost:1},{label:'🚶 PERGI DARI SINI',ok:true}],14,{title:'RATIH MINTA TOLONG',scare:.2,tick:()=>faceCam(ra)});
- if(r.res==='ok'&&r.o.ratih){S.ratih=true;win(2,70,'RATIH ADA DI VIDEO!! kasihan banget');await say('arga','Guys, ini bukan konten biasa. Kalian dengar cerita Ratih. Tolong sebarkan.',{mood:'nervous'});await say('ratih','Terima kasih. Hati-hati... Penunggu di balai desa benci suara. Tapi dia takut ditonton... banyak sekali mata.',{mood:'calm'});heal('both',15)}
- else if(r.res==='ok'&&r.o.cost){hurt('both',14);SFX.scream(0);await say('tasya','Ga! Jangan nyorot sumurnya! Dia nangis!',{mood:'scared'})}
- else{await say('tasya','Maaf, Ratih... kita nggak bisa.',{mood:'nervous'})}
+ if(r.res==='ok'&&r.o.ratih){S.ratih=true;win(2,70,'RATIH ADA DI VIDEO!! kasihan banget');await say('arga','Guys, ini bukan konten biasa. Kalian denger sendiri cerita Ratih. Tolong disebarin ya.',{mood:'nervous'});await say('ratih','Makasih ya. Hati-hati... Penunggu di balai desa benci suara. Tapi dia takut ditonton... sama banyak banget mata.',{mood:'calm'});heal('both',15)}
+ else if(r.res==='ok'&&r.o.cost){hurt('both',14);SFX.scream(0);await say('tasya','Ga! Jangan disorot sumurnya! Dia nangis!',{mood:'scared'})}
+ else{await say('tasya','Maaf ya, Ratih... kita nggak bisa.',{mood:'nervous'})}
  ghostHide(ra);focus(null);halt(false)}},
 {name:'balai',get u(){return L-17},async run(){halt(true);const B=G.balai,g=ghostGet('sosok');const pp=()=>{};const pos0=B.W(0,.8,5);const pl=(z)=>{const q=B.W(0,.8,z);g.position.set(q[0],q[1],q[2]);faceCam(g)};ghostShow(g,pos0[0],pos0[1],pos0[2],0,false,.95);faceCam(g);focus({x:pos0[0],y:2.6,z:pos0[2]});
- SFX.sting();await wait(.6);await say('arga','Balai desa... Tas, itu... orang di tangga?',{mood:'scared'});
+ SFX.sting();await wait(.6);await say('arga','Itu balai desa... Tas, itu... orang di tangga?',{mood:'scared'});
  await say('hantu','Sudah lama... tidak ada tamu. Tapi tamu yang membawa suara... dan banyak mata.',{cfg:{pitch:.04,rate:.5,vol:1}});chatBurst(CH.hot,4);
  let z=5;let r=await choose([{label:'🤫 MATIKAN LAMPU & STOP LIVE',ok:true,lamp:'off',live:'off'},{label:'🔦 SOROT TOPENGNYA',ok:false},{label:'🏃 KABUR!',ok:true,run:1}],13,{title:'PENUNGGU DESA',scare:1,tick:(f,dt)=>{z=lerp(5,13,sstep(.25,1,f));pl(z)}});
  if(r.res==='ok'&&r.o.run)return finishGame('kabur');
@@ -801,12 +820,12 @@ const EVS=[
  // lolos dari penunggu: ia mengendus
  for(let i=0;i<40;i++){pl(lerp(z,9,i/39));g.userData.head.rotation.y=Math.sin(i*.4)*.5;await wait(.08)}await wait(.8);for(let i=0;i<36;i++){pl(lerp(9,-3,i/35));await wait(.08)}ghostHide(g);
  focus({x:B.W(0,1.4,-1)[0],y:1.4,z:B.W(0,1.4,-1)[2]});
- await say('tasya','Dia masuk ke dalam. Ga, di meja itu... ada buku besar.',{mood:'scared'});
- if(S.ratih){const q=B.W(2,1.3,6);ghostShow(ghostGet('anak'),q[0],q[1],q[2],0,false,.8);faceCam(ghostGet('anak'));await say('ratih','Itu buku catatan Pak Lurah. Nama kami semua ada di sana.',{mood:'calm'})}
+ await say('tasya','Dia masuk ke dalem. Ga, di meja itu... ada buku gede.',{mood:'scared'});
+ if(S.ratih){const q=B.W(2,1.3,6);ghostShow(ghostGet('anak'),q[0],q[1],q[2],0,false,.8);faceCam(ghostGet('anak'));await say('ratih','Itu buku catatan Pak Lurah. Nama kami semua, ada di situ.',{mood:'calm'})}
  r=await choose([{label:'📖 BUKA & SOROT BUKU CATATAN',ok:true,lamp:'on',reward:1},{label:'🚶 JANGAN SENTUH, MUNDUR',ok:true}],12,{title:'BUKU CATATAN LURAH',scare:.3});
  if(S.ratih)ghostHide(ghostGet('anak'));
- if(r.res==='ok'&&r.o.reward){win(S.ratih?2:1,45,'ITU DAFTAR NAMA WARGA!! 1998!!');await say('arga','"Tumbal sumur, tiga puluh tujuh jiwa, Februari 1998." Guys... kalian lihat kan?',{mood:'scared'})}
- else{await say('arga','Kita... nggak sanggup ngebuka itu.',{mood:'nervous'})}
+ if(r.res==='ok'&&r.o.reward){win(S.ratih?2:1,45,'ITU DAFTAR NAMA WARGA!! 1998!!');await say('arga','"Tumbal sumur, tiga puluh tujuh jiwa, Februari 1998." Guys... kalian liat kan?',{mood:'scared'})}
+ else{await say('arga','Kita... nggak sanggup buka itu, Tas.',{mood:'nervous'})}
  SFX.sting();SFX.thump(0,1);S.shake=1;const q=B.W(0,.8,-2);ghostShow(g,q[0],q[1],q[2],0,false,1);g.userData.fadeRate=10;focus({x:q[0],y:2.6,z:q[2]});
  await say('hantu','KALIAN... MENCATAT.',{cfg:{pitch:.03,rate:.45,vol:1}});
  let zz=-2;const need=VIEW_NEED;
@@ -816,8 +835,8 @@ const EVS=[
  await failOut(r,g,'sosok','both',50);return finishGame('hilang')}}
 ];
 async function finishGame(kind){const g=ghostGet('sosok');if(kind==='viral'||kind==='tuntas'){const B=G.balai;S.shake=1;SFX.scream(0);flash('#fff',1.6,1);ghostHide(g);const rate=2.4;await wait(1.4);
-  await say('tasya','Dia... hilang. Ga, dia hilang.',{mood:'shock'});await say('arga','Guys... penontonnya nyampe '+Math.round(S.viewers)+' orang. Mata sebanyak itu... yang bikin dia pergi.',{mood:'nervous'})}
- else if(kind==='kabur'){ghostHide(g);S.panic=6;await say('arga','LARI! Keluar dari desa ini!',{mood:'scared'});await wait(2)}
+  await say('tasya','Dia... ilang. Ga, dia ilang.',{mood:'shock'});await say('arga','Guys... penontonnya banyak banget. Mata sebanyak itu... yang bikin dia pergi.',{mood:'nervous'})}
+ else if(kind==='kabur'){ghostHide(g);S.panic=6;await say('arga','LARI! Keluar dari desa ini, cepet!',{mood:'scared'});await wait(2)}
  else{await wait(.8)}
  endGame(kind)}
 function endGame(kind){if(S.over)return;S.over=true;S.halt=true;closeChoice();DLG.q.length=0;$('dlg').className='';setHint('');
@@ -874,7 +893,7 @@ function update(dt){
  if(!S.ev&&!S.over&&S.shockQ){const w=S.shockQ;S.shockQ=null;S.ev={name:'syok'};shockEvent(w).catch(e=>console.error(e)).then(()=>{S.ev=null})}
  if(!S.ev&&!S.over){if(S.mental.arga<=0)S.shockQ='arga';else if(S.mental.tasya<=0)S.shockQ='tasya'}
  if(!S.ev&&!S.over&&!S.halt&&S.time>=S.nextAmb)runAmbient();
- if(!S.ev&&!S.over&&!S.halt&&S.time-S.lastBanter>38&&S.time>S.nextAmb-6&&Math.random()<dt*.06){S.lastBanter=S.time;const b=pick(BANTER);say(b[0],b[1])}
+ if(!S.ev&&!S.over&&!S.halt&&S.time-S.lastBanter>80&&S.time>S.nextAmb-6&&Math.random()<dt*.03){S.lastBanter=S.time;const b=pick(BANTER);say(b[0],b[1])}
  // statistik
  if(!S.over){S.mentalMin=Math.min(S.mental.arga,S.mental.tasya);
   const dr=(S.lamp&&S.batt>0?.035:.11)*(S.ev&&S.ev.name!=='pos'?.4:1);S.mental.arga=Math.max(0,S.mental.arga-dr*dt);S.mental.tasya=Math.max(0,S.mental.tasya-dr*dt);
