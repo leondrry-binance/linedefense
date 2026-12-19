@@ -35,7 +35,7 @@ rep('def autoreload():', '''def vlog_menu(call, chat):
 
 def autoreload():''')
 s, n1 = re.subn(r'^(\s*)(elif d == "sim_vlog":\n)', lambda m: m.group(1) + 'elif d == "genre_vlog":\n' + m.group(1) + '    vlog_menu(call, chat)\n' + m.group(0), s, count=1, flags=re.M)
-s, n2 = re.subn(r'^(\s*)(elif d == "g_gh_vlog":\n\s*github_flow\(call, chat, "vlog_desa"\)\n)', lambda m: m.group(0) + m.group(1) + 'elif d == "g_gh_vlog2":\n' + m.group(1) + '    github_flow(call, chat, "vlog_istana")\n', s, count=1, flags=re.M)
+s, n2 = re.subn(r'^(\s*)(elif d == "g_gh_vlog":\n\s*)(github_\w+)\(call, chat, "vlog_desa"\)\n', lambda m: m.group(0) + m.group(1) + 'elif d == "g_gh_vlog2":\n' + m.group(1) + '    ' + m.group(3) + '(call, chat, "vlog_istana")\n', s, count=1, flags=re.M)
 if bad or not (n1 and n2):
     print("GAGAL, file tidak diubah:", bad, n1, n2); sys.exit(1)
 shutil.copy2(f, f.with_name(f.name + ".bak_vlog_sim"))
