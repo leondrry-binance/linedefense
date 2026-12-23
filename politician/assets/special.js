@@ -198,16 +198,6 @@ function props(){
  key.position.set(-3,4,-4);world.add(key)
  const fill=new T.DirectionalLight(0xffedd5,.34)
  fill.position.set(-2,1,4);world.add(fill)
- const signs=['PERS SAGARA','HARI PROFESI','PAHLAWAN SAGARA','SAGARA BANGKIT','DEBAT TERBUKA']
- signs.forEach((title,i)=>{
-  const g=groups[i+16]
-  box(g,0,1.28,-2,6,2.7,.15,i===3?0x80261c:0x133c49)
-  sign(g,0,2.26,-1.89,3.7,.54,title,i===3?'#80261c':'#133c49')
-  for(const s of [-1,1]){
-   box(g,s*1.77,1,-1.86,.035,2,.034,yellow)
-   for(let j=0;j<2;j++)box(g,s*1.46,1.88-j*.22,-1.8,.6,.22,.02,j?cream:red)
-  }
- })
  const debate=sign(groups[20],.95,1.35,-.6,.96,.26,'RIVAL','#962f23')
  const ripples=Array.from({length:3},()=>mesh(new T.TorusGeometry(1,.012,5,40),groups[6],0,.68,0,0xa2ddd7))
  const lamp=groups[11].children.filter(m=>m.isPointLight)

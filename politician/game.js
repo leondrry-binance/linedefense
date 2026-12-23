@@ -51,46 +51,37 @@ function sign(p,x,y,z,w,h,label,bg='#143d41',ink='#fff1cd'){
  o.write=(s,b=bg)=>{ctx.fillStyle=b;ctx.fillRect(0,0,768,160);ctx.fillStyle=ink;ctx.textAlign='center';ctx.font='900 96px sans-serif';ctx.fillText(s,384,116,720);map.needsUpdate=true}
  o.write(label);return o
 }
-const ground=box(world,0,-.07,-3,50,.13,45,0xd7bc8e)
-for(let i=-5;i<=5;i++){
- const x=i*2.6,y=2.7+Math.sin(i*7)*.35
- box(world,x,y/2,-7,2.57,y,2.7,[0xf0ae77,0xffe2a2,0x87b4ac,0xd97c58][(i+5)%4])
- cylinder(world,x,y+.32,-7,0,2.08,.85,0xa43d29,4).rotation.y=pi/4
- box(world,x,.96,-5.62,1.94,1.92,.1,0x28505a)
- for(let j=-3;j<=3;j++)box(world,x+j*.31,2,-5.31,.313,.12,.82,j%2?cream:red).rotation.x=.25
- box(world,x,1,-5.51,.05,1.92,.1,cream)
- sign(world,x,2.64,-5.53,1.82,.47,['KOPI','PASAR','TOKO','WARUNG','BERAS'][(i+5)%5])
-}
-for(let i=0;i<10;i++){
- const x=(i%2?1:-1)*(2.9+Math.floor(i/2)*2.7),z=-2-(i%3)
- cylinder(world,x,1.05,z,.09,.16,2.3,0x734e30)
- for(let j=0;j<3;j++)ball(world,x+.43*(j-1),2.4+(j%2)*.56,z,.94,1.04,.85,[0x28785d,0x639240,0x468446][j])
- ball(world,x*1.7,6+i%3,-15,3,1,2,0xffffff)
-}
-for(let i=-10;i<=10;i++){
- const flag=cylinder(world,i*.5,2.78+.007*i*i,-3.55,0,.19,.35,i%2?red:cream,3)
- flag.rotation.z=pi;flag.rotation.y=.5
+let dusk
+const scenery=new T.TextureLoader().load(locationAtlas,texture=>{
+ const tile=document.createElement('canvas')
+ tile.width=tile.height=640
+ const ctx=tile.getContext('2d'),img=texture.image
+ ctx.filter='brightness(42%) saturate(60%)'
+ ctx.drawImage(img,img.width/2,0,img.width/2,img.height/2,0,0,640,640)
+ ctx.fillStyle='rgba(16,35,63,.38)';ctx.fillRect(0,0,640,640)
+ dusk=new T.CanvasTexture(tile)
+ dusk.encoding=T.sRGBEncoding
+})
+scenery.encoding=T.sRGBEncoding
+scenery.minFilter=T.LinearFilter
+scenery.generateMipmaps=false
+function photograph(id,close,night){
+ if(!scenery.image)return
+ const w=.492*Math.min(cam.aspect,1)*(close?.61:1)
+ const h=.492*Math.min(1/cam.aspect,1)*(close?.61:1)
+ scenery.repeat.set(w,h)
+ scenery.offset.set((id%2)*.5+.25-w/2,(id<2?.5:0)+(close?.315:.25)-h/2)
+ if(night&&dusk){
+  dusk.repeat.set(w*2,h*2)
+  dusk.offset.set(.5-w,(close?.63:.5)-h)
+  world.background=dusk
+ }else world.background=scenery
 }
 const groups=tasks.map(()=>group()),flags=[]
-for(const s of [-1,1]){
- const pole=group();pole.position.set(s*1.98,0,-1.7)
- cylinder(pole,0,1.55,0,.025,.025,3.1,cream)
- const f=group(pole);f.position.y=2.9
- for(let j=0;j<2;j++)box(f,-s*.42,-j*.26,0,.84,.26,.018,j?cream:red)
- flags.push(f)
-}
 const banner=sign(groups[1],0,2.21,-.9,3.9,.78,'PILIH SAGARA')
 for(const s of [-1,1])cylinder(groups[1],s*1.96,1.3,-.9,.03,.035,2.65,dark)
 for(let i=8;i<14;i++){
  const g=groups[i]
- for(const side of [-1,1]){
-  const x=side*1.66
-  box(g,x,1.08,-2.75,2.52,2.16,1.4,side<0?0xb79064:0x709486)
-  box(g,x,2.22,-2.65,2.78,.13,1.94,0x724338).rotation.x=.15
-  box(g,x, .86,-2, .72,1.72,.11,0x513a30)
-  box(g,x-side*.8,1.32,-2,.61,.65,.13,0x2c4850)
- }
- sign(g,0,2.18,-1.8,2.8,.4,tasks[i][3].toUpperCase())
  if(i<10){
   cylinder(g,-.84,.48,.16,.36,.36,.96,0x267596)
   cylinder(g,-.84,.98,.16,.38,.38,.06,dark)
@@ -129,19 +120,17 @@ box(car,0,1,.56,.09,.5,.04,red);box(car,1.38,.66,0,.15,.15,1.18,cream)
 for(let s of [-1,1]){cylinder(car,s*.9,.34,.6,.35,.35,.22,dark).rotation.x=pi/2;cylinder(car,s*.9,.34,.73,.19,.19,.04,cream).rotation.x=pi/2}
 sign(car,-.17,.59,.616,1.02,.24,'NUSA • 01','#971c18')
 const manhole=groups[4]
+const mask=box(manhole,0,-.31,0,6,.6,6,new T.MeshBasicMaterial({colorWrite:false}))
+mask.renderOrder=-2
 cylinder(manhole,0,.025,0,.68,.7,.05,0x53585a);cylinder(manhole,0,.056,0,.58,.58,.02,0x101619)
 cylinder(manhole,-1.28,.08,0,.57,.57,.11,0x435057)
 for(let s of [-1,1]){cylinder(manhole,s*.93,.29,.53,.035,.17,.56,0xfc6527);cylinder(manhole,s*.93,.29,.53,.094,.122,.12,cream)}
 const litter=[]
 for(let i=0;i<15;i++){const a=box(groups[5],Math.sin(i*6.9)*1.7,.06,.48+Math.cos(i)*.71,.13,.088,.26,i%2?cream:green);a.rotation.y=i;litter.push(a)}
 cylinder(groups[5],-.8,.39,.08,.32,.23,.78,green);sign(groups[5],-.8,.45,.39,.46,.15,'PILAH')
-box(groups[6],0,.31,0,4.7,.66,7,0x358c97)
-const foam=Array.from({length:15},(_,i)=>box(groups[6],Math.sin(i*5)*2,.655,i*.29-2,.17+i%4*.13,.014,.061,0x90cabc))
+box(groups[6],0,.31,0,4.7,.66,7,0x38594e)
+const foam=Array.from({length:15},(_,i)=>box(groups[6],Math.sin(i*5)*2,.655,i*.29-2,.17+i%4*.13,.014,.061,0x819b88))
 for(let s of [-1,1])box(groups[6],s*2.52,.39,0,.43,.8,7,0x877863)
-for(let i=0;i<100;i++){
- const x=(i%10-4.5)*.55,z=Math.floor(i/10)*.49-3.5
- const a=cylinder(groups[7],x,.23,z,.04,.125,.44,i%3?0x779e21:0xb4ba31,5);a.rotation.z=.22*Math.sin(i)
-}
 const animateProps=props()
 const shadows=[0,1,2].map(()=>ball(world,0,.006,0,.41,.012,.23,new T.MeshBasicMaterial({color:0x092b32,transparent:true,opacity:.29})))
 new ResizeObserver(()=>{const w=stage.clientWidth,h=stage.clientHeight;r.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}).observe(stage)
@@ -252,7 +241,6 @@ function changeCrowd(){
   load(queue.pop()).then(a=>{if(id===sequence)arrivals.push(a)}).catch(e=>console.warn('Warga',e.message))
  }
 }
-const backdrop=sign(world,0,2.26,-3.44,4.3,.8,'★ INIE SOENDA ★','#125552')
 function draw(){
  const active=state==='shoot',home=state==='home',t=active?Math.min(4,(performance.now()-started)/1000):time
  const a=actors.get(candidates[candidate][0])
@@ -266,13 +254,13 @@ function draw(){
  }
  for(const actor of actors.values())actor.root.visible=false
  groups.forEach((o,i)=>o.visible=!home&&i===selected)
- flags.forEach((o,i)=>o.rotation.y=.18*Math.sin(time*2+i))
- ground.material=mats.get(selected===7&&!home?0x779e21:0xd7bc8e)
  const dip=selected===4&&active&&sec<2.6?1.12*Math.sin(sec*pi/2.6):0
- backdrop.visible=home||(selected!==1&&selected<8)
+
  const night=!home&&(selected===10||selected===11)
  sun.intensity=night?.12:.9
- world.background.setHex(night?0x233650:0x9bdbed)
+ const sceneId=home?0:selected>=16||selected===12||selected===13?3:[6,7].includes(selected)?2:[2,4,8,9,10,11,14,15].includes(selected)?1:0
+ photograph(sceneId,active&&(angle===1||angle===0&&(reply||speak)),night)
+
  const xpos=!home&&selected===3?.71:0
  if(a){
   a.dress?.(home?-1:selected===17?role():selected===18?3:-1)
