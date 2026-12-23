@@ -30,17 +30,47 @@ const visits=[
 ['Gatot',[],'Kamu dan Gatot memperbaiki senter untuk memeriksa lorong gelap.',1,0],
 ['Siti',[],'Siti menunjukkan pita Nara dan memberi tahu lagu yang membuat anaknya tenang.',0,1]]
 function button(label,fn){const b=document.createElement('button');b.textContent=label;b.onclick=()=>{if(!el('veil').classList.contains('busy'))fn()};el('opts').append(b)}
-let narration=null
+// SpeechSynthesis supplies approximate word boundaries, not phoneme timing or audio PCM.
+let narration=null,voiceCue=null
+const closeMouths=()=>{if(typeof lipsClosed==='function')lipsClosed()}
+function stopSpeech(){
+ voiceCue=null;narration=null;closeMouths();window.speechSynthesis?.cancel()
+}
 function play(id){
- if(!window.speechSynthesis)return
- speechSynthesis.cancel()
- if(!id||muted||narratorMuted)return
+ stopSpeech()
+ if(!window.speechSynthesis||!id||muted||narratorMuted)return
  let u=new SpeechSynthesisUtterance(lines[id][1]);u.lang='id-ID';u.rate=.92
  let voices=speechSynthesis.getVoices(),v=voices.find(v=>v.lang.toLowerCase().startsWith('id'))
- if(v)u.voice=v;narration=u;speechSynthesis.speak(u)
+ if(v)u.voice=v
+ const q={id,text:lines[id][1],speaker:lines[id][0],active:false,paused:false,started:0,wordAt:0,word:'',boundaries:false,charMs:79}
+ narration=u;voiceCue=q
+ u.onstart=()=>{if(voiceCue===q){q.active=true;q.paused=false;q.started=performance.now()}}
+ u.onboundary=e=>{
+  if(voiceCue!==q||!q.active||e.name==='sentence')return
+  const now=performance.now(),i=Math.max(0,e.charIndex||0),word=q.text.slice(i).match(/^[A-Za-zÀ-ž0-9]+/u)?.[0]
+  if(!word)return
+  if(q.boundaries&&q.word.length){const dt=(now-q.wordAt)/q.word.length;if(dt>=25&&dt<=220)q.charMs=.65*q.charMs+.35*Math.max(42,Math.min(140,dt))}
+  q.word=word;q.wordAt=now;q.boundaries=true
+ }
+ const stop=()=>{if(voiceCue===q){q.active=false;closeMouths()}}
+ u.onend=stop;u.onerror=stop
+ u.onpause=()=>{if(voiceCue===q){q.paused=true;q.pauseAt=performance.now();closeMouths()}}
+ u.onresume=()=>{if(voiceCue===q){const d=performance.now()-(q.pauseAt||performance.now());q.started+=d;if(q.boundaries)q.wordAt+=d;q.paused=false}}
+ speechSynthesis.speak(u)
 }
-el('sound').onclick=()=>{muted=!muted;el('sound').textContent=muted?'Suara OFF':'Suara ON';storeSettings();if(ambience)ambience.gain.gain.value=muted?0:.025;if(muted)window.speechSynthesis?.cancel();else if(typeof shot!=='undefined')play(shot)}
-el('narrator').onclick=()=>{narratorMuted=!narratorMuted;el('narrator').textContent=narratorMuted?'Narasi OFF':'Narasi ON';storeSettings();if(narratorMuted)window.speechSynthesis?.cancel();else if(typeof shot!=='undefined')play(shot)}
+function approximateOpening(now){
+ const q=voiceCue,ss=window.speechSynthesis
+ if(!q||!q.active||q.paused||!ss?.speaking||ss.paused||muted||narratorMuted||q.speaker==='narator')return 0
+ let word=q.boundaries?q.word:q.text,elapsed=now-(q.boundaries?q.wordAt:q.started)
+ if(!word||elapsed<0)return 0
+ const per=q.charMs,at=elapsed/per,i=Math.floor(at)
+ if(i>=word.length)return 0
+ const c=word[i].toLowerCase(),weights={a:.92,i:.48,u:.62,e:.65,o:.82}
+ const amount=weights[c]??(/[bmp\s.,?!;:]/.test(c)?0:.34)
+ return amount*(.35+.65*Math.sin(Math.PI*(at-i)))
+}
+el('sound').onclick=()=>{muted=!muted;el('sound').textContent=muted?'Suara OFF':'Suara ON';storeSettings();if(ambience)ambience.gain.gain.value=muted?0:.025;if(muted)stopSpeech();else if(typeof shot!=='undefined')play(shot)}
+el('narrator').onclick=()=>{narratorMuted=!narratorMuted;el('narrator').textContent=narratorMuted?'Narasi OFF':'Narasi ON';storeSettings();if(narratorMuted)stopSpeech();else if(typeof shot!=='undefined')play(shot)}
 function persist(){try{localStorage.setItem(key,JSON.stringify(state))}catch{}}
 function go(n,msg='',g=0,p=0){state.g+=g;state.p+=p;state.n=n==='check'?(state.g>=1&&state.p>=1?'safe':'doubt'):n;state.i=0;state.msg=msg;render()}
 let engine
@@ -55,7 +85,7 @@ function openEngine(){
  initAmbient()
  const cover=el('cover'),mask=el('veil')
  mask.textContent='Memasuki kampung…';mask.classList.add('busy')
- const files=['dialog.js','three.js','gltfloader.js','scene.js?v=tm2']
+ const files=['dialog.js','three.js','gltfloader.js','scene.js?v=tm3']
  engine=Promise.all(files.map(src=>new Promise((resolve,reject)=>{
   const script=document.createElement('script')
   script.async=false;script.src=src;script.onload=resolve;script.onerror=reject;document.head.append(script)

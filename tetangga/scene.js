@@ -137,6 +137,41 @@ const signCanvas=document.createElement('canvas');signCanvas.width=128;signCanva
 
 const ring=part(grave,0xffcb43,.38,.18,.4,1,1,1,new T.TorusGeometry(.085,.017,8,32),true)
 let models={},current=-1,focus=1.32,dist=2.5,cut=0
+/* Runtime relative morph target: KBA family only. Supply THREE, GLTF scene, asset name. Drive returned set(0..1) with actual speech clock. */
+function bindKbaMouth(T,g,name){
+ let mesh;
+ g.traverse(o=>{if(o.isMesh&&((o.geometry.attributes.position.count===14517&&o.material?.name==='BayuSkin')||(name==='pocong_seram'&&o.name==='WajahPocong')))mesh=o});
+ if(!mesh)return null;
+ const geo=mesh.geometry,p=geo.attributes.position,ghost=name==='pocong_seram';
+ const lo=ghost?1.368:p.getY(523),hi=ghost?1.394:p.getY(474),cy=(lo+hi)/2,cz=ghost?.115:(p.getZ(523)+p.getZ(474))/2;
+ if(!Number.isFinite(cy+cz)||(!ghost&&Math.abs(p.getX(523))+Math.abs(p.getX(474))>.003))return null;
+ const delta=new Float32Array(p.count*3),clamp=x=>Math.max(0,Math.min(1,x)),ss=x=>{x=clamp(x);return x*x*(3-2*x)};
+ let moved=0;
+ for(let i=0;i<p.count;i++){
+  const x=p.getX(i),y=p.getY(i),z=p.getZ(i),ax=Math.abs(x);
+  const corner=cy+.0025*ss(ax/.03),dy=y-corner;
+  const front=ss((z-(cz-.045))/.031),w=1-ss((ax-.020)/.034);
+  let a=0;
+  if(dy<0){const chin=1-ss((-dy-.038)/.046);a=-(ghost?.009:.017)*front*w*chin}
+  else if(dy<.018){a=(ghost?.0018:.003)*front*w*(1-ss(dy/.018))}
+  if(Math.abs(a)>.000005){delta[i*3+1]=a;delta[i*3+2]=a*.20;moved++}
+ }
+ if(moved<25)return null;
+ geo.morphAttributes.position=[new T.BufferAttribute(delta,3)];geo.morphTargetsRelative=true;mesh.updateMorphTargets();
+ mesh.morphTargetInfluences[0]=0;
+ return {mesh,moved,weight:0,set(v){this.weight=v;mesh.morphTargetInfluences[0]=v}}
+}
+
+function lipsClosed(){for(const m of Object.values(models))if(m.face)m.face.set(0)}
+function updateLips(now){
+ const q=voiceCue,active=q&&q.id===shot&&!freeze&&q.active&&!q.paused&&!muted&&!narratorMuted&&window.speechSynthesis?.speaking&&!window.speechSynthesis?.paused&&q.speaker!=='narator'
+ const target=active?approximateOpening(now):0
+ const actor=[current,partner].find(i=>i>=0&&models[i]?.root?.visible&&models[i].name.split('_')[0]===q?.speaker)
+ for(const [i,m] of Object.entries(models))if(m.face){
+  if(!active||Number(i)!==actor||target<.025)m.face.set(0)
+  else m.face.set(m.face.weight+(target-m.face.weight)*.65)
+ }
+}
 window.deliver=async(name,data)=>{
 const bytes=await new Response(new Blob([Uint8Array.fromBase64?Uint8Array.fromBase64(data):Uint8Array.from(atob(data),c=>c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
 new GLTFLoader().parse(bytes,'',({scene:g})=>{
@@ -150,7 +185,7 @@ if(o.isBone){
  rest[o.name]={Pm,L:o.quaternion.clone(),P:o.position.clone()}
 }})
 let i=cast.indexOf(name)
-models[i]={root,bones,rest,name,sc:g,rot(n,x=0,y=0,z=0){
+models[i]={root,bones,rest,name,sc:g,face:bindKbaMouth(T,g,name),rot(n,x=0,y=0,z=0){
  const r=rest[n];if(!r)return
  bones[n].quaternion.copy(r.Pm).invert().multiply(new T.Quaternion().setFromEuler(new T.Euler(x,y,z))).multiply(r.Pm).multiply(r.L)
 }}
@@ -201,7 +236,7 @@ function show(ch,who,id,n='intro'){
   veil.replaceChildren(still)
  }
  freeze=true
- window.speechSynthesis?.cancel()
+ stopSpeech()
  if(change)veil.textContent=caption||''
  veil.style.transitionDuration=change?'.38s':'0s'
  veil.classList.add('busy')
@@ -344,6 +379,6 @@ function tick(now){
  cam.lookAt(cx,cy,z)
  lamp.position.z=z+1.2
  }
- lamp.intensity=(desk.visible||cloth.visible?1.05:2.45)+.13*Math.sin(t*8);ring.rotation.y=t;renderer.render(scene,cam);requestAnimationFrame(tick)
+ updateLips(now);lamp.intensity=(desk.visible||cloth.visible?1.05:2.45)+.13*Math.sin(t*8);ring.rotation.y=t;renderer.render(scene,cam);requestAnimationFrame(tick)
 }
 requestAnimationFrame(tick)
