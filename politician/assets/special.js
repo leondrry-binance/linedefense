@@ -1,23 +1,23 @@
 'use strict'
 // New agenda ids follow the original sixteen. Id 4 is now exclusive.
 const kits=[[4,16],[17,18],[19,20]]
-const outfits=['Militer','Petani','Pekerja proyek']
+const outfits=['Militer','Petani','Pekerja proyek','Pahlawan Sagara']
 const signature=i=>i===4||i>=16
 const pools=k=>tasks.map((_,i)=>i).filter(i=>!signature(i)||kits[k].includes(i))
 const targetName=()=>candidates[+$('rival').value][1]
 const role=()=>$('role').selectedIndex
-const label=i=>tasks[i][0]+(i===17?' · '+outfits[role()]:i===20?' · '+targetName():'')
+const label=i=>tasks[i][0]+(i===17?' · '+outfits[role()]:i===18?' · '+visitPlaces[topic]:i===20?' · '+targetName():'')
 const skills=[
  ['Playing victim',2,4,'Konferensi pers','Tunjukkan kesedihan. Lebih kuat saat ada acara tandingan.',1],
- ['Cosplay',4,5,'Panggung profesi','Kostum petani kuat di desa, pekerja di kota. Militer menahan gangguan lawan.',0],
- ['Pahlawan nasional',6,7,'Pentas sejarah','Perankan pahlawan Sagara. Dukungan naik jika sebelumnya pernah membantu warga.',0],
+ ['Cosplay',4,5,'Panggung profesi','Empat kostum: Militer, Petani, Pekerja proyek, Pahlawan Sagara. Warga game bisa bereaksi kagum atau ragu.',0],
+ ['Teleport: Muncul di lokasi masalah',3,4,'Lokasi laporan warga','Jurus komedi: menghilang dari alun-alun dan muncul di lokasi laporan hari ini. Kunjungan belum menyelesaikan masalah.',0],
  ['Skill utama: Ngamuk patriotik',4,7,'Mimbar rakyat','Patriotisme +45 pertama kali, lalu +25. Risiko mental warga 35%: -5 poin dukungan game. Aksi biasa berulang atau akting berulang memicu kesalahan.',4],
  ['Alihkan isu',3,4,'Debat terbuka','Jika ada kesalahan, alihkan ke rival. Perlu 25 patriotisme, 45 bila rival pernah membantu warga. Tanpa kesalahan, alihkan isu biasa.',3]
 ]
 const extraComments=[
  ['Kelihatannya berat menghadapi tekanan itu.','Saya ingin dengar solusinya juga.'],
- ['Senang profesi kami ikut diangkat.','Mudah mengenakan bajunya. Paham pekerjaannya juga?'],
- ['Pentas ini mengingatkan saya pada sejarah Sagara.','Apa yang sudah dilakukan untuk warga?'],
+ ['Wah, seragamnya keren!','Kostumnya bagus, tapi bagaimana kerja nyatanya?'],
+ ['Wah, Kang Didi datang langsung!','Terima kasih sudah datang. Tapi masalah kami belum selesai.'],
  ['Semangatnya menular!','Kenapa harus berteriak terus?'],
  ['Peserta lain juga perlu menjawab.','Pertanyaan tadi belum dijawab.']
 ]
@@ -64,7 +64,7 @@ function challenge(){
  const repeated=counts[selected]>0
  const success=!repeated&&canShift
  const extra=selected===4?6:selected===16?(block>=0?5:1):selected===17?2:
- selected===18?(history.some(e=>[2,5,8,9,12,13,14,15].includes(e.id))?5:0):
+ selected===18?1:
  selected===19?2+Math.floor(patriot/25):success?3:-4
  if(selected===20&&success)for(const row of zones)row[rival]=Math.max(1,row[rival]-3)
  lastUse.set(selected,day)
@@ -76,8 +76,8 @@ function speech(){
  switch(selected){
  case 4:return 'Saya periksa sendiri titik sumbatannya!'
  case 16:return 'Saya juga manusia. Kenapa semua kesalahan dibebankan kepada saya?'
- case 17:return ['Seragam ini mengingatkan saya pada tanggung jawab.','Petani butuh air sampai ke sawah, bukan sekadar janji.','Setiap pekerja berhak pulang dengan selamat.'][role()]
- case 18:return 'Dalam kisah Sagara, warga biasa pun bisa menjadi pahlawan.'
+ case 17:return ['Seragam ini mengingatkan saya pada tanggung jawab.','Petani butuh air sampai ke sawah, bukan sekadar janji.','Setiap pekerja berhak pulang dengan selamat.','Salam, warga Sagara!'][role()]
+ case 18:return 'Saya sudah tiba di lokasi laporan warga: '+cases[topic][0]+'. Saya dengarkan dulu.'
  case 19:return 'Saya marah melihat kota kita tertinggal! Sagara harus bangkit!'
  case 20:return errors.length?'Kejadian hari '+errors[0].day+' itu salah '+targetName()+', bukan saya!':'Tunggu! Bagaimana dengan rencana '+targetName()+'? Mari kita dengar juga!'
  }

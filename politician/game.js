@@ -52,6 +52,9 @@ const cases=[
   8:'Warga menyusun daftar janji yang harus ditagih.',20:'Rival diminta menjelaskan rekam jejaknya. Warga juga menunggu jawaban Wowi.',11:'Lampu yang sudah menyala memberi warga bukti kerja nyata.',13:'Rak buku terisi dan bisa diperiksa langsung oleh warga.'}]
 ]
 const relevant=(i,id=topic)=>cases[id][2][i]!==undefined
+const visitScenery=[1,1,0,2,1,1,3,3,2,0]
+const visitPlaces=['Gang Timur','Pasar Sagara','Bengkel kota','Sawah utara','Kampung Muara','Kampung Jati','Kampung Anyam','Dapur warga','Kali Sagara','Alun-alun']
+const taskPlace=i=>i===18?visitPlaces[topic]:tasks[i][3]
 const reasonForDrain=()=>relevant(4)?cases[topic][1]:'Saluran Timur dilaporkan mampet. Pemeriksaan ini terpisah dari persoalan utama hari ini.'
 const moods=['Tenang','Menangis','Sedih','Kecewa','Marah']
 const stage=$('stage'),canvas=$('screen'),r=new T.WebGLRenderer({canvas,antialias:true,preserveDrawingBuffer:true})
@@ -158,6 +161,14 @@ cylinder(groups[5],-.8,.39,.08,.32,.23,.78,green);sign(groups[5],-.8,.45,.39,.46
 box(groups[6],0,.31,0,4.7,.66,7,0x38594e)
 const foam=Array.from({length:15},(_,i)=>box(groups[6],Math.sin(i*5)*2,.655,i*.29-2,.17+i%4*.13,.014,.061,0x819b88))
 for(let s of [-1,1])box(groups[6],s*2.52,.39,0,.43,.8,7,0x877863)
+const visitSign=sign(groups[18],0,2,-1,2.7,.36,'LOKASI LAPORAN','#143b42')
+let visitTopic=-1
+const teleportFx=group(world);teleportFx.visible=false
+const teleportRing=new T.Mesh(new T.TorusGeometry(.65,.035,8,48),new T.MeshBasicMaterial({color:0x8affee,transparent:true,opacity:.9}));teleportRing.rotation.x=pi/2;teleportFx.add(teleportRing)
+const teleportBeam=new T.Mesh(new T.CylinderGeometry(.62,.62,1.85,28,1,true),new T.MeshBasicMaterial({color:0x8defff,side:T.DoubleSide,transparent:true,opacity:.15,depthWrite:false}));teleportBeam.position.y=.93;teleportFx.add(teleportBeam)
+const teleportSparks=Array.from({length:18},(_,i)=>{const m=new T.Mesh(new T.SphereGeometry(.039,6,6),new T.MeshBasicMaterial({color:i%2?0xfff1a0:0xa4ffff}));teleportFx.add(m);return m})
+function teleportPhase(sec){return sec<.62?'charge':sec<1.34?'vanish':sec<2.3?'arrive':'done'}
+function updateTeleport(enabled,sec){const phase=teleportPhase(sec);teleportFx.visible=enabled&&phase!=='done';if(!teleportFx.visible)return;const progress=phase==='charge'?sec/.62:phase==='vanish'?(sec-.62)/.72:(sec-1.34)/.96;const power=Math.sin(pi*Math.min(1,Math.max(0,progress)));teleportRing.scale.setScalar(.55+1.15*power);teleportRing.position.y=.06+.95*power;teleportRing.material.opacity=.6+.4*power;teleportBeam.material.opacity=.12+.31*power;teleportSparks.forEach((m,i)=>{const theta=i*2.4+sec*7;const rad=.35+.55*power;m.position.set(Math.cos(theta)*rad,.2+(i/teleportSparks.length+progress)%1*1.7,Math.sin(theta)*rad)})}
 const animateProps=props()
 const shadows=[0,1,2].map(()=>ball(world,0,.006,0,.41,.012,.23,new T.MeshBasicMaterial({color:0x092b32,transparent:true,opacity:.29})))
 new ResizeObserver(()=>{const w=stage.clientWidth,h=stage.clientHeight;r.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}).observe(stage)
@@ -242,7 +253,7 @@ function pose(a,m,active,phase,side=0,talk=false){
    if(b){b.o.quaternion.copy(b.rest);b.o.rotateX(curl*(selected===20&&digit==='index'?.05:.7))}
   }
   rot('upperarm'+suffix,shoulder,0,lateral);rot('lowerarm'+suffix,fore,0,lateral*.64)
-  const step=active&&[4,6,10].includes(selected)?.27*s*arc*Math.sin(4*pi*u):0
+  const step=active&&[4,6,10,18].includes(selected)?.27*s*arc*Math.sin(4*pi*u):0
   rot('thigh'+suffix,-bend*.42+step,0,s*.054);rot('calf'+suffix,bend*.34+Math.max(-step,0))
  }
  if(active&&selected===7&&!side)root.position.y=farmPose(rot,phase)
@@ -270,11 +281,12 @@ function changeCrowd(){
  }
 }
 function draw(){
- if(state==='review'&&drawPressScene())return
+ if(state==='review'&&drawPressScene()){teleportFx.visible=false;return}
  const active=state==='shoot',home=state==='home',t=active?Math.min(4,(performance.now()-started)/1000):time
  const winning=state==='end'&&winnerIndex!==null,vt=Math.max(0,(performance.now()-victoryStart)/1000)
  const shown=winning?winnerIndex:candidate,a=actors.get(candidates[shown][0])
  const elapsed=(performance.now()-started)/1000,sec=elapsed-farmDelay()
+ const teleporting=active&&selected===18,warp=teleportPhase(sec);updateTeleport(teleporting,sec)
  animateProps(active,active?sec:time)
  const reply=active&&sec>=(emotion===1?10.6:5.6)&&arrivals.length>0
  const speak=active&&sec>=(emotion===1?3:2.6)&&!reply&&(emotion!==1||sec<10.6)
@@ -282,20 +294,23 @@ function draw(){
  const line=selected===7?['Gulma ini berebut air dan unsur hara dengan padi.','Kami juga perlu aliran air yang lancar, Pak.']:selected===4?['Dari atas, titik sumbatannya tidak kelihatan. Saya periksa langsung.',relevant(4)?'Sudah ketemu sumbernya? Kapan bisa ditangani?':'Lalu bagaimana dengan keluhan kami tadi?']:signature(selected)?[speech(),reasons[selected][1]]:selected===3?['Esempe harus membuka pekerjaan di Sagara.','Bengkel kecil bisa ikut memasok suku cadang?']:selected===14?['Dapur warga akan memasak makan siang gratis.','Bagaimana menjaga kualitas makanan setiap hari?']:selected===15?['Kelas ini gratis, tanpa uang pendaftaran.','Kalau seragam dan buku, siapa yang menanggung?']:['Hari ini saya turun langsung. '+tasks[selected][4],reasons[selected][1]]
  $('story').textContent=selected===7&&elapsed<6?(elapsed<2.2?'Menyusuri pematang menuju sawah.':elapsed<3.7?'Memilah gulma di sela padi.':'Gulma tercabut sampai ke akar.'):emotion===1?narrate(sec):reply?'Warga · '+line[1]:speak?candidates[candidate][1]+' · '+line[0]:selected===4?reasonForDrain():tasks[selected][4]
  }
- for(const actor of actors.values())actor.root.visible=false
+ if(teleporting&&sec<2.3)$('story').textContent=warp==='charge'?'Kang Didi: Hup!':warp==='vanish'?'POOF! Kang Didi menghilang…':'BLINK! Kang Didi tiba di '+visitPlaces[topic]+'!';
+  for(const actor of actors.values())actor.root.visible=false
  groups.forEach((o,i)=>o.visible=!home&&i===selected)
+ if(teleporting&&sec<1.34)groups[18].visible=false;
+ if(!home&&selected===18&&visitTopic!==topic){visitTopic=topic;visitSign.write(visitPlaces[topic].toUpperCase(),'#143b42')}
  const dip=selected===4&&active&&sec<2.6?1.12*Math.sin(sec*pi/2.6):0
 
  const night=!home&&(selected===10||selected===11)
  sun.intensity=night?.12:.9
- const sceneId=home?0:selected>=16||selected===12||selected===13?3:[6,7].includes(selected)?2:[2,4,8,9,10,11,14,15].includes(selected)?1:0
+ const sceneId=home?0:selected===18?(teleporting&&sec<1.34?0:visitScenery[topic]):selected>=16||selected===12||selected===13?3:[6,7].includes(selected)?2:[2,4,8,9,10,11,14,15].includes(selected)?1:0
  photograph(sceneId,active&&(angle===1||angle===0&&(reply||speak)),night)
 
  const xpos=!home&&selected===3?.71:0
  if(a){
-  a.dress?.(home?-1:selected===17?role():selected===18?3:-1)
-  const stride=active&&sec<2.6&&[6,10].includes(selected)
-  a.root.visible=true;a.root.position.set(xpos,-dip+(stride?.034*Math.abs(Math.sin(sec*4.83)):0),stride?-.6*(1-sec/2.6):0)
+  a.dress?.(home?-1:selected===17?role():-1)
+  const stride=active&&sec<2.6&&[6,10,18].includes(selected)
+  a.root.visible=!(teleporting&&warp==='vanish');a.root.position.set(xpos,-dip+(stride?.034*Math.abs(Math.sin(sec*4.83)):0),stride?-.6*(1-sec/2.6):0)
   pose(a,winning?0:home?(candidate===2?4:0):emotion,active&&sec<2.6,winning?vt:active?elapsed:time,0,winning?vt<victoryDuration:speak)
   if(winning&&vt<1.2)a.root.position.z=-.52*(1-vt/1.2)
   if(selected===7&&!home){if(active&&elapsed<6)a.root.position.z=-1.65*(1-Math.min(elapsed/2.2,1));fieldMotion(a,active?elapsed:0)}
@@ -303,10 +318,10 @@ function draw(){
  for(let i=0;i<2;i++){
   const v=arrivals[i],s=i?1:-1
   const x=s*(selected===2&&!home?.85:home?.96:1.23),z=selected===2&&!home?.04:selected===3&&!home?-2:-.86
-  if(v){v.root.visible=true;v.root.position.set(x,0,z);pose(v,0,false,time+i,-s,reply&&i===0)}
-  shadows[i+1].visible=!!v;shadows[i+1].position.set(x,.006,z)
+  if(v){v.root.visible=!teleporting||sec>=1.34;v.root.position.set(x,0,z);pose(v,0,false,time+i,-s,reply&&i===0)}
+  shadows[i+1].visible=!!v&&(!teleporting||sec>=1.34);shadows[i+1].position.set(x,.006,z)
  }
- shadows[0].position.set(xpos,.006,a?.root.position.z||0)
+ shadows[0].visible=!(teleporting&&warp==='vanish');shadows[0].position.set(xpos,.006,a?.root.position.z||0)
  if(active&&selected===5)litter.forEach((o,i)=>o.visible=t*6<i)
  if(selected===6)foam.forEach((o,i)=>o.position.x=2*Math.sin(i*5+t*.45))
  if(selected===2)gift.position.x=active?-.55*Math.min(t/2.6,1):0
@@ -440,7 +455,7 @@ function select(i){
  $('alert').textContent='Hari '+(prior===z?stay+1:1)+' di basis'+(block<0?' · Dukungan tumbuh sampai hari 4':' · '+candidates[enemy][1]+' menggelar acara tandingan di '+(block?'kota':'desa')+'. Ikuti isu warga agar tidak kehilangan perhatian.')
  selected=i;emotion=$('mood').selectedIndex
  banner.write('PILIH '+candidates[candidate][1].toUpperCase()+' ★',candidates[candidate][4])
- $('place').textContent=i<0?'KOTA SAGARA':tasks[i][3].toUpperCase()
+ $('place').textContent=i<0?'KOTA SAGARA':taskPlace(i).toUpperCase()
  draw()
  Array.from($('actions').querySelectorAll('button')).forEach((b,j)=>{
   b.innerHTML=tasks[j][0]+'<small>'+(price(j)?rp(price(j)):candidate===1&&citizenFree.has(j)?'Gratis · Patungan warga':'Gratis')+' · '+(counts[j]?'Sudah '+counts[j]+'×':'Baru')+'</small>'
@@ -455,7 +470,7 @@ function select(i){
  else if(readPlan().mode===3)previewPress()
  $('act').disabled=bill()>money
  $('act').textContent=bill()>money?'Dana kurang':'Jalankan aksi · '+(bill()?rp(bill()):'Gratis')
- $('effect').textContent=(i>=8?tasks[i][3]+' · ':'')+(i===4?'Jowi ingin mencari letak sumbatan yang tidak terlihat dari jalan. '+(relevant(4)?'':'Ini laporan terpisah dari Saluran Timur.'):tasks[i][4])+(counts[i]?' Warga mulai bosan.':'')+(emotion&&emotion===lastMood?' Akting berulang kurang meyakinkan.':'')
+ $('effect').textContent=(i>=8?taskPlace(i)+' · ':'')+(i===4?'Jowi ingin mencari letak sumbatan yang tidak terlihat dari jalan. '+(relevant(4)?'':'Ini laporan terpisah dari Saluran Timur.'):tasks[i][4])+(counts[i]?' Warga mulai bosan.':'')+(emotion&&emotion===lastMood?' Akting berulang kurang meyakinkan.':'')
 }
 function office(){
  funded=null;citizenFree=rollCitizenActivities();$('funding').hidden=money>1;$('receipt').hidden=true
@@ -545,10 +560,10 @@ function settle(){
 
  const reputation=reputationRisk(candidate),incident=candidate===2?wowiDay():reputation?'Citra karakter terungkap: -4 poin dukungan game':null
  if(reputation)for(const row of zones)row[candidate]=Math.max(4,row[candidate]+reputation)
- const response=cases[topic][2][selected]||(selected===4?'Sumbatan di Saluran Timur ditemukan, tetapi keluhan utama belum ditangani.':'Warga masih menunggu tanggapan atas laporan mereka.')
+ const response=selected===18?'Kang Didi datang ke '+visitPlaces[topic]+'. Warga menyambut kedatangannya, tetapi masalah belum terselesaikan.':cases[topic][2][selected]||(selected===4?'Sumbatan di Saluran Timur ditemukan, tetapi keluhan utama belum ditangani.':'Warga masih menunggu tanggapan atas laporan mereka.')
  const detail=cases[topic][0]+' — '+response+' · '+(incident?incident+' · ':'')+(event?event.note+' · ':'')+(z?'Kota':'Desa')+' +'+passive.toFixed(1)+' pasif'+(block>=0?' · Acara tandingan '+(block?'kota':'desa'):'')
  for(let k=0;k<2;k++){
-  const local=selected===17?([ -1,0,1 ][role()]):[7,8,9,12,13,14].includes(selected)?0:[1,3,4,5,10,11].includes(selected)?1:-1
+  const local=selected===17?([ -1,0,1,-1 ][role()]):[7,8,9,12,13,14].includes(selected)?0:[1,3,4,5,10,11].includes(selected)?1:-1
   zones[k][candidate]+=gain*(local<0?1:k===local?1.35:.65)*(k===block&&!relevant(selected)&&!(selected===17&&role()===0)?.52:1)+(k===z?passive:0)
  }
  const opponents=[],actions=[]
@@ -575,6 +590,7 @@ function settle(){
  for(const row of zones)row[candidate]=Math.max(4,row[candidate])
  const voices=citizenVoices(actions)
  if(event?.reaction)voices[0].comment=event.reaction
+ if([4,16,17,18].includes(selected)){const first=counts[selected]===0;voices[0]={...voices[0],support:candidates[candidate][1],comment:first?'Wah, senang melihat '+candidates[candidate][1]+' hadir!':'Saya sudah sering melihat aksi itu.'};voices[1]={...voices[1],comment:'Sambutan di adegan game belum membuktikan masalah warga selesai.'}}
  counts[selected]++;lastMood=emotion
  history.push({funded,id:selected,actions,topic,reports,detail:(funded?funded.note+' · ':'')+detail+(reports.length?" · "+reports.join(" / "):""),day,name:label(selected),mood:moods[emotion],cost:price(selected)+Number(recording)+pressPlan.cost,opponents,voices,views:0})
  $('voices').innerHTML='<strong>Suara warga</strong>'+voices.map(v=>'<div style="margin-top:6px"><b>'+v.name+' · Pendukung '+v.support+'</b><br>“'+v.comment+'”</div>').join('')
