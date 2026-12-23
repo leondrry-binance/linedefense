@@ -405,8 +405,20 @@ tasks.forEach((c,i)=>{
  }
  const b=document.createElement('button');b.onclick=()=>select(i);$('actions').append(b)})
 $('role').onchange=$('rival').onchange=()=>select(selected)
+let previousAgenda=-1,previousMood=0
+function cancelSkillChoice(){
+ if(state!=='office'||!signature(selected))return
+ const priorChoice=previousAgenda
+ $('mood').selectedIndex=previousMood
+ select(priorChoice)
+ if(priorChoice<0)$('list').open=true
+}
+$('cancelSkill').onclick=cancelSkillChoice
 function select(i){
  if(!allowed(i))return
+ if(signature(i)&&!signature(selected)){previousAgenda=selected;previousMood=$('mood').selectedIndex}
+ if(!signature(i)&&signature(selected))$('mood').selectedIndex=previousMood
+ $('cancelSkill').hidden=!signature(i)
  $('talents').open=false
  $('disguise').hidden=i!==17;$('opponent').hidden=i!==20
  $('power').textContent='★ Skill '+candidates[candidate][1]+(signature(i)?' · '+tasks[i][0]:'')
@@ -431,7 +443,8 @@ function select(i){
   $('effect').textContent='Tentukan sendiri tanggapanmu terhadap laporan warga.'
   return
  }
- if(readPlan().mode)$('pressLabel').textContent=channels[readPlan().mode]+' → '+who(readPlan().target)+' · COMBO ×'+chainSize(i,$('camera').checked)
+ if(readPlan().mode&&readPlan().mode!==3)$('pressLabel').textContent=channels[readPlan().mode]+' → '+who(readPlan().target)+' · COMBO x'+chainSize(i,$('camera').checked)
+ else if(readPlan().mode===3)previewPress()
  $('act').disabled=bill()>money
  $('act').textContent=bill()>money?'Dana kurang':'Jalankan aksi · '+(bill()?rp(bill()):'Gratis')
  $('effect').textContent=(i>=8?tasks[i][3]+' · ':'')+(i===4?'Jowi ingin mencari letak sumbatan yang tidak terlihat dari jalan. '+(relevant(4)?'':'Ini laporan terpisah dari Saluran Timur.'):tasks[i][4])+(counts[i]?' Warga mulai bosan.':'')+(emotion&&emotion===lastMood?' Akting berulang kurang meyakinkan.':'')
@@ -446,6 +459,7 @@ function office(){
  $('kicker').textContent='Laporan warga · Hari '+day;$('title').textContent=cases[topic][0];$('problem').textContent=cases[topic][1]+(neglect?' ⚠ Abaikan lagi dan warga akan protes.':'')+(day>=10?' • Tiga hari terakhir, lawan tampil maksimal.':'')
  $('budget').textContent='Survei hari '+day
  $('camera').checked=false;$('mood').selectedIndex=0
+ selected=-1;previousAgenda=-1;previousMood=0
  litter.forEach(o=>o.visible=true)
  select(-1)
 }
