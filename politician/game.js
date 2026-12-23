@@ -351,17 +351,10 @@ async function pick(i){
   if(i===candidate){$('run').disabled=false;$('run').textContent='Mulai kampanye · '+name}
  }catch(e){console.error(e);$('notice').textContent='Model gagal dimuat. Tekan nama calon untuk mencoba lagi.'}
 }
-const profiles=[
- {poverty:68.3,line:'8,30',type:'menengah atas'},
- {poverty:19.9,line:'4,20',type:'menengah bawah'},
- {poverty:5.4,line:'3,00',type:'ekstrem'}
-]
-let population=profiles[0]
+const population={poverty:68.3}
 function description(p){
- return 'World Bank · Indonesia 2024. '+p.poverty.toLocaleString('id-ID')+'% di bawah US$'+p.line+' per orang per hari (PPP 2021). '+(p.type==='ekstrem'?'Ambang kemiskinan ekstrem.':'Acuan negara berpendapatan '+p.type+'.')+' Pengaruh pada isu harian adalah simulasi.'
+ return 'World Bank · Indonesia 2024. '+p.poverty.toLocaleString('id-ID')+'% di bawah US$8,30 per orang per hari (PPP 2021), acuan negara berpendapatan menengah atas. Pengaruh pada isu harian adalah simulasi.'
 }
-$('country').onchange=()=>$('profile').textContent=description(profiles[$('country').selectedIndex])
-$('country').onchange()
 function issue(menu){
  // Fictional agenda weights only. No voter intelligence or persuasion scores.
  const weights=menu.map(i=>1+([2,7,9,14].includes(i)?population.poverty/25:[12,13,15].includes(i)?population.poverty/50:0))
@@ -420,7 +413,7 @@ function office(){
  select(price(topic)<=money?topic:8)
 }
 function start(){
- population=profiles[$("country").selectedIndex]
+
  patriot=0;errors=[];lastUse.clear();zones=[[32,32,32],[32,32,32]];stay=0;prior=-1;$('base').selectedIndex=0
  day=1;money=60;likes=0;ratings=[32,32,32];history=[];counts=tasks.map(()=>0);lastMood=-1
  office()

@@ -9,7 +9,7 @@ summary{cursor:pointer;font-weight:750;padding:10px;background:#ece5cf;border-ra
 #special button{background:#f5dfad;font-size:14px;margin-bottom:6px}#role,#rival{font:inherit;padding:8px;background:#fff;border:1px solid #bbb;border-radius:6px}#actions button[hidden]{display:none!important}
 </style>
 <body class=intro><main>
-<header><div><span>★</span> POLITICIAN SIMULATOR · 1.7</div><button id=guide>Panduan</button></header>
+<header><div><span>★</span> POLITICIAN SIMULATOR · 1.8</div><button id=guide>Panduan</button></header>
 <div id=layout><div id=stage>
 <canvas id=screen></canvas><canvas id=player hidden></canvas>
 <div id=place>KOTA SAGARA</div><div id=rec hidden>● REC</div>
@@ -19,7 +19,6 @@ summary{cursor:pointer;font-weight:750;padding:10px;background:#ece5cf;border-ra
 <section id=home>
 <div class=label>Pilih calonmu</div><div class=three id=choices></div>
 <h2 id=who></h2><p id=bio></p><div class=tag id=perk></div>
-<label><b>Inie Soenda · Kondisi warga</b><select id=country style="width:100%;font:inherit;padding:8px;margin-top:4px"><option>World Bank · US$8,30 · 68,3%</option><option>World Bank · US$4,20 · 19,9%</option><option>World Bank · US$3,00 · 5,4%</option></select></label><div><p class=note id=profile></p><a class=note target="_blank" rel="noopener" href="https://www.worldbank.org/en/news/factsheet/2025/06/13/updated-global-poverty-lines-indonesia">Sumber World Bank</a></div>
 <button class=cta id=run disabled>Menyiapkan calon…</button>
 <p class=note>12 hari kampanye · Dana Rp60 juta · Raih suara terbanyak. Semua tokoh dan kejadian dalam permainan ini fiktif.</p>
 </section>
@@ -36,7 +35,7 @@ summary{cursor:pointer;font-weight:750;padding:10px;background:#ece5cf;border-ra
 <label id=record><input type=checkbox id=camera> Rekam video <span class=note>+ Rp1 jt</span></label>
 </details><p class=note id=effect></p>
 <button class=cta id=act></button>
-<dialog id=reportBox style="border:none;border-radius:15px;background:#fff7df;color:#12353b;width:min(90%,400px)"><h2>Survei wilayah</h2><p id=numbers></p><button onclick="this.parentElement.close()">Kembali</button></dialog><button id=vote>Sudahi kampanye &amp; hitung suara</button>
+<dialog id=reportBox style="border:none;border-radius:15px;background:#fff7df;color:#12353b;width:min(90%,400px)"><h2>Survei wilayah</h2><p id=numbers></p><a class=note target="_blank" rel="noopener" href="https://www.worldbank.org/en/news/factsheet/2025/06/13/updated-global-poverty-lines-indonesia">Sumber World Bank</a><br><button onclick="this.parentElement.close()">Kembali</button></dialog><button id=vote>Sudahi kampanye &amp; hitung suara</button>
 </section>
 <section id=shoot hidden><h2 id=shootName></h2><p id=story></p><button class=green id=angle>Ganti sudut kamera</button></section>
 <section id=review hidden><div class=tag id=result></div><h2 id=mediaTitle></h2><p id=metrics></p>
