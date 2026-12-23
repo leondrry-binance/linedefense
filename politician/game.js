@@ -429,14 +429,14 @@ function office(){
  skillMenu();pressMorning()
  const menu=cases.map((_,id)=>id).filter(id=>id!==history.at(-1)?.topic)
  topic=issue(menu)
- $('kicker').textContent='Laporan warga · Hari '+day;$('title').textContent=cases[topic][0];$('problem').textContent=cases[topic][1]+(neglect?' ⚠ Abaikan lagi dan dukungan turun 3 poin.':'')+(day>=10?' • Tiga hari terakhir, lawan tampil maksimal.':'')
+ $('kicker').textContent='Laporan warga · Hari '+day;$('title').textContent=cases[topic][0];$('problem').textContent=cases[topic][1]+(neglect?' ⚠ Abaikan lagi dan warga akan protes.':'')+(day>=10?' • Tiga hari terakhir, lawan tampil maksimal.':'')
  $('budget').textContent='Survei hari '+day
  $('camera').checked=false;$('mood').selectedIndex=0
  litter.forEach(o=>o.visible=true)
  select(-1)
 }
 function start(){
- neglect=0;rivalBudget=[capital,capital,capital];pressCash=[12,12,12]
+ complaint=null;mutedCount=0;neglect=0;rivalBudget=[capital,capital,capital];pressCash=[12,12,12]
 
  patriot=0;errors=[];lastUse.clear();zones=[[32,32,32],[32,32,32]];stay=0;prior=-1;$('base').selectedIndex=0
  day=1;money=capital;likes=0;ratings=[32,32,32];history=[];counts=tasks.map(()=>0);lastMood=-1
@@ -503,10 +503,10 @@ function settle(){
  stay=prior===z?stay+1:1;prior=z
  const passive=.6*Math.min(stay,4)
  neglect=relevant(selected)?0:neglect+1
- if(neglect>=2)gain-=3
+
  const incident=candidate===2?wowiDay():null
  const response=cases[topic][2][selected]||(selected===4?'Sumbatan di Saluran Timur ditemukan, tetapi keluhan utama belum ditangani.':'Warga masih menunggu tanggapan atas laporan mereka.')
- const detail=(neglect>=2?'Isu diabaikan beruntun (−3) · ':'')+cases[topic][0]+' — '+response+' · '+(incident?incident+' · ':'')+(event?event.note+' · ':'')+(z?'Kota':'Desa')+' +'+passive.toFixed(1)+' pasif'+(block>=0?' · Acara tandingan '+(block?'kota':'desa'):'')
+ const detail=cases[topic][0]+' — '+response+' · '+(incident?incident+' · ':'')+(event?event.note+' · ':'')+(z?'Kota':'Desa')+' +'+passive.toFixed(1)+' pasif'+(block>=0?' · Acara tandingan '+(block?'kota':'desa'):'')
  for(let k=0;k<2;k++){
   const local=selected===17?([ -1,0,1 ][role()]):[7,8,9,12,13,14].includes(selected)?0:[1,3,4,5,10,11].includes(selected)?1:-1
   zones[k][candidate]+=gain*(local<0?1:k===local?1.35:.65)*(k===block&&!relevant(selected)&&!(selected===17&&role()===0)?.52:1)+(k===z?passive:0)
@@ -538,7 +538,7 @@ function settle(){
  counts[selected]++;lastMood=emotion
  history.push({id:selected,actions,topic,reports,detail:detail+(reports.length?" · "+reports.join(" / "):""),day,name:label(selected),mood:moods[emotion],cost:price(selected)+Number(recording)+pressPlan.cost,opponents,voices,views:0})
  $('voices').innerHTML='<strong>Suara warga</strong>'+voices.map(v=>'<div style="margin-top:6px"><b>'+v.name+' · Pendukung '+v.support+'</b><br>“'+v.comment+'”</div>').join('')
- panel('review');stats()
+ panel('review');stats();publicReaction(actions)
  $('result').textContent='Hari '+day+' · '+name+' · '+(gain>=0?'+':'')+gain.toFixed(1)+' aktif · '+detail
  $('mediaTitle').textContent=recording?'Studio Sagara':'Kabar lawan'
  $('post').hidden=$('replay').hidden=$('ad').hidden=!recording
@@ -550,7 +550,7 @@ function settle(){
 function publish(ad){
  if(state!=='review'||!recording||!frames.length||(!ad&&posted)||(ad&&(!posted||advertised))||money<(ad?3:1))return
  const pay=ad?3:1
- money-=pay
+ money-=pay;updateChoices()
  const reach=Math.round((ad?3600:1600)*(1+Math.random()*.5)*(emotion?1.25:1))
  const interactions=Math.round(reach*(.05+.04*Math.random())*(candidate===2?1.3:1)*(selected===19?1.4:1))
  if(!ad){posted=true;views=0}else advertised=true
@@ -584,7 +584,7 @@ $('camera').onchange=$('mood').onchange=()=>select(selected)
 $('act').onclick=shoot;$('vote').onclick=()=>{if(confirm('Akhiri kampanye dan hitung suara sekarang?'))election()}
 $('post').onclick=()=>publish(false);$('ad').onclick=()=>publish(true)
 $('angle').onclick=()=>{angle=(angle+1)%3;$('angle').textContent=['Kamera utama','Jarak dekat','Sudut lebar'][angle]+' · Ganti sudut'}
-$('next').onclick=()=>{if(state!=='review')return;if(day===12)return election();day++;frames=[];changeCrowd();office()}
+$('next').onclick=()=>{if(state!=='review')return;respond('ignore');if(day===12)return election();day++;frames=[];changeCrowd();office()}
 $('replay').onclick=()=>{spoken=-1;beat=0;replayStart=performance.now();$('player').hidden=false}
 let last=0
 function frame(now){
@@ -704,7 +704,7 @@ function proof(target,issue){
  const recent=history.slice(-3)
  const ids=recent.map(e=>e.actions[target])
  const repeat=ids.find((a,i)=>ids.indexOf(a)!==i)
- const misses=recent.filter(e=>!relevant(e.actions[target],e.topic))
+ const misses=recent.filter(e=>!(target===candidate&&e.followedUp)&&!relevant(e.actions[target],e.topic))
  const publicity=ids.filter(i=>[0,1,16,17,18,19,20].includes(i))
  return [
   repeat!==undefined?tasks[repeat][0]+' dilakukan berulang':'',
@@ -767,5 +767,66 @@ function pressRound(actions){
  return reports
 }
 for(const id of ['channel','criticTarget','claim'])$(id).onchange=()=>{previewPress();select(selected)}
+
+
+// A public complaint is separate from campaign attacks. Use completed days plus today's action.
+let complaint=null,mutedCount=0
+const imageOnly=id=>[0,1,16,17,18,19,20].includes(id)
+function publicReaction(actions){
+ const id=actions[candidate],recent=history.slice(-2).map(e=>e.id).concat(id)
+ const show=imageOnly(id)&&recent.length>=2&&recent.slice(-2).every(imageOnly)&&!history.at(-1)?.followedUp
+ const missed=!relevant(id)
+ const active=show||neglect>=2||(missed&&imageOnly(id))||(missed&&[2,3,14,15].includes(id))
+ $('protest').hidden=!active
+ complaint=null
+ if(!active)return
+ const reason=show?'Sudah beberapa kali tampil, tapi mana kerja nyatanya?':
+  'Kami meminta perhatian untuk masalah “'+cases[topic][0]+'”. Mengapa malah '+tasks[id][0].toLowerCase()+'?'
+ const loss=show&&missed?7:show||neglect>=2?5:3
+ const risk=Math.min(90,30+20*mutedCount)
+ complaint={loss,risk,reason}
+ $('objection').textContent='“'+reason+'”'
+ $('respond').hidden=false
+ $('ignore').textContent='Biarkan · −'+loss+' poin'
+ $('mute').textContent='Bungkam · Rp2 jt'
+ $('repair').textContent='Kirim tim · Rp3 jt'
+ $('stakes').textContent='Tim menindaklanjuti keluhan (−1 poin). Menutup komentar di kanal simulasi bisa terbongkar ('+risk+'%, −'+(loss+4)+' poin). Poin berlaku di tiap wilayah. Lanjut tanpa memilih berarti membiarkan.'
+ updateChoices()
+}
+function updateChoices(){
+ $('repair').disabled=money<3
+ $('mute').disabled=money<2
+}
+function respond(kind){
+ if(state!=='review'||!complaint)return
+ const {loss,risk,reason}=complaint
+ const cost=kind==='repair'?3:kind==='mute'?2:0
+ if(cost>money)return
+ complaint=null
+ const entry=history.at(-1)
+ money-=cost;entry.cost+=cost
+ let penalty=loss,summary='Kritik dibiarkan menyebar'
+ if(kind==='repair'){
+  penalty=1;neglect=0
+  summary=['Tim membersihkan saluran','Paket pangan disalurkan','Tim mempertemukan bengkel dengan pemasok','Tim memeriksa irigasi','Tim mengisi tandon air','Teknisi memeriksa lampu gang','Buku dipinjamkan ke murid','Dapur sekolah dibuka','Tim membersihkan bantaran','Tim membuka laporan kerja untuk warga'][topic]
+  entry.followedUp=true
+ }else if(kind==='mute'){
+  mutedCount++
+  const leak=Math.random()*100<risk
+  penalty=leak?loss+4:0
+  summary=leak?'Tangkapan layar tersebar. Warga mengecam pembungkaman':'Komentar disembunyikan. Keluhan belum selesai'
+ }
+ const before=survey()[candidate]
+ for(const row of zones)row[candidate]=Math.max(4,row[candidate]-penalty)
+ const diff=(survey()[candidate]-before).toFixed(2)
+ const result=summary+' · Survei '+diff+' poin persentase.'
+ entry.detail+=' · Kritik warga “'+reason+'” '+result
+ $('respond').hidden=true
+ $('stakes').textContent=result
+ $('post').disabled=posted||money<1
+ $('ad').disabled=!posted||advertised||money<3
+ stats()
+}
+for(const key of ['ignore','repair','mute'])$(key).onclick=()=>respond(key)
 
 home();requestAnimationFrame(frame)
