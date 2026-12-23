@@ -760,13 +760,64 @@ let hitQueue=[],hitTimer
 function clearHits(){
  clearTimeout(hitTimer);hitQueue=[];$('hit').hidden=true
 }
+// Inline display lettering. Outlines are shared across all sizes and devices.
+const hitLetters={
+ C:'M10 0H40V14H16V46H40V60H0V10Z',
+ O:'M10 0H42V50L32 60H0V10ZM16 14V46H26V14Z',
+ M:'M0 60V0H17L26 24L36 0H52V60H37V29L26 52L15 29V60Z',
+ B:'M0 0H35L42 7V24L35 30L42 35V51L33 60H0ZM16 13V24H26V13ZM16 36V47H26V36Z',
+ S:'M10 0H43L40 14H16V22L42 29V50L32 60H0L3 46H26V39L0 32V10Z',
+ U:'M0 0H16V46H26V0H42V50L32 60H0Z',
+ E:'M0 0H41L38 14H16V23H35V36H16V46H41L38 60H0Z',
+ F:'M0 0H43L40 15H17V24H37L34 38H17V60H0Z',
+ A:'M0 60L10 0H39L48 60H31L30 50H17L16 60ZM21 14L19 36H28L26 14Z',
+ I:'M0 0H17V60H0Z',L:'M0 0H17V45H40L37 60H0Z',
+ '!':'M1 0H20L16 40H3ZM2 45H17V60H2Z',
+ '×':'M0 14L10 4L25 19L40 4L50 14L35 29L50 44L40 54L25 39L10 54L0 44L15 29Z',
+ 2:'M0 0H36L43 7V29L17 41V46H44L41 60H0V33L26 21V14H0Z',
+ 3:'M0 0H44V23L36 30L43 36V51L34 60H0V46H27V36H9V23H27V14H0Z',
+ 4:'M12 0H30L17 31H29V19L44 12V31H50V45H44V60H28V45H0V29Z'
+}
+function hitArt({chain,fail}){
+ const defs=[]
+ function stamp(id,str,x,y,w,h,fill){
+  let dx=0
+  const pieces=[...str].map(c=>{
+   const piece='<path transform="translate('+dx+')" d="'+hitLetters[c]+'"/>'
+   dx+=({4:50,'×':50,M:52,I:17,'!':20,A:48,C:40,L:40,E:40}[c]||42)+3
+   return piece
+  }).join('')
+  defs.push('<g id="'+id+'" fill-rule="evenodd">'+pieces+'</g>')
+  const use=(offset,color,border,size)=>`<use href="#${id}" y="${offset}" fill="${color}" stroke="${border}" stroke-width="${size}"/>`
+  return `<g transform="translate(${x} ${y}) skewX(-13) scale(${w/(dx-3)} ${h/60})" stroke-linejoin="round">`+
+    use(7,'#110b25','#110b25',10)+use(5,'var(--edge)','#110b25',7)+use(0,'none','#110b25',8)+use(0,'url(#'+fill+')','#fff8ec',1.2)+'</g>'
+ }
+ const logo=stamp('chainLogo','COMBO',118,79,274,56,'metal')+
+  stamp('outcomeLogo',fail?'FAIL!':'SUCCESS!',fail?109:83,151,fail?257:312,65,'heat')+
+  stamp('timesLogo','×',402,124,49,57,'metal')+
+  stamp('digitLogo',String(chain),465,56,119,156,'heat')
+ const rays=Array.from({length:22},(_,i)=>`<path transform="rotate(${i*137.51} 403 150)" d="M${495+i%5*13} 150l${48+i%4*19} -5 -22 6 10 3Z" fill="${i%2?'white':'var(--flare)'}"/>`).join('')
+ return `<svg viewBox="0 0 620 302" aria-hidden="true">
+ <defs>${defs.join('')}
+ <linearGradient id="heat" x2="0" y2="1"><stop stop-color="white"/><stop offset=".28" stop-color="var(--pale)"/><stop offset=".51" stop-color="var(--flare)"/><stop offset=".52" stop-color="var(--mid)"/><stop offset=".91" stop-color="var(--bottom)"/><stop offset="1" stop-color="var(--pale)"/></linearGradient>
+ <linearGradient id="metal" x2="0" y2="1"><stop stop-color="#fff"/><stop offset=".47" stop-color="#fff"/><stop offset=".5" stop-color="#98b5dd"/><stop offset="1" stop-color="#fff"/></linearGradient>
+ <pattern id="dot" width="9" height="9" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r="2.3" fill="#fff" opacity=".3"/></pattern></defs>
+ <g fill="var(--edge)"><path d="M0 98L264 103 128 62 375 89 341 25 423 76 490 2 486 78 611 46 548 116 620 119 545 174 596 204 470 210 492 276 367 226 128 262 200 227 0 242 80 179 23 166 112 148Z"/>
+ <path fill="url(#dot)" d="M32 107L545 64 609 119 526 207 51 234Z"/></g>
+ <path fill="#140e27" d="M28 126L157 102 63 91 564 83 535 148 606 143 469 235 74 231 114 206 4 209 147 152Z"/>
+ <g class="sparks">${rays}</g>
+ <path fill="var(--flare)" d="M4 143L174 127 81 148H119L23 163 69 143ZM613 217L408 231 530 234Z"/>
+ ${logo}
+ <path class="glint" fill="white" d="M488 21L494 51 525 56 494 61 488 95 482 61 450 56 482 51Z"/>
+ </svg>`
+}
 function showHit(){
  const h=hitQueue.shift(),el=$('hit')
  if(!h){el.hidden=true;return}
  el.hidden=false;el.className=h.fail?'reverse':''
  $('hitNames').textContent=who(h.from)+'  →  '+who(h.target)
- $('hitChain').textContent='COMBO ×'+h.chain
- $('hitWord').textContent=h.fail?'FAIL!':'SUCCESS!'
+ $('art').innerHTML=hitArt(h)
+ el.setAttribute('aria-label','Combo ×'+h.chain+(h.fail?' FAIL':' SUCCESS'))
  $('hitReason').textContent=h.reason
  el.style.animation='none';void el.offsetWidth;el.style.animation=''
  if(sound&&ac?.state==='running'){
