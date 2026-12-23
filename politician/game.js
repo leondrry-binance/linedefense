@@ -12,7 +12,7 @@ const tasks=[
  ['Masuk gorong-gorong',4,5,'Saluran timur','Memeriksa saluran yang tersumbat.',4],
  ['Bersihkan sampah',3,5,'Taman kota','Memungut sampah di taman.',3],
  ['Masuk ke kali',5,6,'Kali Sagara','Memeriksa pencemaran sungai.',2],
- ['Jadi petani',4,6,'Sawah utara','Menanam padi bersama petani.',0]]
+ ['Jadi petani',4,6,'Sawah utara','Berjalan ke sawah dan mencabut gulma bersama petani.',0]]
 // Each neighborhood offers a volunteer visit and a funded response.
 tasks.push(
  ['Dengar keluhan',0,3,'Kampung Muara','Air bersih sulit didapat. Dengarkan warga yang mengantre di keran umum.',2],
@@ -245,6 +245,7 @@ function pose(a,m,active,phase,side=0,talk=false){
   const step=active&&[4,6,10].includes(selected)?.27*s*arc*Math.sin(4*pi*u):0
   rot('thigh'+suffix,-bend*.42+step,0,s*.054);rot('calf'+suffix,bend*.34+Math.max(-step,0))
  }
+ if(active&&selected===7&&!side)root.position.y=farmPose(rot,phase)
  for(const o of faces){
   const dict=o.morphTargetDictionary
   for(const [key,value] of Object.entries({blink:m===1?.52+.4*Math.cos(phase*2):(phase%3.3<.12?1:0),jawOpen:talk?.28+.22*Math.sin(phase*17):0,mouthFrown:m?.9:0,mouthSmile:m?0:.42,mouthPress:m===3?.7:0})){
@@ -271,13 +272,13 @@ function changeCrowd(){
 function draw(){
  const active=state==='shoot',home=state==='home',t=active?Math.min(4,(performance.now()-started)/1000):time
  const a=actors.get(candidates[candidate][0])
- const sec=(performance.now()-started)/1000
+ const elapsed=(performance.now()-started)/1000,sec=elapsed-farmDelay()
  animateProps(active,active?sec:time)
  const reply=active&&sec>=(emotion===1?10.6:5.6)&&arrivals.length>0
  const speak=active&&sec>=(emotion===1?3:2.6)&&!reply&&(emotion!==1||sec<10.6)
  if(active){
- const line=selected===4?['Dari atas, titik sumbatannya tidak kelihatan. Saya periksa langsung.',relevant(4)?'Sudah ketemu sumbernya? Kapan bisa ditangani?':'Lalu bagaimana dengan keluhan kami tadi?']:signature(selected)?[speech(),reasons[selected][1]]:selected===3?['Mobil lokal harus membuka pekerjaan di Sagara.','Bengkel kecil bisa ikut memasok suku cadang?']:selected===14?['Dapur warga akan memasak makan siang gratis.','Bagaimana menjaga kualitas makanan setiap hari?']:selected===15?['Kelas ini gratis, tanpa uang pendaftaran.','Kalau seragam dan buku, siapa yang menanggung?']:['Hari ini saya turun langsung. '+tasks[selected][4],reasons[selected][1]]
- $('story').textContent=emotion===1?narrate(sec):reply?'Warga · '+line[1]:speak?candidates[candidate][1]+' · '+line[0]:selected===4?reasonForDrain():tasks[selected][4]
+ const line=selected===7?['Gulma ini berebut air dan unsur hara dengan padi.','Kami juga perlu aliran air yang lancar, Pak.']:selected===4?['Dari atas, titik sumbatannya tidak kelihatan. Saya periksa langsung.',relevant(4)?'Sudah ketemu sumbernya? Kapan bisa ditangani?':'Lalu bagaimana dengan keluhan kami tadi?']:signature(selected)?[speech(),reasons[selected][1]]:selected===3?['Mobil lokal harus membuka pekerjaan di Sagara.','Bengkel kecil bisa ikut memasok suku cadang?']:selected===14?['Dapur warga akan memasak makan siang gratis.','Bagaimana menjaga kualitas makanan setiap hari?']:selected===15?['Kelas ini gratis, tanpa uang pendaftaran.','Kalau seragam dan buku, siapa yang menanggung?']:['Hari ini saya turun langsung. '+tasks[selected][4],reasons[selected][1]]
+ $('story').textContent=selected===7&&elapsed<6?(elapsed<2.2?'Menyusuri pematang menuju sawah.':elapsed<3.7?'Memilah gulma di sela padi.':'Gulma tercabut sampai ke akar.'):emotion===1?narrate(sec):reply?'Warga · '+line[1]:speak?candidates[candidate][1]+' · '+line[0]:selected===4?reasonForDrain():tasks[selected][4]
  }
  for(const actor of actors.values())actor.root.visible=false
  groups.forEach((o,i)=>o.visible=!home&&i===selected)
@@ -293,7 +294,8 @@ function draw(){
   a.dress?.(home?-1:selected===17?role():selected===18?3:-1)
   const stride=active&&sec<2.6&&[6,10].includes(selected)
   a.root.visible=true;a.root.position.set(xpos,-dip+(stride?.034*Math.abs(Math.sin(sec*4.83)):0),stride?-.6*(1-sec/2.6):0)
-  pose(a,home?(candidate===2?4:0):emotion,active&&sec<2.6,active?sec:time,0,speak)
+  pose(a,home?(candidate===2?4:0):emotion,active&&sec<2.6,active?elapsed:time,0,speak)
+  if(selected===7&&!home){if(active&&elapsed<6)a.root.position.z=-1.65*(1-Math.min(elapsed/2.2,1));fieldMotion(a,active?elapsed:0)}
  }
  for(let i=0;i<2;i++){
   const v=arrivals[i],s=i?1:-1
@@ -301,7 +303,7 @@ function draw(){
   if(v){v.root.visible=true;v.root.position.set(x,0,z);pose(v,0,false,time+i,-s,reply&&i===0)}
   shadows[i+1].visible=!!v;shadows[i+1].position.set(x,.006,z)
  }
- shadows[0].position.x=xpos
+ shadows[0].position.set(xpos,.006,a?.root.position.z||0)
  if(active&&selected===5)litter.forEach((o,i)=>o.visible=t*6<i)
  if(selected===6)foam.forEach((o,i)=>o.position.x=2*Math.sin(i*5+t*.45))
  if(selected===2)gift.position.x=active?-.55*Math.min(t/2.6,1):0
@@ -312,7 +314,11 @@ function draw(){
  const dist=(home?2.68:close?1.25:wide?4.9:selected===3?4.55:3.48)*Math.max(1,.79/ratio)
  cam.position.set(xpos+offset,home?1.55:close?1.63:wide?2.1:1.54,dist)
  cam.lookAt(close?xpos:xpos*.35,focus,0)
- if(active&&angle===0&&(reply||speak)){
+ if(active&&selected===7&&elapsed<6&&angle===0){
+  const near=.81*(T.MathUtils.smoothstep(elapsed,1.8,3.6)-T.MathUtils.smoothstep(elapsed,3.65,5.15))
+  cam.position.set(1.18,.96+ .4*(1-near),2.95-1.64*near)
+  cam.lookAt(.13,.91-.49*near,.16)
+ }else if(active&&angle===0&&(reply||speak)){
   const actor=reply?arrivals[0]:a
   const h=actor.root.position.clone();h.y=reply?1.51:1.62
   if(actor.rig.head)actor.rig.head.o.getWorldPosition(h)
@@ -332,7 +338,7 @@ let zones,stay,prior,block,enemy
 const region=z=>zones[z].map(v=>100*v/zones[z].reduce((a,b)=>a+b))
 const survey=()=>region(0).map((v,i)=>v*.55+region(1)[i]*.45)
 $('info').onclick=()=>{
- $('numbers').innerText='Inie Soenda · '+description(population)+'\n\n'+['Desa · 55% pemilih','Kota · 45% pemilih'].map((n,z)=>n+'\n'+candidates.map((c,i)=>c[1]+'  '+region(z)[i].toFixed(1)+'%').join('    ')).join('\n\n')+'\n\nHari berturut di basis terakhir '+stay+' • Belanja '+rp(capital-money)+'\n'+history.map(e=>'Hari '+e.day+' · '+e.detail).join('\n')
+ $('numbers').innerText='Inie Soenda · '+description(population)+'\n\n'+['Desa · 55% pemilih','Kota · 45% pemilih'].map((n,z)=>n+'\n'+candidates.map((c,i)=>c[1]+'  '+region(z)[i].toFixed(1)+'%').join('    ')).join('\n\n')+'\n\nHari berturut di basis terakhir '+stay+' • Dana masuk '+rp(raised)+' • Belanja '+rp(capital+raised-money)+'\n'+history.map(e=>'Hari '+e.day+' · '+e.detail).join('\n')
  $('reportBox').showModal()
 }
 $('base').onchange=()=>select(selected)
@@ -340,6 +346,7 @@ const price=i=>Math.max(0,tasks[i][1]-(candidate===0&&i>=4&&i<16?1:0))
 const bill=()=>price(selected)+readPlan().cost+Number($('camera').checked)
 const panel=s=>{
  stopVoice();$('caption').hidden=true
+ if(s!=="review")clearHits()
  state=s
  for(const id of ['home','office','shoot','review','end'])$(id).hidden=id!==s
  $('stats').hidden=s==='home'
@@ -381,7 +388,7 @@ function issue(menu){
 }
 function home(){
  panel('home');$('place').textContent='INIE SOENDA · SAGARA';$('title').textContent='Rebut suara warga';$('kicker').textContent='Pemilihan wali kota'
- pick(candidate);changeCrowd()
+ pick(candidate).then(()=>{const id=sequence;setTimeout(()=>{if(id===sequence)changeCrowd()},600)})
 }
 candidates.forEach((c,i)=>{const b=document.createElement('button');b.textContent=c[1];b.onclick=()=>pick(i);$('choices').append(b)})
 tasks.forEach((c,i)=>{
@@ -419,11 +426,13 @@ function select(i){
   $('effect').textContent='Tentukan sendiri tanggapanmu terhadap laporan warga.'
   return
  }
+ if(readPlan().mode)$('pressLabel').textContent=channels[readPlan().mode]+' → '+who(readPlan().target)+' · COMBO ×'+chainSize(i,$('camera').checked)
  $('act').disabled=bill()>money
  $('act').textContent=bill()>money?'Dana kurang':'Jalankan aksi · '+(bill()?rp(bill()):'Gratis')
  $('effect').textContent=(i>=8?tasks[i][3]+' · ':'')+(i===4?'Jowi ingin mencari letak sumbatan yang tidak terlihat dari jalan. '+(relevant(4)?'':'Ini laporan terpisah dari Saluran Timur.'):tasks[i][4])+(counts[i]?' Warga mulai bosan.':'')+(emotion&&emotion===lastMood?' Akting berulang kurang meyakinkan.':'')
 }
 function office(){
+ funded=null;$('funding').hidden=money>1;$('receipt').hidden=true
  panel('office');stats()
  enemy=(candidate+1+day%2)%3;block=day%3===0?Math.floor(Math.random()*2):-1
  skillMenu();pressMorning()
@@ -436,7 +445,7 @@ function office(){
  select(-1)
 }
 function start(){
- complaint=null;mutedCount=0;neglect=0;rivalBudget=[capital,capital,capital];pressCash=[12,12,12]
+ raised=0;receipts=[];complaint=null;mutedCount=0;neglect=0;rivalBudget=[capital,capital,capital];pressCash=[12,12,12]
 
  patriot=0;errors=[];lastUse.clear();zones=[[32,32,32],[32,32,32]];stay=0;prior=-1;$('base').selectedIndex=0
  day=1;money=capital;likes=0;ratings=[32,32,32];history=[];counts=tasks.map(()=>0);lastMood=-1
@@ -536,9 +545,9 @@ function settle(){
  const voices=citizenVoices(actions)
  if(event?.reaction)voices[0].comment=event.reaction
  counts[selected]++;lastMood=emotion
- history.push({id:selected,actions,topic,reports,detail:detail+(reports.length?" · "+reports.join(" / "):""),day,name:label(selected),mood:moods[emotion],cost:price(selected)+Number(recording)+pressPlan.cost,opponents,voices,views:0})
+ history.push({funded,id:selected,actions,topic,reports,detail:(funded?funded.note+' · ':'')+detail+(reports.length?" · "+reports.join(" / "):""),day,name:label(selected),mood:moods[emotion],cost:price(selected)+Number(recording)+pressPlan.cost,opponents,voices,views:0})
  $('voices').innerHTML='<strong>Suara warga</strong>'+voices.map(v=>'<div style="margin-top:6px"><b>'+v.name+' · Pendukung '+v.support+'</b><br>“'+v.comment+'”</div>').join('')
- panel('review');stats();publicReaction(actions)
+ panel('review');stats();publicReaction(actions);showHit()
  $('result').textContent='Hari '+day+' · '+name+' · '+(gain>=0?'+':'')+gain.toFixed(1)+' aktif · '+detail
  $('mediaTitle').textContent=recording?'Studio Sagara':'Kabar lawan'
  $('post').hidden=$('replay').hidden=$('ad').hidden=!recording
@@ -573,7 +582,7 @@ function election(){
  $('place').textContent='INIE SOENDA · SAGARA'
  $('outcome').textContent=result[0].i===candidate?'Kamu menang!':'Belum terpilih'
  $('tally').innerHTML=result.map(({i,v})=>'<p class=row><b>'+candidates[i][1]+'</b>'+fmt(v)+' suara</p><div class=bar><i style="background:'+candidates[i][4]+';width:'+v/1000+'%"></i></div>').join('')
- $('report').textContent='Biaya '+rp(capital-money)+' · '+history.filter(e=>e.views).length+' unggahan · '+fmt(likes)+' interaksi. Popularitas di atas adalah survei terakhir.'
+ $('report').textContent='Dana masuk '+rp(raised)+' · Biaya '+rp(capital+raised-money)+' · '+history.filter(e=>e.views).length+' unggahan · '+fmt(likes)+' interaksi. Popularitas di atas adalah survei terakhir.'
  $('feed').innerHTML=history.map(e=>'<p>Hari '+e.day+' · '+e.name+' · '+e.mood+' · '+rp(e.cost)+'<br>'+fmt(e.views)+' tayangan<br>'+e.detail+'<br>'+e.opponents.join(' / ')+'</p>'+e.voices.map(v=>'<p>'+v.name+' · Pendukung '+v.support+'<br>“'+v.comment+'”</p>').join('')).join('')
  emotion=result[0].i===candidate?0:3;selected=0;frames=[]
 }
@@ -594,7 +603,7 @@ function frame(now){
  if(state==='review'&&!$('player').hidden){
   const index=Math.floor((now-replayStart)/100)
   if(index<frames.length){
-   if(emotion===1){$('caption').hidden=false;$('caption').textContent=narrate(index/10)}
+   if(emotion===1){$('caption').hidden=false;$('caption').textContent=narrate(Math.max(0,index/10-farmDelay()))}
    $('player').getContext('2d').drawImage(frames[index],0,0);return}
   $('caption').hidden=true;stopVoice();$('player').hidden=true
  }
@@ -691,7 +700,7 @@ function narrate(seconds){
  }
  return (i===0?'Narator':i===3?'Warga':candidates[candidate][1])+' · '+line
 }
-const filmLength=()=>emotion===1?14500:8800
+const filmLength=()=>farmDelay()*1000+(emotion===1?14500:8800)
 
 
 // Sagara's fictional press round. Only completed days can substantiate a claim.
@@ -705,7 +714,7 @@ function proof(target,issue){
  const ids=recent.map(e=>e.actions[target])
  const repeat=ids.find((a,i)=>ids.indexOf(a)!==i)
  const misses=recent.filter(e=>!(target===candidate&&e.followedUp)&&!relevant(e.actions[target],e.topic))
- const publicity=ids.filter(i=>[0,1,16,17,18,19,20].includes(i))
+ const publicity=recent.filter(e=>imageOnly(e.actions[target])||(target===candidate&&e.funded?.kind==='citizen'))
  return [
   repeat!==undefined?tasks[repeat][0]+' dilakukan berulang':'',
   misses.length>=2?misses.length+' agenda melewatkan isu warga':'',
@@ -745,22 +754,54 @@ function pressMorning(){
  $('warning').textContent=incoming.map(a=>who(a.from)+' → '+who(a.target)+' · '+channels[a.mode]+' · '+claims[a.issue]).join(' / ')+(incoming.some(a=>a.target===candidate)?' — Ikuti isu hari ini untuk meredam kritik.':'')
  previewPress()
 }
+
+// Every hit is resolved once. Presentation never changes the survey.
+let hitQueue=[],hitTimer
+function clearHits(){
+ clearTimeout(hitTimer);hitQueue=[];$('hit').hidden=true
+}
+function showHit(){
+ const h=hitQueue.shift(),el=$('hit')
+ if(!h){el.hidden=true;return}
+ el.hidden=false;el.className=h.fail?'reverse':''
+ $('hitNames').textContent=who(h.from)+'  →  '+who(h.target)
+ $('hitChain').textContent='COMBO ×'+h.chain
+ $('hitWord').textContent=h.fail?'FAIL!':'SUCCESS!'
+ $('hitReason').textContent=h.reason
+ el.style.animation='none';void el.offsetWidth;el.style.animation=''
+ if(sound&&ac?.state==='running'){
+  ring(140,ac.currentTime,.26,.28,'triangle',.35)
+  ring(h.fail?290:420,ac.currentTime+.055,.25,.13,'triangle',h.fail?.43:1.55)
+ }
+ hitTimer=setTimeout(showHit,2100)
+}
+function chainSize(id,video){return 2+Number(video)+Number(relevant(id))}
 function pressRound(actions){
  const reports=[]
- const attacks=pressPlan.mode?[pressPlan,...incoming]:incoming
- for(const a of attacks){
+ clearHits()
+ for(const a of pressPlan.mode?[pressPlan,...incoming]:incoming){
   const {from,target,mode,issue}=a
   if(from!==candidate)pressCash[from]-=pressCost[mode]
   const evidence=proof(target,issue)
   const exposed=mode===2&&Math.random()<.28
-  const counter=!!evidence&&relevant(actions[target])
-  const victim=!evidence||exposed?from:target
-  const loss=victim===from?(mode===2?5:2):(mode===2?6:3)*(counter?.4:1)
-  const before=survey()[victim]
-  for(const row of zones)row[victim]=Math.max(4,row[victim]-Math.min(loss,Math.max(0,row[victim]-4)))
-  const delta=survey()[victim]-before
-  const verdict=exposed?'Buzzer terbongkar':!evidence?'Kritik tanpa bukti':evidence+(counter?' · Diredam aksi hari ini':'')
-  reports.push(who(from)+' → '+who(target)+' · '+channels[mode]+' · “'+claims[issue]+'” — '+verdict+'. Survei '+who(victim)+' '+delta.toFixed(2)+' poin persentase.')
+  const rebuttal=!!evidence&&!exposed&&relevant(actions[target])
+  const reversed=rebuttal&&Math.random()<.55
+  const fail=!evidence||exposed||reversed
+  const chain=chainSize(actions[from],from===candidate&&recording)
+  const victim=fail?from:target,winner=fail?target:from
+  const scale=rebuttal&&!reversed?.4:1
+  const loss=((mode===2?6:3)+chain-2)*scale
+  const boost=(chain-1)*scale
+  const before=survey()
+  for(const row of zones){
+   row[victim]-=Math.min(loss,Math.max(0,row[victim]-4))
+   row[winner]+=boost
+  }
+  const after=survey()
+  const reason=exposed?'Buzzer terbongkar':!evidence?'Tanpa bukti':reversed?'Sanggahan '+who(target)+' berhasil':rebuttal?'Serangan diredam':'Kritik terbukti'
+  const change=i=>who(i)+' '+(after[i]>=before[i]?'+':'')+(after[i]-before[i]).toFixed(2)
+  hitQueue.push({from,target,chain,fail,reason})
+  reports.push(who(from)+' → '+who(target)+' · '+channels[mode]+' · COMBO ×'+chain+' · '+(fail?'FAIL':'SUCCESS')+'\n'+claims[issue]+' — '+reason+(evidence?' · '+evidence:'')+'\nSurvei (poin persentase) '+change(from)+' / '+change(target))
  }
  $('pressNews').hidden=!reports.length
  $('pressNews').textContent=reports.join('\n\n')
@@ -774,7 +815,7 @@ let complaint=null,mutedCount=0
 const imageOnly=id=>[0,1,16,17,18,19,20].includes(id)
 function publicReaction(actions){
  const id=actions[candidate],recent=history.slice(-2).map(e=>e.id).concat(id)
- const show=imageOnly(id)&&recent.length>=2&&recent.slice(-2).every(imageOnly)&&!history.at(-1)?.followedUp
+ const show=imageOnly(id)&&(funded?.kind==='citizen'||(!history.at(-1)?.followedUp&&(history.at(-1)?.funded?.kind==='citizen'||recent.length>=2&&recent.slice(-2).every(imageOnly))))
  const missed=!relevant(id)
  const active=show||neglect>=2||(missed&&imageOnly(id))||(missed&&[2,3,14,15].includes(id))
  $('protest').hidden=!active
@@ -828,5 +869,82 @@ function respond(kind){
  stats()
 }
 for(const key of ['ignore','repair','mute'])$(key).onclick=()=>respond(key)
+
+
+// Paddy geometry is created only when the player visits the field.
+let paddy
+function tuft(p,x,z,n,height){
+ const positions=[],colors=[]
+ for(let i=0;i<n;i++){
+  const a=2.4*i,h=height*(.63+.37*Math.sin(i*3.13+1.8)**2),dx=Math.cos(a)*h*.46,dz=Math.sin(a)*h*.46
+  const w=.015*Math.cos(a),v=.015*Math.sin(a)
+  positions.push(-v,0,w, v,0,-w, dx,h,dz)
+  colors.push(.025,.065,.005,.055,.13,.018,.28,.44,.04)
+ }
+ const g=new T.BufferGeometry()
+ g.setAttribute('position',new T.Float32BufferAttribute(positions,3))
+ g.setAttribute('color',new T.Float32BufferAttribute(colors,3))
+ return mesh(g,p,x,0,z,new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide}))
+}
+function fieldMotion(a,t){
+ if(!paddy){
+  const g=groups[7],weed=tuft(g,.19,.49,36,.35)
+  ball(weed,0,.018,0,.044,.035,.042,0x59412b)
+  const grass=tuft(g,.57,.25,24,.37)
+  for(let side of [-1,1])for(let j=0;j<13;j++){
+   const copy=grass.clone()
+   copy.position.set(side*(.59+.35*(j%3)),0,.83-.235*j)
+   copy.rotation.y=j;copy.scale.y=.7+.48*Math.sin(j)**2
+   g.add(copy)
+  }
+  paddy={weed,tip:new V()}
+ }
+ const {weed,tip}=paddy
+ if(t<3.55)weed.position.set(.317,0,.36)
+ else{
+  const hand=a.rig.middle_01_l||a.rig.hand_l
+  hand.o.getWorldPosition(tip)
+  const rise=T.MathUtils.smoothstep(t,3.55,3.85)
+  weed.position.set(.317,0,.36).lerp(tip,rise)
+  weed.position.y-=.18*rise;weed.position.x-=.045*rise
+ }
+ weed.rotation.z=t<3.3?0:.34*Math.sin((t-3.3)*4)
+}
+function farmPose(rot,t){
+ const walk=Math.min(1,t/2.2),swing=Math.sin(walk*8*pi),squat=T.MathUtils.smoothstep(t,2.2,3.5)-T.MathUtils.smoothstep(t,3.85,5.6)
+ const lift=T.MathUtils.smoothstep(t,3.55,4.55)
+ rot('spine_03',.08+1.33*squat,0,-.08*squat)
+ rot('head',.09+.65*squat)
+ for(const s of [-1,1]){
+  const k=s===1?'_l':'_r'
+  const leg=.39*s*swing
+  rot('thigh'+k,leg-1.01*squat,0,s*.085)
+  rot('calf'+k,Math.max(0,-leg)*.68+.92*squat)
+  rot('foot'+k,0)
+  rot('upperarm'+k,s*.31*swing-.16+.18*squat-.29*lift,0,s*.13)
+  rot('lowerarm'+k,s*.26*swing-.34+.21*squat-.81*lift,0,s*.1)
+ }
+ return .028*Math.abs(swing)-.42*squat
+}
+const farmDelay=()=>selected===7?3.4:0
+
+let raised=0,receipts=[],funded=null
+function fund(kind){
+ if(state!=='office'||money>1||funded)return
+ const citizen=kind==='citizen'
+ const count=receipts.filter(o=>o.kind===kind).length
+ const amount=citizen?Math.max(1,Math.floor((2+Math.random()*6)*survey()[candidate]/33/(1+.45*count))):15+Math.floor(Math.random()*11)
+ const leaked=!citizen&&Math.random()<.6
+ const change=citizen?(count?-2:1):leaked?-9:0
+ const before=survey()[candidate]
+ for(const row of zones)row[candidate]=Math.max(4,row[candidate]+change)
+ const note=(citizen?'Patungan warga':'Dana oligarki')+' +'+rp(amount)+' · '+(citizen?(count?'Warga mulai jenuh dengan pencitraan.':'Aksi pencitraan menarik simpati.'):leaked?'Media mengungkap sponsor besar. Warga meragukan independensi calon.':'Belum tersorot media.')+' Survei '+(survey()[candidate]-before).toFixed(2)+' poin persentase.'
+ funded={day,kind,amount,note,leaked}
+ receipts.push(funded);money+=amount;raised+=amount
+ $('funding').hidden=true;$('receipt').textContent=note;$('receipt').hidden=false
+ stats();skillMenu();select(selected)
+}
+$('donate').onclick=()=>fund('citizen')
+$('oligarch').onclick=()=>fund('elite')
 
 home();requestAnimationFrame(frame)
