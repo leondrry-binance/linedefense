@@ -1,0 +1,577 @@
+'use strict'
+const $=id=>document.getElementById(id),T=THREE,V=T.Vector3,Q=T.Quaternion,pi=Math.PI
+const candidates=[
+ ['jowi','Jowi','Buruh harian dengan kemeja tambalan. Ia ingin membuktikan bahwa warga biasa bisa memimpin kota.','Kerja lapangan lebih hemat Rp1 jt.','#d9442d'],
+ ['kang_didi','Kang Didi','Pengurus balai warga bersorban putih. Ia terbiasa mendengar keluhan dari kampung ke kampung.','Dukungan ekstra dari kegiatan sosial.','#128375'],
+ ['wowi','Wowi','Ketua koperasi bertubuh besar dan mudah naik pitam. Ia berjanji membuka lapangan kerja baru.','Interaksi video bertambah 30%.','#4561ae']]
+const tasks=[
+ ['Pencitraan',2,3,'Alun-alun','Menyapa warga di depan kamera.',0],
+ ['Pasang spanduk',3,4,'Simpang kota','Membentangkan slogan kampanye.',0],
+ ['Bagi bansos',6,7,'Balai warga','Menyerahkan paket kebutuhan pokok.',1],
+ ['Mobil nasional',9,10,'Pameran otomotif','Memperlihatkan prototipe mobil lokal.',0],
+ ['Masuk gorong-gorong',4,5,'Saluran timur','Memeriksa saluran yang tersumbat.',4],
+ ['Bersihkan sampah',3,5,'Taman kota','Memungut sampah di taman.',3],
+ ['Masuk ke kali',5,6,'Kali Sagara','Memeriksa pencemaran sungai.',2],
+ ['Jadi petani',4,6,'Sawah utara','Menanam padi bersama petani.',0]]
+// Each neighborhood offers a volunteer visit and a funded response.
+tasks.push(
+ ['Dengar keluhan',0,3,'Kampung Muara','Air bersih sulit didapat. Dengarkan warga yang mengantre di keran umum.',2],
+ ['Kirim air bersih',5,7,'Kampung Muara','Sewa tangki air untuk mengisi tandon bersama.',0],
+ ['Ronda bersama',0,3,'Kampung Jati','Lampu gang mati. Temani warga ronda malam ini.',0],
+ ['Pasang lampu',4,6,'Kampung Jati','Beli lampu dan bayar teknisi untuk menerangi gang.',0],
+ ['Bantu kelas baca',0,4,'Kampung Anyam','Anak-anak kekurangan buku. Bantu relawan mengajar dengan buku pinjaman.',0],
+ ['Isi rak buku',3,5,'Kampung Anyam','Beli buku bekas layak baca untuk ruang belajar warga.',0]
+)
+tasks.push(['Makan gratis',6,7,'Dapur warga','Uji makan siang dengan dapur lokal.',0],['Sekolah gratis',7,8,'Balai belajar','Buka kelas tanpa pungutan.',0])
+tasks.push(...skills)
+const localIssue=i=>i<8||i>=14?i:8+2*Math.floor((i-8)/2)
+const relevant=i=>localIssue(i)===localIssue(topic)
+const moods=['Tenang','Menangis','Sedih','Kecewa','Marah']
+const stage=$('stage'),canvas=$('screen'),r=new T.WebGLRenderer({canvas,antialias:true,preserveDrawingBuffer:true})
+r.setPixelRatio(Math.min(devicePixelRatio,1.35));r.outputEncoding=T.sRGBEncoding
+const world=new T.Scene(),cam=new T.PerspectiveCamera(38,1,.04,80)
+world.background=new T.Color(0x9bdbed);world.fog=new T.Fog(0xb3d0d4,8,31)
+const sun=new T.DirectionalLight(0xffe3b2,.9);sun.position.set(4,7,5)
+world.add(sun,new T.HemisphereLight(0xfff9ee,0xafbbc2,.84))
+const group=(par=world)=>{const o=new T.Group();par.add(o);return o}
+const mats=new Map()
+function mesh(g,p,x,y,z,c){
+ if(typeof c==='number'){if(!mats.has(c))mats.set(c,new T.MeshStandardMaterial({color:new T.Color(c).convertSRGBToLinear(),roughness:.82}));c=mats.get(c)}
+ const o=new T.Mesh(g,c);o.position.set(x,y,z);p.add(o);return o
+}
+const cube=new T.BoxGeometry(),orb=new T.SphereGeometry(1,12,8)
+function box(p,x,y,z,w,h,d,c){const o=mesh(cube,p,x,y,z,c);o.scale.set(w,h,d);return o}
+function ball(p,x,y,z,w,h,d,c){const o=mesh(orb,p,x,y,z,c);o.scale.set(w,h,d);return o}
+function cylinder(p,x,y,z,a,b,h,c,n=18){return mesh(new T.CylinderGeometry(a,b,h,n),p,x,y,z,c)}
+const dark=0x162d38,red=0xc82923,cream=0xffefcb,green=0x107961,yellow=0xffb52d
+function sign(p,x,y,z,w,h,label,bg='#143d41',ink='#fff1cd'){
+ const el=document.createElement('canvas');el.width=768;el.height=160
+ const ctx=el.getContext('2d'),map=new T.CanvasTexture(el);map.encoding=T.sRGBEncoding
+ const o=mesh(new T.PlaneGeometry(w,h),p,x,y,z,new T.MeshBasicMaterial({map,side:T.DoubleSide}))
+ o.write=(s,b=bg)=>{ctx.fillStyle=b;ctx.fillRect(0,0,768,160);ctx.fillStyle=ink;ctx.textAlign='center';ctx.font='900 96px sans-serif';ctx.fillText(s,384,116,720);map.needsUpdate=true}
+ o.write(label);return o
+}
+const ground=box(world,0,-.07,-3,50,.13,45,0xd7bc8e)
+for(let i=-5;i<=5;i++){
+ const x=i*2.6,y=2.7+Math.sin(i*7)*.35
+ box(world,x,y/2,-7,2.57,y,2.7,[0xf0ae77,0xffe2a2,0x87b4ac,0xd97c58][(i+5)%4])
+ cylinder(world,x,y+.32,-7,0,2.08,.85,0xa43d29,4).rotation.y=pi/4
+ box(world,x,.96,-5.62,1.94,1.92,.1,0x28505a)
+ for(let j=-3;j<=3;j++)box(world,x+j*.31,2,-5.31,.313,.12,.82,j%2?cream:red).rotation.x=.25
+ box(world,x,1,-5.51,.05,1.92,.1,cream)
+ sign(world,x,2.64,-5.53,1.82,.47,['KOPI','PASAR','TOKO','WARUNG','BERAS'][(i+5)%5])
+}
+for(let i=0;i<10;i++){
+ const x=(i%2?1:-1)*(2.9+Math.floor(i/2)*2.7),z=-2-(i%3)
+ cylinder(world,x,1.05,z,.09,.16,2.3,0x734e30)
+ for(let j=0;j<3;j++)ball(world,x+.43*(j-1),2.4+(j%2)*.56,z,.94,1.04,.85,[0x28785d,0x639240,0x468446][j])
+ ball(world,x*1.7,6+i%3,-15,3,1,2,0xffffff)
+}
+for(let i=-10;i<=10;i++){
+ const flag=cylinder(world,i*.5,2.78+.007*i*i,-3.55,0,.19,.35,i%2?red:cream,3)
+ flag.rotation.z=pi;flag.rotation.y=.5
+}
+const groups=tasks.map(()=>group()),flags=[]
+for(const s of [-1,1]){
+ const pole=group();pole.position.set(s*1.98,0,-1.7)
+ cylinder(pole,0,1.55,0,.025,.025,3.1,cream)
+ const f=group(pole);f.position.y=2.9
+ for(let j=0;j<2;j++)box(f,-s*.42,-j*.26,0,.84,.26,.018,j?cream:red)
+ flags.push(f)
+}
+const banner=sign(groups[1],0,2.21,-.9,3.9,.78,'PILIH SAGARA')
+for(const s of [-1,1])cylinder(groups[1],s*1.96,1.3,-.9,.03,.035,2.65,dark)
+for(let i=8;i<14;i++){
+ const g=groups[i]
+ for(const side of [-1,1]){
+  const x=side*1.66
+  box(g,x,1.08,-2.75,2.52,2.16,1.4,side<0?0xb79064:0x709486)
+  box(g,x,2.22,-2.65,2.78,.13,1.94,0x724338).rotation.x=.15
+  box(g,x, .86,-2, .72,1.72,.11,0x513a30)
+  box(g,x-side*.8,1.32,-2,.61,.65,.13,0x2c4850)
+ }
+ sign(g,0,2.18,-1.8,2.8,.4,tasks[i][3].toUpperCase())
+ if(i<10){
+  cylinder(g,-.84,.48,.16,.36,.36,.96,0x267596)
+  cylinder(g,-.84,.98,.16,.38,.38,.06,dark)
+  box(g,-.84,.21,.57,.06,.06,.16,cream)
+  if(i===9)for(let j=0;j<3;j++)cylinder(g,.65+j*.29,.23,.26,.12,.135,.46,0x65c5e5)
+ }else if(i<12){
+  for(const side of [-1,1]){
+   cylinder(g,side*1.44,1.25,-.46,.036,.05,2.5,dark)
+   box(g,side*1.44,2.5,-.46,.4,.16,.28,i===11?0xffdf80:dark)
+   if(i===11){const lamp=new T.PointLight(0xffca70,1.6,3);lamp.position.set(side*1.44,2.35,-.46);g.add(lamp)}
+  }
+ }else{
+  box(g,0,.72,.54,1.65,.09,.56,0x885128)
+  for(const side of [-1,1])box(g,side*.68,.35,.54,.09,.7,.44,0x67412b)
+  for(let j=0;j<(i===12?1:12);j++)box(g,((j+1)%3-1)*.48,.8+.072*Math.floor(j/3),.54,.36,.067,.28,[cream,red,green][j%3])
+ }
+}
+sign(groups[14],0,2,-1,2.7,.5,'DAPUR WARGA')
+sign(groups[15],0,2,-1,2.7,.5,'SEKOLAH GRATIS')
+for(const g of groups.slice(14,16)){
+ box(g,0,.75,.6,1.9,.09,.5,cream)
+ for(const x of [-.8,.8])box(g,x,.36,.6,.08,.72,.4,dark)
+ for(let x=-2;x<=2;x++)if(g===groups[14])cylinder(g,x*.33,.85,.6,.145,.09,.11,green);else box(g,x*.33,.84,.6,.27,.08,.35,red)
+}
+const podium=groups[0]
+box(podium,0,.61,.48,.81,1.22,.39,green);box(podium,0,1.24,.48,.93,.06,.49,dark)
+sign(podium,0,.88,.683,.75,.19,'★ SAGARA ★','#e4462d')
+cylinder(podium,.18,1.39,.44,.017,.017,.37,dark).rotation.x=-.54
+ball(podium,.18,1.56,.346,.04,.046,.09,dark)
+function parcel(p,x,y,z){const a=group(p);a.position.set(x,y,z);box(a,0,0,0,.45,.29,.32,0xdba45f);box(a,0,0,0,.066,.3,.327,cream);sign(a,0,0,.166,.38,.098,'BANSOS');return a}
+for(let i=0;i<5;i++)parcel(groups[2],-.9-(i%2)*.46,.15+Math.floor(i/2)*.3,.12)
+const gift=parcel(groups[2],0,1,.44)
+const car=groups[3];car.position.set(-.83,0,-.94);car.rotation.y=.31
+box(car,0,.55,0,2.85,.53,1.22,red);box(car,-.15,1,0,1.7,.55,1.1,0x254452);box(car,-.15,1.29,0,1.8,.07,1.17,red)
+box(car,0,1,.56,.09,.5,.04,red);box(car,1.38,.66,0,.15,.15,1.18,cream)
+for(let s of [-1,1]){cylinder(car,s*.9,.34,.6,.35,.35,.22,dark).rotation.x=pi/2;cylinder(car,s*.9,.34,.73,.19,.19,.04,cream).rotation.x=pi/2}
+sign(car,-.17,.59,.616,1.02,.24,'NUSA • 01','#971c18')
+const manhole=groups[4]
+cylinder(manhole,0,.025,0,.68,.7,.05,0x53585a);cylinder(manhole,0,.056,0,.58,.58,.02,0x101619)
+cylinder(manhole,-1.28,.08,0,.57,.57,.11,0x435057)
+for(let s of [-1,1]){cylinder(manhole,s*.93,.29,.53,.035,.17,.56,0xfc6527);cylinder(manhole,s*.93,.29,.53,.094,.122,.12,cream)}
+const litter=[]
+for(let i=0;i<15;i++){const a=box(groups[5],Math.sin(i*6.9)*1.7,.06,.48+Math.cos(i)*.71,.13,.088,.26,i%2?cream:green);a.rotation.y=i;litter.push(a)}
+cylinder(groups[5],-.8,.39,.08,.32,.23,.78,green);sign(groups[5],-.8,.45,.39,.46,.15,'PILAH')
+box(groups[6],0,.31,0,4.7,.66,7,0x358c97)
+const foam=Array.from({length:15},(_,i)=>box(groups[6],Math.sin(i*5)*2,.655,i*.29-2,.17+i%4*.13,.014,.061,0x90cabc))
+for(let s of [-1,1])box(groups[6],s*2.52,.39,0,.43,.8,7,0x877863)
+for(let i=0;i<100;i++){
+ const x=(i%10-4.5)*.55,z=Math.floor(i/10)*.49-3.5
+ const a=cylinder(groups[7],x,.23,z,.04,.125,.44,i%3?0x779e21:0xb4ba31,5);a.rotation.z=.22*Math.sin(i)
+}
+const animateProps=props()
+const shadows=[0,1,2].map(()=>ball(world,0,.006,0,.41,.012,.23,new T.MeshBasicMaterial({color:0x092b32,transparent:true,opacity:.29})))
+new ResizeObserver(()=>{const w=stage.clientWidth,h=stage.clientHeight;r.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}).observe(stage)
+const actors=new Map(),pending=new Map()
+let sequence=0,arrivals=[],candidate=0,selected=0,state='home',started=0,angle=0,time=0,emotion=0
+function load(name){
+ if(actors.has(name))return Promise.resolve(actors.get(name))
+ if(pending.has(name))return pending.get(name).promise
+ const script=document.createElement('script')
+ let ok,fail
+ const promise=new Promise((yes,no)=>{ok=yes;fail=no})
+ pending.set(name,{promise,ok,fail,script})
+ script.src='assets/'+name+'.js'
+ script.onerror=()=>{fail(Error(name));pending.delete(name);script.remove()}
+ document.head.append(script)
+ return promise
+}
+window.deliver=async(name,encoded)=>{
+ const job=pending.get(name)
+ try{
+  const data=Uint8Array.from(atob(encoded),a=>a.charCodeAt(0))
+  const bytes=await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
+  const g=await new Promise((ok,no)=>new GLTFLoader().parse(bytes,'',a=>ok(a.scene),no))
+  g.updateMatrixWorld(true)
+  const b=new T.Box3().setFromObject(g,true),center=b.getCenter(new V()),root=group(),rig={},faces=[]
+  root.visible=false;root.add(g)
+  g.position.sub(new V(center.x,b.min.y,center.z))
+  root.scale.setScalar(({jowi:1.81,kang_didi:1.78,wowi:1.73}[name]||1.68)/(b.max.y-b.min.y))
+  root.updateMatrixWorld(true)
+  g.traverse(o=>{
+   if(o.isBone)rig[o.name]={o,q:o.getWorldQuaternion(new Q()),rest:o.quaternion.clone()}
+   if(o.isMesh)o.frustumCulled=false
+   if(o.morphTargetDictionary)faces.push(o)
+  })
+  const tears=[]
+  if(candidates.some(v=>v[0]===name)){
+   g.traverse(m=>{
+    if(m.isMesh&&m.material.name==='Eye'){
+     const eye=new T.Box3().setFromObject(m,true),p=eye.getCenter(new V())
+     for(const s of [-1,1]){
+      const tear=ball(root,0,0,0,.003,.009,.004,new T.MeshStandardMaterial({color:0xc5eeff,transparent:true,opacity:.63,roughness:.16}))
+      const worldPoint=new V(p.x+s*.036,p.y-.011,eye.max.z+.007)
+      tear.position.copy(root.worldToLocal(worldPoint));rig.head.o.attach(tear);tear.visible=false
+      tears.push({tear,origin:tear.position.clone()})
+     }
+    }
+   })
+  }
+  const actor={root,rig,faces,tears,name};enhance(actor)
+  actors.set(name,actor);job.ok(actor)
+ }catch(e){job.fail(e)}finally{pending.delete(name);job.script.remove()}
+}
+function pose(a,m,active,phase,side=0,talk=false){
+ const {root,rig,faces,tears}=a
+ function rot(n,x,y=0,z=0){
+  const b=rig[n];if(!b)return
+  b.o.quaternion.copy(b.o.parent.getWorldQuaternion(new Q()).invert().multiply(new Q().setFromEuler(new T.Euler(x,y,z))).multiply(b.q))
+ }
+ const wave=Math.sin(phase*5),breathe=Math.sin(phase*2.4)
+ const u=Math.min(1,phase/2.6),arc=Math.sin(pi*u)
+ const bending=active&&([4,5,7].includes(selected)||selected===17&&role()===1)
+ const bend=bending?.67*arc:active&&[6,12,13,14,15].includes(selected)?.29*arc:0
+ root.rotation.y=0
+ rot('spine_03',bend+(m===1?.18+.026*Math.sin(phase*19):m===2?.13:m===4?.14:.015)+.017*breathe,.052*Math.sin(phase*2)+(active&&selected===20?.31*arc:0),.025*Math.sin(phase*1.7))
+ rot('head',m===1?.28:m===2?.26:m===4?.08+.14*wave:-.04+.04*breathe,m===3?.43*wave:side*.4+.1*Math.sin(phase),m===2?.17:0)
+ for(const s of [-1,1]){
+  const suffix=s>0?'_l':'_r'
+  let shoulder=-.12+.07*breathe*s,fore=-.39+.11*wave,lateral=s*(a.name==='wowi'?.3:.1)
+  if(m===1&&s===1){shoulder=-.82;fore=-2.53;lateral=-.19}
+  if(m===3){shoulder=-.36;fore=-1.28;lateral=s*.53}
+  if(m===4&&s===-1){shoulder=-1.14+.46*wave;fore=-1.98+.63*wave;lateral=-.22}
+  if(m===2){shoulder=.05;fore=-.05}
+  if(talk&&s===1&&m===0){shoulder=-.45+.12*wave;fore=-1.35+.33*wave;lateral=.34}
+  if(active){
+   const mix=Math.min(1,arc*5)
+   const [up,down,out]=gesture(s,u)
+   shoulder+=(up-shoulder)*mix;fore+=(down-fore)*mix;lateral+=(out-lateral)*mix
+  }
+  const curl=m===4&&side===0?.93:talk?.19:.32
+  for(const digit of ['middle','ring','pinky','index'])for(const joint of ['01','02','03']){
+   const b=rig[digit+'_'+joint+suffix]
+   if(b){b.o.quaternion.copy(b.rest);b.o.rotateX(curl*(selected===20&&digit==='index'?.05:.7))}
+  }
+  rot('upperarm'+suffix,shoulder,0,lateral);rot('lowerarm'+suffix,fore,0,lateral*.64)
+  const step=active&&[4,6,10].includes(selected)?.27*s*arc*Math.sin(4*pi*u):0
+  rot('thigh'+suffix,-bend*.42+step,0,s*.054);rot('calf'+suffix,bend*.34+Math.max(-step,0))
+ }
+ for(const o of faces){
+  const dict=o.morphTargetDictionary
+  for(const [key,value] of Object.entries({blink:m===1?.87:(phase%3.3<.12?1:0),jawOpen:talk?.28+.22*Math.sin(phase*17):0,mouthFrown:m?.9:0,mouthSmile:m?0:.42,mouthPress:m===3?.7:0})){
+   if(dict[key]!==undefined)o.morphTargetInfluences[dict[key]]=value
+  }
+ }
+ for(const {tear,origin} of tears){tear.visible=m===1;tear.position.copy(origin);tear.position.y-=(phase*1.8%1)*.054}
+ root.rotation.y=side*.48
+}
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+let queue=shuffle(extras.slice())
+function changeCrowd(){
+ const id=++sequence
+ arrivals=[]
+ for(const a of actors.values()){
+  if(candidates.some(c=>c[0]===a.name))continue
+  world.remove(a.root);a.root.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.map?.dispose();o.material.dispose()}});actors.delete(a.name)
+ }
+ for(let i=0;i<2;i++){
+  if(!queue.length)queue=shuffle(extras.slice())
+  load(queue.pop()).then(a=>{if(id===sequence)arrivals.push(a)}).catch(e=>console.warn('Warga',e.message))
+ }
+}
+const backdrop=sign(world,0,2.26,-3.44,4.3,.8,'★ INIE SOENDA ★','#125552')
+function draw(){
+ const active=state==='shoot',home=state==='home',t=active?Math.min(4,(performance.now()-started)/1000):time
+ const a=actors.get(candidates[candidate][0])
+ const sec=(performance.now()-started)/1000
+ animateProps(active,active?sec:time)
+ const reply=active&&sec>=5.6&&arrivals.length>0
+ const speak=active&&sec>=2.6&&!reply
+ if(active){
+ const line=signature(selected)?[speech(),reasons[selected][1]]:selected===3?['Mobil lokal harus membuka pekerjaan di Sagara.','Bengkel kecil bisa ikut memasok suku cadang?']:selected===14?['Dapur warga akan memasak makan siang gratis.','Bagaimana menjaga kualitas makanan setiap hari?']:selected===15?['Kelas ini gratis, tanpa uang pendaftaran.','Kalau seragam dan buku, siapa yang menanggung?']:['Hari ini saya turun langsung. '+tasks[selected][4],reasons[selected][1]]
+ $('story').textContent=reply?'Warga · '+line[1]:speak?candidates[candidate][1]+' · '+line[0]:tasks[selected][4]
+ }
+ for(const actor of actors.values())actor.root.visible=false
+ groups.forEach((o,i)=>o.visible=!home&&i===selected)
+ flags.forEach((o,i)=>o.rotation.y=.18*Math.sin(time*2+i))
+ ground.material=mats.get(selected===7&&!home?0x779e21:0xd7bc8e)
+ const dip=selected===4&&active&&sec<2.6?1.12*Math.sin(sec*pi/2.6):0
+ backdrop.visible=home||(selected!==1&&selected<8)
+ const night=!home&&(selected===10||selected===11)
+ sun.intensity=night?.12:.9
+ world.background.setHex(night?0x233650:0x9bdbed)
+ const xpos=!home&&selected===3?.71:0
+ if(a){
+  a.dress?.(home?-1:selected===17?role():selected===18?3:-1)
+  const stride=active&&sec<2.6&&[6,10].includes(selected)
+  a.root.visible=true;a.root.position.set(xpos,-dip+(stride?.034*Math.abs(Math.sin(sec*4.83)):0),stride?-.6*(1-sec/2.6):0)
+  pose(a,home?(candidate===2?4:0):emotion,active&&sec<2.6,active?sec:time,0,speak)
+ }
+ for(let i=0;i<2;i++){
+  const v=arrivals[i],s=i?1:-1
+  const x=s*(selected===2&&!home?.85:home?.96:1.23),z=selected===2&&!home?.04:selected===3&&!home?-2:-.86
+  if(v){v.root.visible=true;v.root.position.set(x,0,z);pose(v,0,false,time+i,-s,reply&&i===0)}
+  shadows[i+1].visible=!!v;shadows[i+1].position.set(x,.006,z)
+ }
+ shadows[0].position.x=xpos
+ if(active&&selected===5)litter.forEach((o,i)=>o.visible=t*6<i)
+ if(selected===6)foam.forEach((o,i)=>o.position.x=2*Math.sin(i*5+t*.45))
+ if(selected===2)gift.position.x=active?-.55*Math.min(t/2.6,1):0
+ if(selected===1)banner.position.y=active?1.67+.54*Math.min(t/2.3,1):2.21
+ const ratio=cam.aspect,close=active&&angle===1,wide=active&&angle===2
+ const offset=home?.45*Math.sin(time*.48):wide?1.84:active?.55*Math.sin(t*1.55):.26
+ const focus=home?1.16:close?1.48-dip:1.03-dip*.39
+ const dist=(home?2.68:close?1.25:wide?4.9:selected===3?4.55:3.48)*Math.max(1,.79/ratio)
+ cam.position.set(xpos+offset,home?1.55:close?1.63:wide?2.1:1.54,dist)
+ cam.lookAt(close?xpos:xpos*.35,focus,0)
+ if(active&&angle===0&&(reply||speak)){
+  const actor=reply?arrivals[0]:a
+  const h=actor.root.position.clone();h.y=reply?1.51:1.62
+  if(actor.rig.head)actor.rig.head.o.getWorldPosition(h)
+  cam.position.set(h.x+(reply?.44:-.19),h.y+.07,h.z+(signature(selected)?1.37:1.25))
+  cam.lookAt(h.x,h.y-.13,h.z)
+ }else if(state==='office'){
+  cam.position.set(xpos+.16,1.43,2.86);cam.lookAt(xpos,.99,0)
+ }
+ r.render(world,cam)
+}
+let day=1,money=60,likes=0,posted=false,advertised=false,recording=false,views=0
+let ratings=[],history=[],counts=[],lastMood=-1,topic=0,frames=[],replayStart=0
+const fmt=v=>Math.round(v).toLocaleString('id-ID'),rp=v=>'Rp'+v+' jt'
+let zones,stay,prior,block,enemy
+const region=z=>zones[z].map(v=>100*v/zones[z].reduce((a,b)=>a+b))
+const survey=()=>region(0).map((v,i)=>v*.55+region(1)[i]*.45)
+$('info').onclick=()=>{
+ $('numbers').innerText='Inie Soenda · '+description(population)+'\n\n'+['Desa · 55% pemilih','Kota · 45% pemilih'].map((n,z)=>n+'\n'+candidates.map((c,i)=>c[1]+'  '+region(z)[i].toFixed(1)+'%').join('    ')).join('\n\n')+'\n\nHari berturut di basis terakhir '+stay+' • Belanja '+rp(60-money)+'\n'+history.map(e=>'Hari '+e.day+' · '+e.detail).join('\n')
+ $('reportBox').showModal()
+}
+$('base').onchange=()=>select(selected)
+const price=i=>Math.max(0,tasks[i][1]-(candidate===0&&i>=4&&i<16?1:0))
+const bill=()=>price(selected)+Number($('camera').checked)
+const panel=s=>{
+ state=s
+ for(const id of ['home','office','shoot','review','end'])$(id).hidden=id!==s
+ $('stats').hidden=s==='home'
+ document.body.className=s==='home'?'intro':s==='shoot'||s==='review'?'filming':''
+ $('notice').textContent='';$('rec').hidden=true;$('player').hidden=true;$('filmbar').style.width='0'
+ $('sceneTitle').hidden=s==='shoot'||s==='review'
+ window.scrollTo(0,0)
+}
+function stats(){
+ $('spirit').hidden=candidate!==2
+ $('spirit').textContent='Patriotisme '+patriot+'/100 · Kesalahan '+errors.length+(errors.length?' · '+errors[0].reason:'')
+ const pct=survey()
+ $('reviewPoll').textContent='Survei • '+candidates.map((c,i)=>c[1]+' '+pct[i].toFixed(1)+'%').join('  ·  ')
+ $('money').textContent=rp(money);$('day').textContent=day+'/12'
+ $('pop').textContent=pct[candidate].toFixed(1)+'%';$('likes').textContent=fmt(likes)
+ $('poll').innerHTML=candidates.map((c,i)=>'<b style="--color:'+c[4]+'">'+c[1]+' '+pct[i].toFixed(1)+'%</b>').join('')
+ $('meter').innerHTML=pct.map((v,i)=>'<i style="width:'+v+'%;background:'+candidates[i][4]+'"></i>').join('')
+}
+async function pick(i){
+ candidate=i
+ const [id,name,bio,perk]=candidates[i]
+ $('who').textContent=name;$('bio').textContent=bio;$('perk').textContent=perk
+ $('run').disabled=true;$('run').textContent='Menyiapkan '+name+'…'
+ Array.from($('choices').children).forEach((b,j)=>b.classList.toggle('selected',i===j))
+ try{
+  await load(id)
+  if(i===candidate){$('run').disabled=false;$('run').textContent='Mulai kampanye · '+name}
+ }catch(e){console.error(e);$('notice').textContent='Model gagal dimuat. Tekan nama calon untuk mencoba lagi.'}
+}
+const profiles=[
+ {poverty:65,years:6,source:'Krisis fiktif'},
+ {poverty:8.47,years:8.85,source:'BPS Indonesia · kemiskinan Maret 2025, pendidikan 2024'}
+]
+let population=profiles[0]
+function description(p){
+ return p.source+' · '+p.poverty.toLocaleString('id-ID')+'% miskin · rata-rata sekolah usia 25+ '+p.years.toLocaleString('id-ID')+' tahun. Dalam simulasi, kebutuhan pangan dan sekolah memengaruhi frekuensi isu harian.'
+}
+$('country').onchange=()=>$('profile').textContent=description(profiles[$('country').selectedIndex])
+$('country').onchange()
+function issue(menu){
+ // Fictional agenda weights only. No voter intelligence or persuasion scores.
+ const weights=menu.map(i=>1+([2,7,9,14].includes(i)?population.poverty/25:[12,13,15].includes(i)?Math.max(0,12-population.years)/3:0))
+ let n=Math.random()*weights.reduce((a,b)=>a+b)
+ return menu[weights.findIndex(w=>(n-=w)<0)]??menu[0]
+}
+function home(){
+ panel('home');$('place').textContent='INIE SOENDA · SAGARA';$('title').textContent='Rebut suara warga';$('kicker').textContent='Pemilihan wali kota'
+ pick(candidate);changeCrowd()
+}
+candidates.forEach((c,i)=>{const b=document.createElement('button');b.textContent=c[1];b.onclick=()=>pick(i);$('choices').append(b)})
+tasks.forEach((c,i)=>{
+ if(i>=8&&i<14&&i%2===0){
+  const h=document.createElement('strong')
+  h.style.cssText='grid-column:1/-1;font-size:13px;margin-top:6px'
+  h.textContent='Blusukan · '+tasks[i][3]
+  $('actions').append(h)
+ }
+ const b=document.createElement('button');b.onclick=()=>select(i);$('actions').append(b)})
+$('role').onchange=$('rival').onchange=()=>select(selected)
+function select(i){
+ if(!allowed(i))return
+ $('talents').open=false
+ $('disguise').hidden=i!==17;$('opponent').hidden=i!==20
+ $('power').textContent='★ Skill '+candidates[candidate][1]+(signature(i)?' · '+tasks[i][0]:'')
+ $('mood').disabled=signature(i)
+ if(signature(i))$('mood').selectedIndex=tasks[i][5]
+ 
+ $('list').open=false
+ $('chosen').textContent='Agenda · '+label(i)
+ $('config').textContent=moods[$('mood').selectedIndex]+' · Kamera '+($('camera').checked?'ON':'OFF')
+ const z=$('base').selectedIndex
+ $('alert').textContent='Hari '+(prior===z?stay+1:1)+' di basis'+(block<0?' · Dukungan tumbuh sampai hari 4':' · '+candidates[enemy][1]+' menggelar acara tandingan di '+(block?'kota':'desa')+'. Ikuti isu warga agar tidak kehilangan perhatian.')
+ selected=i;emotion=$('mood').selectedIndex
+ banner.write('PILIH '+candidates[candidate][1].toUpperCase()+' ★',candidates[candidate][4])
+ $('place').textContent=tasks[i][3].toUpperCase()
+ draw()
+ Array.from($('actions').querySelectorAll('button')).forEach((b,j)=>{
+  b.innerHTML=tasks[j][0]+'<small>'+(price(j)?rp(price(j)):'Gratis')+' · '+(counts[j]?'Sudah '+counts[j]+'×':'Baru')+'</small>'
+  b.classList.toggle('selected',i===j);b.disabled=price(j)>money;b.hidden=signature(j)
+ })
+ $('act').disabled=bill()>money
+ $('act').textContent=bill()>money?'Dana kurang':'Jalankan aksi · '+(bill()?rp(bill()):'Gratis')
+ $('effect').textContent=(i>=8?tasks[i][3]+' · ':'')+tasks[i][4]+(counts[i]?' Warga mulai bosan.':'')+(emotion&&emotion===lastMood?' Akting berulang kurang meyakinkan.':'')
+}
+function office(){
+ panel('office');stats()
+ enemy=(candidate+1+day%2)%3;block=day%3===0?Math.floor(Math.random()*2):-1
+ skillMenu()
+ const menu=pools(candidate).filter(allowed)
+ topic=issue(menu)
+ $('kicker').textContent='Warga ingin melihat';$('title').textContent=tasks[topic][0]
+ $('budget').textContent='Survei hari '+day
+ $('camera').checked=false;$('mood').selectedIndex=0
+ litter.forEach(o=>o.visible=true)
+ select(price(topic)<=money?topic:8)
+}
+function start(){
+ population=profiles[$("country").selectedIndex]
+ patriot=0;errors=[];lastUse.clear();zones=[[32,32,32],[32,32,32]];stay=0;prior=-1;$('base').selectedIndex=0
+ day=1;money=60;likes=0;ratings=[32,32,32];history=[];counts=tasks.map(()=>0);lastMood=-1
+ office()
+}
+function shoot(){
+ if(state!=='office'||!allowed(selected)||bill()>money)return
+ money-=bill();recording=$('camera').checked;frames=[];posted=advertised=false
+ panel('shoot');stats();started=performance.now();angle=0
+ $('rec').hidden=!recording;$('shootName').textContent=label(selected)
+ $('story').textContent=moods[emotion]+' · '+tasks[selected][4]
+ $('angle').textContent='Kamera utama · Ganti sudut'
+}
+const reasons=[
+ ['Mau menyapa kami di alun-alun.','Semoga masih mau menyapa setelah kamera mati.'],
+ ['Spanduknya bikin saya ingat siapa yang mau saya pilih.','Spanduknya sudah banyak. Kapan bisa ngobrol langsung?'],
+ ['Paket sembakonya membantu tetangga saya.','Saya ingin pembagian sembakonya merata.'],
+ ['Mobil lokal itu bisa membuka pekerjaan untuk anak saya.','Saya masih menunggu kabar harga mobilnya.'],
+ ['Mau turun sendiri melihat saluran yang mampet.','Saya tunggu sampai gang kami bebas banjir.'],
+ ['Senang melihat calon saya ikut memungut sampah.','Taman sudah bersih. Besok siapa yang merawatnya?'],
+ ['Akhirnya ada yang mau mengecek air kali kami.','Saya tunggu tindak lanjut soal limbah di kali.'],
+ ['Mau merasakan susahnya bekerja di sawah.','Semoga setelah ini ikut memikirkan harga pupuk.']
+]
+reasons.push(
+ ['Mau antre dan mendengar cerita kami soal air.','Keluhan sudah dicatat. Kapan air bisa mengalir?'],
+ ['Akhirnya tandon terisi lagi.','Air kiriman membantu, tapi kami masih perlu pipa.'],
+ ['Ada yang mau menemani kami ronda.','Ronda membantu, tapi gang ini masih gelap.'],
+ ['Jalan pulang saya sekarang terang.','Semoga lampunya juga dirawat.'],
+ ['Anak saya jadi berani membaca keras-keras.','Relawan sudah datang. Kami masih kurang buku.'],
+ ['Sekarang anak-anak bisa bergantian meminjam buku.','Semoga kelas bacanya tetap berjalan.']
+)
+reasons.push(['Anak saya bisa makan sebelum belajar.','Siapa yang memeriksa mutu makanannya?'],['Biaya sekolah akhirnya lebih ringan.','Bagaimana dengan ongkos dan seragam?'])
+reasons.push(...extraComments)
+function citizenVoices(actions){
+ const weights=survey()
+ const names=new Set()
+ for(const a of arrivals){
+  const id=a.name.replace(/^wj3_/,'')
+  names.add(id.startsWith('mbah_')?'Mbah Karto':id[0].toUpperCase()+id.split('_')[0].slice(1))
+ }
+ names.add('Warga pasar');names.add('Warga kampung')
+ return [...names].slice(0,2).map((name,k)=>{
+  // Sample two perspectives without changing the campaign score.
+  let roll=Math.random()*weights.reduce((a,b)=>a+b,0)
+  const i=weights.findIndex(w=>(roll-=w)<0)
+  weights[i]=0
+  const action=actions[i]
+  let comment=reasons[action][(day+k+action)%2]
+  if(i===candidate&&emotion&&lastMood===emotion)comment='Kemarin juga begitu. Saya mulai ragu ekspresinya tulus.'
+  else if(i===candidate&&counts[action]>1)comment='Saya masih mendukung, tapi ingin lihat kegiatan lain juga.'
+  else if(relevant(action))comment='Ini yang kami minta. '+reasons[action][0]
+  return {name,support:candidates[i][1],comment}
+ })
+}
+function settle(){
+ if(state!=='shoot')return
+ const [name,cost,base,place,story,match]=tasks[selected]
+ let gain=base/(1+.52*counts[selected])+(relevant(selected)?2:0)+(candidate===1&&[0,2,5].includes(selected)?1.5:0)
+ if(emotion)gain+=emotion===lastMood?-2:emotion===match?2:Math.random()<.38?-1:1
+ const event=signature(selected)?challenge():null
+ if(event)gain+=event.bonus
+ const z=$('base').selectedIndex
+ stay=prior===z?stay+1:1;prior=z
+ const passive=.8*Math.min(stay,4)
+ const incident=candidate===2?wowiDay():null
+ const detail=(incident?incident+' · ':'')+(event?event.note+' · ':'')+(z?'Kota':'Desa')+' +'+passive.toFixed(1)+' pasif'+(block>=0?' · Acara tandingan '+(block?'kota':'desa'):'')
+ for(let k=0;k<2;k++){
+  const local=selected===17?([ -1,0,1 ][role()]):[7,8,9,12,13,14].includes(selected)?0:[1,3,4,5,10,11].includes(selected)?1:-1
+  zones[k][candidate]+=gain*(local<0?1:k===local?1.35:.65)*(k===block&&!relevant(selected)&&!(selected===17&&role()===0)?.52:1)+(k===z?passive:0)
+ }
+ const opponents=[],actions=[]
+ actions[candidate]=selected
+ candidates.forEach((c,i)=>{
+  if(i===candidate)return
+  const available=pools(i).filter(action=>!signature(action)||!history.slice(-2).some(e=>e.actions[i]===action))
+  const j=available[Math.floor(Math.random()*available.length)]
+  const points=2+Math.random()*3+tasks[j][2]*.32+(relevant(j)?1.5:0)
+  actions[i]=j
+  zones.forEach((row,k)=>row[i]+=points+(k===(i+day)%2?1.6:0)+(enemy===i&&block===k?2:0));opponents.push(c[1]+' · '+tasks[j][0])
+ })
+ const voices=citizenVoices(actions)
+ if(event?.reaction)voices[0].comment=event.reaction
+ counts[selected]++;lastMood=emotion
+ history.push({id:selected,actions,detail,day,name:label(selected),mood:moods[emotion],cost:price(selected)+Number(recording),opponents,voices,views:0})
+ $('voices').innerHTML='<strong>Suara warga</strong>'+voices.map(v=>'<div style="margin-top:6px"><b>'+v.name+' · Pendukung '+v.support+'</b><br>“'+v.comment+'”</div>').join('')
+ panel('review');stats()
+ $('result').textContent='Hari '+day+' · '+name+' · '+(gain>=0?'+':'')+gain.toFixed(1)+' aktif · '+detail
+ $('mediaTitle').textContent=recording?'Studio Sagara':'Kabar lawan'
+ $('post').hidden=$('replay').hidden=$('ad').hidden=!recording
+ $('post').textContent='Unggah · Rp1 jt';$('post').disabled=money<1
+ $('ad').textContent='Iklankan · Rp3 jt';$('ad').disabled=true
+ $('metrics').textContent=opponents.join('  /  ')+(recording?' • Video tersimpan lokal sampai hari berikutnya.':'')
+ $('next').textContent=day===12?'Hitung suara':'Lanjut ke hari '+(day+1)
+}
+function publish(ad){
+ if(state!=='review'||!recording||!frames.length||(!ad&&posted)||(ad&&(!posted||advertised))||money<(ad?3:1))return
+ const pay=ad?3:1
+ money-=pay
+ const reach=Math.round((ad?3600:1600)*(1+Math.random()*.5)*(emotion?1.25:1))
+ const interactions=Math.round(reach*(.05+.04*Math.random())*(candidate===2?1.3:1)*(selected===19?1.4:1))
+ if(!ad){posted=true;views=0}else advertised=true
+ views+=reach;likes+=interactions;zones.forEach(row=>row[candidate]+=interactions/104)
+ const entry=history.at(-1);entry.cost+=pay;entry.views=views
+ $('post').disabled=true;$('post').textContent='✓ Diunggah'
+ $('ad').disabled=advertised||money<3
+ if(advertised)$('ad').textContent='✓ Iklan selesai'
+ $('metrics').textContent='@'+candidates[candidate][1]+' · '+fmt(views)+' tayangan · +'+fmt(interactions)+' interaksi baru'
+
+ stats()
+}
+function election(){
+ panel('end')
+ const counts=survey().map(v=>v*(.965+Math.random()*.07)),total=counts.reduce((a,b)=>a+b)
+ const result=counts.map((n,i)=>({i,v:Math.round(n/total*100000)})).sort((a,b)=>b.v-a.v)
+ result[0].v+=100000-result.reduce((n,a)=>n+a.v,0)
+ $('title').textContent=candidates[result[0].i][1]+' terpilih'
+ $('kicker').textContent='Hasil resmi · 100.000 suara'
+ $('place').textContent='INIE SOENDA · SAGARA'
+ $('outcome').textContent=result[0].i===candidate?'Kamu menang!':'Belum terpilih'
+ $('tally').innerHTML=result.map(({i,v})=>'<p class=row><b>'+candidates[i][1]+'</b>'+fmt(v)+' suara</p><div class=bar><i style="background:'+candidates[i][4]+';width:'+v/1000+'%"></i></div>').join('')
+ $('report').textContent='Biaya '+rp(60-money)+' · '+history.filter(e=>e.views).length+' unggahan · '+fmt(likes)+' interaksi. Popularitas di atas adalah survei terakhir.'
+ $('feed').innerHTML=history.map(e=>'<p>Hari '+e.day+' · '+e.name+' · '+e.mood+' · '+rp(e.cost)+'<br>'+fmt(e.views)+' tayangan<br>'+e.detail+'<br>'+e.opponents.join(' / ')+'</p>'+e.voices.map(v=>'<p>'+v.name+' · Pendukung '+v.support+'<br>“'+v.comment+'”</p>').join('')).join('')
+ emotion=result[0].i===candidate?0:3;selected=0;frames=[]
+}
+$('guide').onclick=()=>{$('help').hidden=false}
+$('close').onclick=()=>{$('help').hidden=true}
+$('run').onclick=start;$('again').onclick=home
+$('camera').onchange=$('mood').onchange=()=>select(selected)
+$('act').onclick=shoot;$('vote').onclick=()=>{if(confirm('Akhiri kampanye dan hitung suara sekarang?'))election()}
+$('post').onclick=()=>publish(false);$('ad').onclick=()=>publish(true)
+$('angle').onclick=()=>{angle=(angle+1)%3;$('angle').textContent=['Kamera utama','Jarak dekat','Sudut lebar'][angle]+' · Ganti sudut'}
+$('next').onclick=()=>{if(state!=='review')return;if(day===12)return election();day++;frames=[];changeCrowd();office()}
+$('replay').onclick=()=>{replayStart=performance.now();$('player').hidden=false}
+let last=0
+function frame(now){
+ requestAnimationFrame(frame)
+ if(now-last<40||!$('help').hidden||document.hidden){if(state==='shoot'&&(!$('help').hidden||document.hidden))started+=now-last; if(!$('help').hidden||document.hidden)last=now;return}
+ last=now;time=now/1000
+ if(state==='review'&&!$('player').hidden){
+  const index=Math.floor((now-replayStart)/100)
+  if(index<frames.length){$('player').getContext('2d').drawImage(frames[index],0,0);return}
+  $('player').hidden=true
+ }
+ draw()
+ if(state==='shoot'){
+  const t=now-started;$('filmbar').style.width=Math.min(100,t/88)+'%'
+  if(recording&&t>=frames.length*100&&frames.length<88){
+   const c=document.createElement('canvas');c.width=320;c.height=Math.round(320/cam.aspect)
+   c.getContext('2d').drawImage(canvas,0,0,c.width,c.height)
+   if(!frames.length){$('player').width=c.width;$('player').height=c.height}
+   frames.push(c)
+  }
+  if(t>=8800)settle()
+ }
+}
+home();requestAnimationFrame(frame)
