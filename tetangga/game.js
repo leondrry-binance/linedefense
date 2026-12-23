@@ -72,7 +72,7 @@ el('note').textContent=i===0?state.msg:''
 el('opts').replaceChildren();show(ch,speaker,id,n)
 if(id)return button('Lanjut  ›',()=>{state.i++;render()})
 if(end)return button('Main lagi',start)
-if(n==='day'){el('story').textContent=v.length?'Sore tiba. Satu kegiatan lagi sebelum ke makam.':body;visits.forEach(([name,, ,dg,dp],j)=>{if(!v.includes(j))button('Temui '+name,()=>{v.push(j);go('v'+j,dg?'Gatot +1':'Petunjuk +1',dg,dp)})});return}
+if(n==='day'){el('story').textContent=v.length?'Sore tiba. Satu kegiatan lagi sebelum kembali ke rumah nomor 13.':body;visits.forEach(([name,, ,dg,dp],j)=>{if(!v.includes(j))button('Temui '+name,()=>{v.push(j);go('v'+j,dg?'Gatot +1':'Petunjuk +1',dg,dp)})});return}
 if(n==='tree')el('note').textContent='Kepercayaan dan petunjuk membantu membuka jalan dengan aman.'
 choices.forEach(([label,...args])=>button(label,()=>go(...args)))}
 function start(){state={g:0,p:0,v:[]};go('start')}
