@@ -1,15 +1,15 @@
 'use strict'
 const $=id=>document.getElementById(id),T=THREE,V=T.Vector3,Q=T.Quaternion,pi=Math.PI
 const candidates=[
- ['jowi','Jowi','Buruh harian dengan kemeja tambalan. Ia ingin membuktikan bahwa warga biasa bisa memimpin kota.','Kerja lapangan lebih hemat Rp1 jt.','#d9442d'],
- ['kang_didi','Kang Didi','Pengurus balai warga bersorban putih. Ia terbiasa mendengar keluhan dari kampung ke kampung.','Dukungan ekstra dari kegiatan sosial.','#128375'],
- ['wowi','Wowi','Ketua koperasi bertubuh besar dan mudah naik pitam. Ia berjanji membuka lapangan kerja baru.','Interaksi video bertambah 30%.','#4561ae']]
+ ['jowi','Jowi','Buruh harian dengan kemeja tambalan. Ia ingin membuktikan bahwa warga biasa bisa memimpin kota.','Dana awal Rp42 jt. Kerja lapangan hemat Rp1 jt; dana oligarki simulasi lebih besar (Rp23–33 jt).','#d9442d'],
+ ['kang_didi','Kang Didi','Pengurus balai warga bersorban putih. Ia terbiasa mendengar keluhan dari kampung ke kampung.','Dana awal Rp42 jt. Bonus popularitas +1,5 poin game, risiko reputasi 25%; beberapa kegiatan didanai warga.','#128375'],
+ ['wowi','Wowi','Ketua koperasi bertubuh besar dan mudah naik pitam. Ia berjanji membuka lapangan kerja baru.','Dana awal Rp60 jt, terbesar. Interaksi video bertambah 30%.','#4561ae']]
 const tasks=[
  ['Pencitraan',2,3,'Alun-alun','Menyapa warga di depan kamera.',0],
  ['Pasang spanduk',3,4,'Simpang kota','Membentangkan slogan kampanye.',0],
  ['Bagi bansos',6,7,'Balai warga','Menyerahkan paket kebutuhan pokok.',1],
- ['Mobil nasional',9,10,'Pameran otomotif','Memperlihatkan prototipe mobil lokal.',0],
- ['Masuk gorong-gorong',4,5,'Saluran timur','Memeriksa saluran yang tersumbat.',4],
+ ['Mobil nasional Esempe',9,10,'Pameran otomotif','Memperlihatkan prototipe mobil nasional Esempe.',0],
+ ['ULTI: Masuk gorong-gorong',4,5,'Saluran timur','ULTI Jowi: bonus 6 poin dukungan game, cooldown 2 hari.',4],
  ['Bersihkan sampah',3,5,'Taman kota','Memungut sampah di taman.',3],
  ['Masuk ke kali',5,6,'Kali Sagara','Memeriksa pencemaran sungai.',2],
  ['Jadi petani',4,6,'Sawah utara','Berjalan ke sawah dan mencabut gulma bersama petani.',0]]
@@ -145,7 +145,7 @@ const car=groups[3];car.position.set(-.83,0,-.94);car.rotation.y=.31
 box(car,0,.55,0,2.85,.53,1.22,red);box(car,-.15,1,0,1.7,.55,1.1,0x254452);box(car,-.15,1.29,0,1.8,.07,1.17,red)
 box(car,0,1,.56,.09,.5,.04,red);box(car,1.38,.66,0,.15,.15,1.18,cream)
 for(let s of [-1,1]){cylinder(car,s*.9,.34,.6,.35,.35,.22,dark).rotation.x=pi/2;cylinder(car,s*.9,.34,.73,.19,.19,.04,cream).rotation.x=pi/2}
-sign(car,-.17,.59,.616,1.02,.24,'NUSA • 01','#971c18')
+sign(car,-.17,.59,.616,1.02,.24,'ESEMPE','#971c18')
 const manhole=groups[4]
 const mask=box(manhole,0,-.31,0,6,.6,6,new T.MeshBasicMaterial({colorWrite:false}))
 mask.renderOrder=-2
@@ -270,6 +270,7 @@ function changeCrowd(){
  }
 }
 function draw(){
+ if(state==='review'&&drawPressScene())return
  const active=state==='shoot',home=state==='home',t=active?Math.min(4,(performance.now()-started)/1000):time
  const winning=state==='end'&&winnerIndex!==null,vt=Math.max(0,(performance.now()-victoryStart)/1000)
  const shown=winning?winnerIndex:candidate,a=actors.get(candidates[shown][0])
@@ -278,7 +279,7 @@ function draw(){
  const reply=active&&sec>=(emotion===1?10.6:5.6)&&arrivals.length>0
  const speak=active&&sec>=(emotion===1?3:2.6)&&!reply&&(emotion!==1||sec<10.6)
  if(active){
- const line=selected===7?['Gulma ini berebut air dan unsur hara dengan padi.','Kami juga perlu aliran air yang lancar, Pak.']:selected===4?['Dari atas, titik sumbatannya tidak kelihatan. Saya periksa langsung.',relevant(4)?'Sudah ketemu sumbernya? Kapan bisa ditangani?':'Lalu bagaimana dengan keluhan kami tadi?']:signature(selected)?[speech(),reasons[selected][1]]:selected===3?['Mobil lokal harus membuka pekerjaan di Sagara.','Bengkel kecil bisa ikut memasok suku cadang?']:selected===14?['Dapur warga akan memasak makan siang gratis.','Bagaimana menjaga kualitas makanan setiap hari?']:selected===15?['Kelas ini gratis, tanpa uang pendaftaran.','Kalau seragam dan buku, siapa yang menanggung?']:['Hari ini saya turun langsung. '+tasks[selected][4],reasons[selected][1]]
+ const line=selected===7?['Gulma ini berebut air dan unsur hara dengan padi.','Kami juga perlu aliran air yang lancar, Pak.']:selected===4?['Dari atas, titik sumbatannya tidak kelihatan. Saya periksa langsung.',relevant(4)?'Sudah ketemu sumbernya? Kapan bisa ditangani?':'Lalu bagaimana dengan keluhan kami tadi?']:signature(selected)?[speech(),reasons[selected][1]]:selected===3?['Esempe harus membuka pekerjaan di Sagara.','Bengkel kecil bisa ikut memasok suku cadang?']:selected===14?['Dapur warga akan memasak makan siang gratis.','Bagaimana menjaga kualitas makanan setiap hari?']:selected===15?['Kelas ini gratis, tanpa uang pendaftaran.','Kalau seragam dan buku, siapa yang menanggung?']:['Hari ini saya turun langsung. '+tasks[selected][4],reasons[selected][1]]
  $('story').textContent=selected===7&&elapsed<6?(elapsed<2.2?'Menyusuri pematang menuju sawah.':elapsed<3.7?'Memilah gulma di sela padi.':'Gulma tercabut sampai ke akar.'):emotion===1?narrate(sec):reply?'Warga · '+line[1]:speak?candidates[candidate][1]+' · '+line[0]:selected===4?reasonForDrain():tasks[selected][4]
  }
  for(const actor of actors.values())actor.root.visible=false
@@ -335,7 +336,14 @@ function draw(){
  }
  r.render(world,cam)
 }
-const capital=42;let rivalBudget,neglect
+const startingFunds=[42,42,60];let capital=startingFunds[0],rivalBudget,neglect
+const citizenActivities=[5,7,9,11,13];let citizenFree=new Set()
+const startingCash=k=>startingFunds[k]
+function rollCitizenActivities(random=Math.random){return new Set(citizenActivities.filter(()=>random()<.4))}
+const perkBonus=k=>k===1?1.5:0
+const reputationRisk=(k,random=Math.random)=>k===1&&random()<.25?-4:0
+const eliteAmount=(k,random=Math.random)=>(k===0?23:15)+Math.floor(random()*11)
+const feeFor=(id,k,free=citizenFree)=>k===1&&free.has(id)?0:Math.max(0,tasks[id][1]-(k===0&&id>=4&&id<16?1:0))
 let day=1,money=capital,likes=0,posted=false,advertised=false,recording=false,views=0
 let ratings=[],history=[],counts=[],lastMood=-1,topic=0,frames=[],replayStart=0
 const fmt=v=>Math.round(v).toLocaleString('id-ID'),rp=v=>'Rp'+v+' jt'
@@ -347,7 +355,7 @@ $('info').onclick=()=>{
  $('reportBox').showModal()
 }
 $('base').onchange=()=>select(selected)
-const price=i=>Math.max(0,tasks[i][1]-(candidate===0&&i>=4&&i<16?1:0))
+const price=i=>feeFor(i,candidate)
 const bill=()=>price(selected)+readPlan().cost+Number($('camera').checked)
 const panel=s=>{
  stopVoice();$('caption').hidden=true
@@ -435,7 +443,7 @@ function select(i){
  $('place').textContent=i<0?'KOTA SAGARA':tasks[i][3].toUpperCase()
  draw()
  Array.from($('actions').querySelectorAll('button')).forEach((b,j)=>{
-  b.innerHTML=tasks[j][0]+'<small>'+(price(j)?rp(price(j)):'Gratis')+' · '+(counts[j]?'Sudah '+counts[j]+'×':'Baru')+'</small>'
+  b.innerHTML=tasks[j][0]+'<small>'+(price(j)?rp(price(j)):candidate===1&&citizenFree.has(j)?'Gratis · Patungan warga':'Gratis')+' · '+(counts[j]?'Sudah '+counts[j]+'×':'Baru')+'</small>'
   b.classList.toggle('selected',i===j);b.disabled=price(j)>money;b.hidden=signature(j)
  })
  if(i<0){
@@ -450,7 +458,10 @@ function select(i){
  $('effect').textContent=(i>=8?tasks[i][3]+' · ':'')+(i===4?'Jowi ingin mencari letak sumbatan yang tidak terlihat dari jalan. '+(relevant(4)?'':'Ini laporan terpisah dari Saluran Timur.'):tasks[i][4])+(counts[i]?' Warga mulai bosan.':'')+(emotion&&emotion===lastMood?' Akting berulang kurang meyakinkan.':'')
 }
 function office(){
- funded=null;$('funding').hidden=money>1;$('receipt').hidden=true
+ funded=null;citizenFree=rollCitizenActivities();$('funding').hidden=money>1;$('receipt').hidden=true
+ $('candidatePerk').textContent=candidate===1?'Patungan warga hari ini: '+([...citizenFree].map(id=>tasks[id][0]).join(', ')||'belum ada kegiatan gratis')+'.':candidate===0?'Dana oligarki simulasi: Rp23–33 jt.':'Dana awal Rp60 jt.'
+ $('fundingNote').textContent='Patungan warga tersedia saat dana menipis. Dana oligarki berisiko terungkap 60% dan mengurangi 9 poin dukungan game.'
+ $('oligarch').textContent='Oligarki · '+(candidate===0?'Rp23–33 jt':'Rp15–25 jt')
  panel('office');stats()
  enemy=(candidate+1+day%2)%3;block=day%3===0?Math.floor(Math.random()*2):-1
  skillMenu();pressMorning()
@@ -464,7 +475,7 @@ function office(){
  select(-1)
 }
 function start(){
- raised=0;receipts=[];complaint=null;mutedCount=0;neglect=0;rivalBudget=[capital,capital,capital];pressCash=[12,12,12]
+ raised=0;receipts=[];complaint=null;mutedCount=0;neglect=0;capital=startingCash(candidate);rivalBudget=startingFunds.slice();pressCash=[12,12,12]
 
  patriot=0;errors=[];lastUse.clear();zones=[[32,32,32],[32,32,32]];stay=0;prior=-1;$('base').selectedIndex=0
  day=1;money=capital;likes=0;ratings=[32,32,32];history=[];counts=tasks.map(()=>0);lastMood=-1
@@ -483,7 +494,7 @@ const reasons=[
  ['Mau menyapa kami di alun-alun.','Semoga masih mau menyapa setelah kamera mati.'],
  ['Spanduknya bikin saya ingat siapa yang mau saya pilih.','Spanduknya sudah banyak. Kapan bisa ngobrol langsung?'],
  ['Paket sembakonya membantu tetangga saya.','Saya ingin pembagian sembakonya merata.'],
- ['Mobil lokal itu bisa membuka pekerjaan untuk anak saya.','Saya masih menunggu kabar harga mobilnya.'],
+ ['Esempe bisa membuka pekerjaan untuk anak saya.','Saya masih menunggu kabar harga mobilnya.'],
  ['Mau turun sendiri melihat saluran yang mampet.','Saya tunggu sampai gang kami bebas banjir.'],
  ['Senang melihat calon saya ikut memungut sampah.','Taman sudah bersih. Besok siapa yang merawatnya?'],
  ['Akhirnya ada yang mau mengecek air kali kami.','Saya tunggu tindak lanjut soal limbah di kali.'],
@@ -523,7 +534,7 @@ function citizenVoices(actions){
 function settle(){
  if(state!=='shoot')return
  const [name,cost,base,place,story,match]=tasks[selected]
- let gain=base/(1+.52*counts[selected])+(relevant(selected)?2:0)+(candidate===1&&[0,2,5].includes(selected)?1.5:0)
+ let gain=base/(1+.52*counts[selected])+(relevant(selected)?2:0) +perkBonus(candidate)
  if(emotion)gain+=emotion===lastMood?-2:emotion===match?2:Math.random()<.38?-1:1
  const event=signature(selected)?challenge():null
  if(event)gain+=event.bonus
@@ -532,7 +543,8 @@ function settle(){
  const passive=.6*Math.min(stay,4)
  neglect=relevant(selected)?0:neglect+1
 
- const incident=candidate===2?wowiDay():null
+ const reputation=reputationRisk(candidate),incident=candidate===2?wowiDay():reputation?'Citra karakter terungkap: -4 poin dukungan game':null
+ if(reputation)for(const row of zones)row[candidate]=Math.max(4,row[candidate]+reputation)
  const response=cases[topic][2][selected]||(selected===4?'Sumbatan di Saluran Timur ditemukan, tetapi keluhan utama belum ditangani.':'Warga masih menunggu tanggapan atas laporan mereka.')
  const detail=cases[topic][0]+' — '+response+' · '+(incident?incident+' · ':'')+(event?event.note+' · ':'')+(z?'Kota':'Desa')+' +'+passive.toFixed(1)+' pasif'+(block>=0?' · Acara tandingan '+(block?'kota':'desa'):'')
  for(let k=0;k<2;k++){
@@ -544,7 +556,7 @@ function settle(){
  candidates.forEach((c,i)=>{
   if(i===candidate)return
   const available=pools(i).filter(action=>!signature(action)||!history.slice(-2).some(e=>e.actions[i]===action))
-  const fee=id=>Math.max(0,tasks[id][1]-(i===0&&id>=4&&id<16?1:0))
+  const fee=id=>feeFor(id,i)
   const choices=available.filter(id=>fee(id)<=rivalBudget[i])
   const repeat=id=>history.filter(e=>e.actions[i]===id).length
   const scores=choices.map(id=>{
@@ -555,7 +567,7 @@ function settle(){
   })
   const j=choices[scores.indexOf(Math.max(...scores))]
   rivalBudget[i]-=fee(j)
-  const points=tasks[j][2]/(1+.52*repeat(j))+(relevant(j)?2:0)+Math.random()+(day>=10?1:0)
+  const points=tasks[j][2]/(1+.52*repeat(j))+(relevant(j)?2:0)+Math.random()+(day>=10?1:0)+perkBonus(i)+reputationRisk(i)
   actions[i]=j
   zones.forEach((row,k)=>row[i]+=points+(k===(i+day)%2?1.6:0)+(enemy===i&&block===k?2:0));opponents.push(c[1]+' · '+tasks[j][0])
  })
@@ -569,7 +581,7 @@ function settle(){
  panel('review');stats();publicReaction(actions);showHit()
  if(reports.some(s=>s.includes('Jowi (dialog fiktif)'))||candidate===0&&complaint){
   if(candidate===0&&complaint){$('objection').textContent+='\nJowi: “'+jowiReply+'”';history.at(-1).detail+=' · Jowi: “'+jowiReply+'”'}
-  speakLocal(jowiReply)
+  if(!pressScene)speakLocal(jowiReply)
  }
  $('result').textContent='Hari '+day+' · '+name+' · '+(gain>=0?'+':'')+gain.toFixed(1)+' aktif · '+detail
  $('mediaTitle').textContent=recording?'Studio Sagara':'Kabar lawan'
@@ -798,9 +810,41 @@ function pressMorning(){
 }
 
 // Every hit is resolved once. Presentation never changes the survey.
-let hitQueue=[],hitTimer
+let hitQueue=[],hitTimer,pressScene=null,pressSceneSerial=0
 function clearHits(){
- clearTimeout(hitTimer);hitQueue=[];$('hit').hidden=true
+ clearTimeout(hitTimer);hitQueue=[];pressScene=null;pressSceneSerial++;$('hit').hidden=true;$('debateCaption').hidden=true
+}
+function attackLine(h){return who(h.target)+', saya keberatan.'}
+function attackReply(h){return h.target===0?jowiReply:'Saya mendengar keberatan itu.'}
+function startPressScene(h){
+ const serial=++pressSceneSerial,sc={h,ready:false,start:performance.now(),spoken:-1};pressScene=sc
+ $('debateCaption').hidden=false;$('debateCaption').textContent=who(h.from)+' → '+who(h.target)+' · Menyiapkan adegan…'
+ const activate=()=>{
+  if(state!=='review'||pressScene!==sc||serial!==pressSceneSerial)return
+  clearTimeout(hitTimer);sc.ready=true;sc.start=performance.now();sc.spoken=0
+  $('debateCaption').textContent=who(h.from)+' kepada '+who(h.target)+': “'+attackLine(h)+'”'
+  speakLocal(attackLine(h));hitTimer=setTimeout(showHit,6700)
+ }
+ hitTimer=setTimeout(()=>{if(pressScene===sc&&!sc.ready)activate()},7500)
+ Promise.allSettled([load(candidates[h.from][0]),load(candidates[h.target][0])]).then(()=>{if(!sc.ready)activate()})
+}
+function drawPressScene(){
+ if(!pressScene?.ready)return false
+ const {h,start}=pressScene,t=(performance.now()-start)/1000
+ const attacker=actors.get(candidates[h.from][0]),target=actors.get(candidates[h.target][0]),reply=t>=3.6
+ if(reply&&pressScene.spoken!==1){pressScene.spoken=1;$('debateCaption').textContent=who(h.target)+' menjawab: “'+attackReply(h)+'”';speakLocal(attackReply(h))}
+ if(!attacker||!target)return false
+ for(const a of actors.values())a.root.visible=false
+ groups.forEach(o=>o.visible=false);sun.intensity=.9;photograph(0,false,false)
+ attacker.root.visible=target.root.visible=true
+ attacker.dress?.(-1);target.dress?.(-1)
+ attacker.root.position.set(-.73,0,0);target.root.position.set(.73,0,0)
+ pose(attacker,reply?0:4,false,t,1,!reply);pose(target,reply?0:3,false,t+.5,-1,reply)
+ attacker.root.rotation.y=.8;target.root.rotation.y=-.8
+ for(let i=0;i<shadows.length;i++){shadows[i].visible=i<2;if(i<2)shadows[i].position.set(i===0?-.73:.73,.006,0)}
+ const intro=t<1.05,focus=reply?.73:-.73,dist=(intro?3.7:2.1)*Math.max(1,.79/cam.aspect)
+ cam.position.set(intro?0:focus*.56,1.58,dist);cam.lookAt(intro?0:focus,1.28,0)
+ r.render(world,cam);return true
 }
 // Inline display lettering. Outlines are shared across all sizes and devices.
 const hitLetters={
@@ -855,7 +899,7 @@ function hitArt({chain,fail}){
 }
 function showHit(){
  const h=hitQueue.shift(),el=$('hit')
- if(!h){el.hidden=true;return}
+ if(!h){el.hidden=true;pressScene=null;$('debateCaption').hidden=true;stopVoice();return}
  el.hidden=false;el.className=h.fail?'reverse':''
  $('hitNames').textContent=who(h.from)+'  →  '+who(h.target)
  $('art').innerHTML=hitArt(h)
@@ -866,7 +910,7 @@ function showHit(){
   ring(140,ac.currentTime,.26,.28,'triangle',.35)
   ring(h.fail?290:420,ac.currentTime+.055,.25,.13,'triangle',h.fail?.43:1.55)
  }
- hitTimer=setTimeout(showHit,2100)
+ startPressScene(h)
 }
 function chainSize(id,video){return 2+Number(video)+Number(relevant(id))}
 function pressRound(actions){
@@ -1035,7 +1079,7 @@ function fund(kind){
  if(state!=='office'||money>1||funded)return
  const citizen=kind==='citizen'
  const count=receipts.filter(o=>o.kind===kind).length
- const amount=citizen?Math.max(1,Math.floor((2+Math.random()*6)*survey()[candidate]/33/(1+.45*count))):15+Math.floor(Math.random()*11)
+ const amount=citizen?Math.max(1,Math.floor((2+Math.random()*6)*survey()[candidate]/33/(1+.45*count))):eliteAmount(candidate)
  const leaked=!citizen&&Math.random()<.6
  const change=citizen?(count?-2:1):leaked?-9:0
  const before=survey()[candidate]

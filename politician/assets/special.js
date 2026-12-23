@@ -11,7 +11,7 @@ const skills=[
  ['Playing victim',2,4,'Konferensi pers','Tunjukkan kesedihan. Lebih kuat saat ada acara tandingan.',1],
  ['Cosplay',4,5,'Panggung profesi','Kostum petani kuat di desa, pekerja di kota. Militer menahan gangguan lawan.',0],
  ['Pahlawan nasional',6,7,'Pentas sejarah','Perankan pahlawan Sagara. Dukungan naik jika sebelumnya pernah membantu warga.',0],
- ['Ngamuk patriotik',4,7,'Mimbar rakyat','Patriotisme +45 pertama kali, lalu +25. Tiap 25 memberi 1 poin pidato. Aksi biasa berulang atau akting berulang memicu kesalahan.',4],
+ ['Skill utama: Ngamuk patriotik',4,7,'Mimbar rakyat','Patriotisme +45 pertama kali, lalu +25. Risiko mental warga 35%: -5 poin dukungan game. Aksi biasa berulang atau akting berulang memicu kesalahan.',4],
  ['Alihkan isu',3,4,'Debat terbuka','Jika ada kesalahan, alihkan ke rival. Perlu 25 patriotisme, 45 bila rival pernah membantu warga. Tanpa kesalahan, alihkan isu biasa.',3]
 ]
 const extraComments=[
@@ -63,11 +63,13 @@ function challenge(){
  const canShift=survey()[rival]>=survey()[candidate]||block>=0&&enemy===rival
  const repeated=counts[selected]>0
  const success=!repeated&&canShift
- const extra=selected===4?3:selected===16?(block>=0?5:1):selected===17?2:
+ const extra=selected===4?6:selected===16?(block>=0?5:1):selected===17?2:
  selected===18?(history.some(e=>[2,5,8,9,12,13,14,15].includes(e.id))?5:0):
  selected===19?2+Math.floor(patriot/25):success?3:-4
  if(selected===20&&success)for(const row of zones)row[rival]=Math.max(1,row[rival]-3)
  lastUse.set(selected,day)
+ const crowdStress=selected===19&&Math.random()<.35?5:0
+ if(crowdStress)return {bonus:extra-(repeated?3:0)-crowdStress,note:'Patriotisme '+patriot+'/100 · Mental warga terganggu (-5 poin game)',reaction:'Warga merasa tidak nyaman mendengar bentakan.'}
  return {bonus:extra-(repeated?3:0),note:selected===20?(success?targetName()+' kehilangan 3 poin per wilayah':'Isu berbalik ke Wowi'):repeated?'Warga mulai jenuh':label(selected)}
 }
 function speech(){
