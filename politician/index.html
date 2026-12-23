@@ -19,7 +19,7 @@ summary{cursor:pointer;font-weight:750;padding:10px;background:#ece5cf;border-ra
 @keyframes smash{0%{opacity:0;transform:translate(-85%,-45%) scale(1.65) rotate(-14deg)}7%{opacity:1;transform:translate(-50%,-50%) scale(.87) rotate(-6deg)}12%{transform:translate(-50%,-50%) scale(1.035) rotate(-8deg)}19%,87%{opacity:1;transform:translate(-50%,-50%) rotate(-7deg)}100%{opacity:0;transform:translate(-28%,-50%) rotate(-7deg)}}
 @media(prefers-reduced-motion:reduce){#hit,.sparks,.glint{animation:none}}</style>
 <body class=intro><main>
-<header><div><span>★</span> POLITICIAN SIMULATOR · 2.8</div><button id=sound aria-label="Musik dan narasi">♫ ON</button><button id=guide>Panduan</button></header>
+<header><div><span>★</span> POLITICIAN SIMULATOR · 2.9</div><button id=sound aria-label="Musik dan narasi">♫ ON</button><button id=guide>Panduan</button></header>
 <div id=layout><div id=stage>
 <canvas id=screen></canvas><canvas id=player hidden></canvas>
 <div id=place>KOTA SAGARA</div><div id=rec hidden>● REC</div>
@@ -39,9 +39,9 @@ summary{cursor:pointer;font-weight:750;padding:10px;background:#ece5cf;border-ra
 <label id=disguise hidden>Kostum <select id=role><option>Militer</option><option>Petani</option><option>Pekerja proyek</option></select></label>
 <label id=opponent hidden>Alihkan ke <select id=rival></select></label>
 <p id=warning class=tag hidden></p><details id=press><summary id=pressLabel>Kritik &amp; buzzer</summary>
-<select id=channel aria-label="Cara kritik"><option value="0">Tanpa kritik</option><option value="1">Kritik terbuka · Rp1 jt</option><option value="2">Buzzer Sagara · Rp4 jt</option></select>
+<select id=channel aria-label="Cara kritik"><option value="0">Tanpa kritik</option><option value="1">Kritik terbuka · Rp1 jt</option><option value="2">Buzzer Sagara · Rp4 jt</option><option value="3">Buzzer dukung diri sendiri · Rp4 jt</option></select>
 <div id=pressOptions hidden><select id=criticTarget aria-label="Calon yang dikritik"></select><select id=claim aria-label="Kritik"><option value="0">Mengulang agenda</option><option value="1">Mengabaikan isu warga</option><option value="2">Sibuk pencitraan</option></select>
-<p id=proof></p><p class=note>Kritik menyertai aksi hari ini. Kritik + agenda ×2, rekam video +1, agenda relevan +1. Sanggahan berhasil membalik bonus jika lawan menjawab isu (peluang 55%). Buzzer lebih kuat, tetapi berisiko terbongkar 28%. Hanya simulasi dalam game.</p></div></details>
+<p id=proof></p><p id=supportNote class=note hidden>Efek acak khusus permainan: +3 poin dukungan atau −3 jika gagal (28%). Biaya Rp4 jt.</p><p id=critiqueNote class=note>Kritik menyertai aksi hari ini. Kritik + agenda ×2, rekam video +1, agenda relevan +1. Sanggahan berhasil membalik bonus jika lawan menjawab isu (peluang 55%). Buzzer lebih kuat, tetapi berisiko terbongkar 28%. Hanya simulasi dalam game.</p></div></details>
 <details id=list><summary id=chosen></summary><div id=actions></div></details>
 <div class=row><b>Basis pasif</b><select id=base style="padding:8px;font:inherit"><option>Desa</option><option>Kota</option></select><button id=info>Statistik</button></div>
 <p id=alert class=note></p><details id=settings><summary id=config>Akting dan kamera</summary>
@@ -57,8 +57,8 @@ summary{cursor:pointer;font-weight:750;padding:10px;background:#ece5cf;border-ra
 <button id=ad>Iklankan · Rp3 jt</button>
 <div id=voices aria-live=polite style="border-left:3px solid #128375;padding-left:12px;font-size:14px;line-height:1.4;margin:12px 0"></div>
 <button class=cta id=next>Lanjut</button></section>
-<section id=end hidden><h2 id=outcome></h2><div id=tally></div><p id=report></p><details><summary>Riwayat kampanye</summary><div id=feed></div></details><button class=cta id=again>Main lagi</button></section>
+<section id=end hidden><h2 id=outcome></h2><div class=tag><b>Ucapan pembuka pemenang</b><p id=victoryLine aria-live=polite></p><p class=note id=victoryStatus></p><button id=victoryReplay type=button>Putar ucapan pemenang</button></div><div id=tally></div><p id=report></p><details><summary>Riwayat kampanye</summary><div id=feed></div></details><button class=cta id=again>Main lagi</button></section>
 <section id=notice></section>
 </div></div></main>
 <div id=help hidden><section><h2>Cara bermain</h2><p>Basis pasif memberi dukungan harian yang naik hingga empat hari berturut-turut. Desa memiliki 55% pemilih. Kota 45%. Lawan mengincar isu warga dan menyimpan dana untuk tiga hari terakhir. Pencitraan berlebihan atau kegiatan yang melenceng bisa memicu protes. Biarkan, kirim tim, atau tutup komentar dengan risiko terbongkar. Pilih satu agenda per hari. Biaya dalam juta rupiah. Aksi berturut-turut yang sama makin kurang menarik. Baca laporan warga, lalu pilih sendiri agenda atau skill. Satu masalah bisa ditanggapi dengan beberapa cara.</p><p>Centang Rekam sebelum aksi, lalu pilih sudut kamera selama kegiatan. Unggah video ke linimasa fiktif Sagara dan beli iklan jika dana cukup. Kamera hanya merekam adegan game.</p><p>Popularitas menunjukkan dukunganmu di survei tiga calon. Kedua lawan ikut kampanye setiap hari. Pemilih yang masih ragu bisa mengubah hasil akhir. Jika dana habis, lanjutkan blusukan gratis tanpa kamera sampai hari ke-12. </p><button id=close class=green>Kembali</button></section></div>
-<script src="assets/three.js"></script><script src="assets/gltfloader.js"></script><script src="assets/cast.js"></script><script src="assets/special.js"></script><script src="assets/sagara.js"></script><script src="game.js"></script></body></html>
+<script src="assets/three.js"></script><script src="assets/gltfloader.js"></script><script src="assets/cast.js"></script><script src="assets/special.js"></script><script src="assets/sagara.js"></script><script src="game.js?v=2.9"></script></body></html>

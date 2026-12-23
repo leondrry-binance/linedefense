@@ -271,7 +271,8 @@ function changeCrowd(){
 }
 function draw(){
  const active=state==='shoot',home=state==='home',t=active?Math.min(4,(performance.now()-started)/1000):time
- const a=actors.get(candidates[candidate][0])
+ const winning=state==='end'&&winnerIndex!==null,vt=Math.max(0,(performance.now()-victoryStart)/1000)
+ const shown=winning?winnerIndex:candidate,a=actors.get(candidates[shown][0])
  const elapsed=(performance.now()-started)/1000,sec=elapsed-farmDelay()
  animateProps(active,active?sec:time)
  const reply=active&&sec>=(emotion===1?10.6:5.6)&&arrivals.length>0
@@ -294,7 +295,8 @@ function draw(){
   a.dress?.(home?-1:selected===17?role():selected===18?3:-1)
   const stride=active&&sec<2.6&&[6,10].includes(selected)
   a.root.visible=true;a.root.position.set(xpos,-dip+(stride?.034*Math.abs(Math.sin(sec*4.83)):0),stride?-.6*(1-sec/2.6):0)
-  pose(a,home?(candidate===2?4:0):emotion,active&&sec<2.6,active?elapsed:time,0,speak)
+  pose(a,winning?0:home?(candidate===2?4:0):emotion,active&&sec<2.6,winning?vt:active?elapsed:time,0,winning?vt<victoryDuration:speak)
+  if(winning&&vt<1.2)a.root.position.z=-.52*(1-vt/1.2)
   if(selected===7&&!home){if(active&&elapsed<6)a.root.position.z=-1.65*(1-Math.min(elapsed/2.2,1));fieldMotion(a,active?elapsed:0)}
  }
  for(let i=0;i<2;i++){
@@ -325,6 +327,9 @@ function draw(){
   const zoom=emotion===1&&speak?Math.min(1,(sec-3)/4.8):0
   cam.position.set(h.x+(reply?.44:-.19),h.y+.07,h.z+(emotion===1&&speak?1.08-.39*zoom:signature(selected)?1.37:1.25))
   cam.lookAt(h.x,h.y-(emotion===1&&speak?.065-.045*zoom:.13),h.z)
+ }else if(winning){
+  const zoom=T.MathUtils.smoothstep(vt,1.1,3.4)
+  cam.position.set(.26*(1-zoom),1.54+.11*zoom,3.48-1.85*zoom);cam.lookAt(0,1.03+.44*zoom,0)
  }else if(state==='office'){
   cam.position.set(xpos+.16,1.43,2.86);cam.lookAt(xpos,.99,0)
  }
@@ -548,6 +553,10 @@ function settle(){
  history.push({funded,id:selected,actions,topic,reports,detail:(funded?funded.note+' · ':'')+detail+(reports.length?" · "+reports.join(" / "):""),day,name:label(selected),mood:moods[emotion],cost:price(selected)+Number(recording)+pressPlan.cost,opponents,voices,views:0})
  $('voices').innerHTML='<strong>Suara warga</strong>'+voices.map(v=>'<div style="margin-top:6px"><b>'+v.name+' · Pendukung '+v.support+'</b><br>“'+v.comment+'”</div>').join('')
  panel('review');stats();publicReaction(actions);showHit()
+ if(reports.some(s=>s.includes('Jowi (dialog fiktif)'))||candidate===0&&complaint){
+  if(candidate===0&&complaint){$('objection').textContent+='\nJowi: “'+jowiReply+'”';history.at(-1).detail+=' · Jowi: “'+jowiReply+'”'}
+  speakLocal(jowiReply)
+ }
  $('result').textContent='Hari '+day+' · '+name+' · '+(gain>=0?'+':'')+gain.toFixed(1)+' aktif · '+detail
  $('mediaTitle').textContent=recording?'Studio Sagara':'Kabar lawan'
  $('post').hidden=$('replay').hidden=$('ad').hidden=!recording
@@ -572,6 +581,21 @@ function publish(ad){
 
  stats()
 }
+const jowiReply='Yo, nggak tahu, kok nanya saya?'
+const victorySpeechLines=[jowiReply+' Terima kasih, warga Sagara.','Terima kasih, warga Sagara. Pemilihan selesai, mari mulai bekerja.','Terima kasih, warga Sagara. Mari kita mulai babak baru.']
+let winnerIndex=null,victoryStart=0,victoryDuration=6
+function speakLocal(line){
+ if(!sound||!speechEngine)return false
+ const voice=speechEngine.getVoices().find(v=>/^id(?:[-_]|$)/i.test(v.lang)&&v.localService)
+ if(!voice)return false
+ stopVoice();const u=new SpeechSynthesisUtterance(line);u.lang='id-ID';u.voice=voice;u.rate=.95;speechEngine.speak(u);return true
+}
+function playVictory(){
+ if(state!=='end'||winnerIndex===null)return
+ victoryStart=performance.now();const line=victorySpeechLines[winnerIndex]
+ $('victoryLine').textContent=who(winnerIndex)+': “'+line+'”'
+ $('victoryStatus').textContent=!sound?'Aktifkan suara untuk mendengar.':speakLocal(line)?'Narasi karakter fiktif.':'Suara Indonesia lokal belum tersedia di perangkat ini.'
+}
 function election(){
  panel('end')
  const counts=survey().map(v=>v*(.965+Math.random()*.07)),total=counts.reduce((a,b)=>a+b)
@@ -584,11 +608,13 @@ function election(){
  $('tally').innerHTML=result.map(({i,v})=>'<p class=row><b>'+candidates[i][1]+'</b>'+fmt(v)+' suara</p><div class=bar><i style="background:'+candidates[i][4]+';width:'+v/1000+'%"></i></div>').join('')
  $('report').textContent='Dana masuk '+rp(raised)+' · Biaya '+rp(capital+raised-money)+' · '+history.filter(e=>e.views).length+' unggahan · '+fmt(likes)+' interaksi. Popularitas di atas adalah survei terakhir.'
  $('feed').innerHTML=history.map(e=>'<p>Hari '+e.day+' · '+e.name+' · '+e.mood+' · '+rp(e.cost)+'<br>'+fmt(e.views)+' tayangan<br>'+e.detail+'<br>'+e.opponents.join(' / ')+'</p>'+e.voices.map(v=>'<p>'+v.name+' · Pendukung '+v.support+'<br>“'+v.comment+'”</p>').join('')).join('')
- emotion=result[0].i===candidate?0:3;selected=0;frames=[]
+ emotion=0;selected=0;frames=[];winnerIndex=result[0].i;const expected=winnerIndex
+ victoryStart=performance.now();$('victoryLine').textContent='Menyiapkan adegan pemenang…';$('victoryStatus').textContent='';$('victoryReplay').disabled=true
+ load(candidates[expected][0]).then(()=>{if(state==='end'&&winnerIndex===expected){$('victoryReplay').disabled=false;playVictory()}}).catch(()=>{if(state==='end'){$('victoryLine').textContent=who(expected)+': '+victorySpeechLines[expected];$('victoryStatus').textContent='Model tidak dapat dimuat.';$('victoryReplay').disabled=false}})
 }
 $('guide').onclick=()=>{$('help').hidden=false}
 $('close').onclick=()=>{$('help').hidden=true}
-$('run').onclick=start;$('again').onclick=home
+$('run').onclick=start;$('again').onclick=()=>{winnerIndex=null;home()};$('victoryReplay').onclick=playVictory
 $('camera').onchange=$('mood').onchange=()=>select(selected)
 $('act').onclick=shoot;$('vote').onclick=()=>{if(confirm('Akhiri kampanye dan hitung suara sekarang?'))election()}
 $('post').onclick=()=>publish(false);$('ad').onclick=()=>publish(true)
@@ -667,7 +693,7 @@ function stopVoice(){if(speechEngine)speechEngine.cancel()}
 $('sound').onclick=()=>{
  sound=!sound
  $('sound').textContent=sound?'♫ ON':'♫ OFF'
- if(!sound){stopVoice();ac?.suspend()}else unlock()
+ if(!sound){stopVoice();ac?.suspend()}else {unlock();if(state==='end'&&winnerIndex!==null)playVictory()}
 }
 document.addEventListener('pointerdown',e=>{if(e.target!==$('sound'))unlock()},{passive:true})
 document.addEventListener('keydown',unlock)
@@ -704,8 +730,8 @@ const filmLength=()=>farmDelay()*1000+(emotion===1?14500:8800)
 
 
 // Sagara's fictional press round. Only completed days can substantiate a claim.
-const channels=['Tanpa kritik','Kritik terbuka','Buzzer Sagara']
-const pressCost=[0,1,4]
+const channels=['Tanpa kritik','Kritik terbuka','Buzzer Sagara','Buzzer dukung diri']
+const pressCost=[0,1,4,4]
 const claims=['Mengulang agenda','Mengabaikan isu warga','Sibuk pencitraan']
 const who=i=>candidates[i][1]
 let incoming=[],pressPlan,pressCash
@@ -723,12 +749,14 @@ function proof(target,issue){
 }
 function readPlan(){
  const mode=+$('channel').value,target=+$('criticTarget').value,issue=+$('claim').value
- return {from:candidate,target,issue,mode,cost:pressCost[mode]}
+ return {from:candidate,target:mode===3?candidate:target,issue,mode,cost:pressCost[mode]}
 }
 function previewPress(){
- const p=readPlan()
+ const p=readPlan(),self=p.mode===3
  $('pressLabel').textContent=p.mode?channels[p.mode]+' → '+who(p.target)+' · '+rp(p.cost):'Kritik & buzzer'
- $('proof').textContent=proof(p.target,p.issue)||'Belum ada bukti dalam 3 hari terakhir. Kritik bisa berbalik.'
+ $('criticTarget').hidden=self;$('claim').hidden=self;$('critiqueNote').hidden=self
+ $('proof').textContent=self?'Dukungan diri sendiri: bonus atau pengurangan poin game.':proof(p.target,p.issue)||'Belum ada bukti dalam 3 hari terakhir. Kritik bisa berbalik.'
+ $('supportNote').hidden=!self
  $('pressOptions').hidden=!p.mode
 }
 function pressMorning(){
@@ -832,6 +860,13 @@ function pressRound(actions){
  clearHits()
  for(const a of pressPlan.mode?[pressPlan,...incoming]:incoming){
   const {from,target,mode,issue}=a
+  if(mode===3){
+   const before=survey()[from],fail=Math.random()<.28
+   for(const row of zones)row[from]=Math.max(4,row[from]+(fail?-3:3))
+   const delta=survey()[from]-before
+   reports.push(who(from)+' · Buzzer dukung diri sendiri · '+(fail?'FAIL':'SUCCESS')+'\nSurvei '+(delta>=0?'+':'')+delta.toFixed(2)+' poin persentase')
+   continue
+  }
   if(from!==candidate)pressCash[from]-=pressCost[mode]
   const evidence=proof(target,issue)
   const exposed=mode===2&&Math.random()<.28
@@ -855,6 +890,8 @@ function pressRound(actions){
   reports.push(who(from)+' → '+who(target)+' · '+channels[mode]+' · COMBO ×'+chain+' · '+(fail?'FAIL':'SUCCESS')+'\n'+claims[issue]+' — '+reason+(evidence?' · '+evidence:'')+'\nSurvei (poin persentase) '+change(from)+' / '+change(target))
  }
  $('pressNews').hidden=!reports.length
+ const jowiCritic=(pressPlan.mode&&pressPlan.mode!==3&&pressPlan.target===0)||incoming.some(a=>a.target===0)
+ if(jowiCritic)reports.push('Jowi (dialog fiktif): “'+jowiReply+'”')
  $('pressNews').textContent=reports.join('\n\n')
  return reports
 }
