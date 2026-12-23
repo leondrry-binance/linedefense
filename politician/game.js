@@ -24,8 +24,35 @@ tasks.push(
 )
 tasks.push(['Makan gratis',6,7,'Dapur warga','Uji makan siang dengan dapur lokal.',0],['Sekolah gratis',7,8,'Balai belajar','Buka kelas tanpa pungutan.',0])
 tasks.push(...skills)
-const localIssue=i=>i<8||i>=14?i:8+2*Math.floor((i-8)/2)
-const relevant=i=>localIssue(i)===localIssue(topic)
+// A report describes the problem. The player decides what to do.
+const cases=[
+ ['Air tak kunjung surut','Hujan reda sejak subuh, tapi air di Gang Timur masih setinggi lutut. Dari mulut saluran terdengar air tertahan.',{
+  4:'Jowi menemukan sumbatan di tikungan saluran. Tim kota kini tahu bagian mana yang perlu dibersihkan.',
+  5:'Sampah di mulut saluran terangkat. Aliran mulai lancar, tetapi gang masih tergenang.',
+  2:'Keluarga yang terjebak mendapat bahan pokok. Penyebab banjir masih harus dicari.',
+  6:'Bekas luapan di tepi kali membantu petugas melacak arah air.',
+  9:'Pengungsi mendapat air bersih sementara sumur mereka terendam.'}],
+ ['Harga beras melonjak','Harga beras naik dua kali dalam sepekan. Beberapa keluarga mulai mengurangi porsi makan.',{
+  2:'Persediaan beras keluarga bertambah untuk beberapa hari.',14:'Dapur warga menyediakan makan siang bagi keluarga terdampak.',7:'Petani menjelaskan mengapa pasokan beras menipis.',8:'Keluhan warga membantu mendata keluarga yang paling terdesak.'}],
+ ['Bengkel sepi pesanan','Tiga bengkel kehilangan pelanggan. Murid magang khawatir tak punya tempat bekerja setelah lulus.',{
+  3:'Pemilik bengkel mendapat kesempatan menawarkan suku cadang lokal.',15:'Kelas tanpa biaya memberi mekanik muda kesempatan belajar.',0:'Pemilik bengkel menyampaikan kebutuhan mereka langsung kepada calon.'}],
+ ['Panen terancam gagal','Sawah di ujung desa mengering padahal air di hulu melimpah. Petani curiga ada penyumbatan.',{
+  7:'Petani menunjukkan petak sawah yang tak teraliri air.',4:'Jowi menemukan endapan lumpur di saluran irigasi bawah jalan.',6:'Penelusuran kali memperlihatkan lokasi aliran yang menyempit.',5:'Sampah di pintu irigasi terangkat.'}],
+ ['Antrean di keran umum','Air sumur berubah keruh. Warga harus mengantre dua jam sebelum berangkat kerja.',{
+  8:'Warga menandai sumur yang tercemar pada peta kampung.',9:'Tandon terisi dan antrean berkurang sementara.',6:'Pemeriksaan kali memberi petunjuk sumber pencemaran.',4:'Jowi menemukan aliran limbah di saluran dekat sumur. Air masih perlu diuji.'}],
+ ['Gang gelap selepas magrib','Dua lampu jalan rusak. Pedagang yang pulang malam harus memutar jauh.',{
+  10:'Warga pulang ditemani regu ronda. Lampu masih rusak.',11:'Gang kembali terang dan pedagang bisa melewati jalur biasa.',1:'Petunjuk jalur alternatif terpasang, tetapi gang tetap gelap.'}],
+ ['Bangku kelas kosong','Buku pelajaran makin mahal. Sejumlah anak terpaksa belajar bergantian di rumah.',{
+  12:'Relawan membuka sesi belajar bersama.',13:'Anak-anak kini bisa meminjam buku.',15:'Kelas gratis mengurangi beban keluarga.',2:'Bantuan meringankan pengeluaran keluarga, meski buku masih kurang.'}],
+ ['Anak datang tanpa sarapan','Guru melaporkan murid sulit berkonsentrasi sampai siang karena belum makan.',{
+  14:'Murid mendapat makanan sebelum pelajaran berikutnya.',2:'Paket pangan membantu keluarga menyiapkan sarapan.',8:'Orang tua menyampaikan kendala biaya makan sehari-hari.'}],
+ ['Kali berbau menyengat','Sejak pasar dibuka, sampah menumpuk di bantaran dan ikan mulai mati.',{
+  6:'Lokasi pencemaran berhasil dipetakan.',5:'Sampah di bantaran berkurang. Kualitas air belum pulih.',4:'Jowi menelusuri saluran pasar dan menemukan jalur limbah menuju kali.',9:'Warga memperoleh pasokan air sementara.'}],
+ ['Janji tanpa bukti','Warga mempertanyakan janji para calon setelah banyak acara seremonial tanpa tindak lanjut.',{
+  8:'Warga menyusun daftar janji yang harus ditagih.',20:'Rival diminta menjelaskan rekam jejaknya. Warga juga menunggu jawaban Wowi.',11:'Lampu yang sudah menyala memberi warga bukti kerja nyata.',13:'Rak buku terisi dan bisa diperiksa langsung oleh warga.'}]
+]
+const relevant=(i,id=topic)=>cases[id][2][i]!==undefined
+const reasonForDrain=()=>relevant(4)?cases[topic][1]:'Saluran Timur dilaporkan mampet. Pemeriksaan ini terpisah dari persoalan utama hari ini.'
 const moods=['Tenang','Menangis','Sedih','Kecewa','Marah']
 const stage=$('stage'),canvas=$('screen'),r=new T.WebGLRenderer({canvas,antialias:true,preserveDrawingBuffer:true})
 r.setPixelRatio(Math.min(devicePixelRatio,1.35));r.outputEncoding=T.sRGBEncoding
@@ -249,8 +276,8 @@ function draw(){
  const reply=active&&sec>=(emotion===1?10.6:5.6)&&arrivals.length>0
  const speak=active&&sec>=(emotion===1?3:2.6)&&!reply&&(emotion!==1||sec<10.6)
  if(active){
- const line=signature(selected)?[speech(),reasons[selected][1]]:selected===3?['Mobil lokal harus membuka pekerjaan di Sagara.','Bengkel kecil bisa ikut memasok suku cadang?']:selected===14?['Dapur warga akan memasak makan siang gratis.','Bagaimana menjaga kualitas makanan setiap hari?']:selected===15?['Kelas ini gratis, tanpa uang pendaftaran.','Kalau seragam dan buku, siapa yang menanggung?']:['Hari ini saya turun langsung. '+tasks[selected][4],reasons[selected][1]]
- $('story').textContent=emotion===1?narrate(sec):reply?'Warga · '+line[1]:speak?candidates[candidate][1]+' · '+line[0]:tasks[selected][4]
+ const line=selected===4?['Dari atas, titik sumbatannya tidak kelihatan. Saya periksa langsung.',relevant(4)?'Sudah ketemu sumbernya? Kapan bisa ditangani?':'Lalu bagaimana dengan keluhan kami tadi?']:signature(selected)?[speech(),reasons[selected][1]]:selected===3?['Mobil lokal harus membuka pekerjaan di Sagara.','Bengkel kecil bisa ikut memasok suku cadang?']:selected===14?['Dapur warga akan memasak makan siang gratis.','Bagaimana menjaga kualitas makanan setiap hari?']:selected===15?['Kelas ini gratis, tanpa uang pendaftaran.','Kalau seragam dan buku, siapa yang menanggung?']:['Hari ini saya turun langsung. '+tasks[selected][4],reasons[selected][1]]
+ $('story').textContent=emotion===1?narrate(sec):reply?'Warga · '+line[1]:speak?candidates[candidate][1]+' · '+line[0]:selected===4?reasonForDrain():tasks[selected][4]
  }
  for(const actor of actors.values())actor.root.visible=false
  groups.forEach((o,i)=>o.visible=!home&&i===selected)
@@ -347,7 +374,7 @@ function description(p){
 }
 function issue(menu){
  // Fictional agenda weights only. No voter intelligence or persuasion scores.
- const weights=menu.map(i=>1+([2,7,9,14].includes(i)?population.poverty/25:[12,13,15].includes(i)?population.poverty/50:0))
+ const weights=menu.map(i=>1+([1,3,4,7].includes(i)?population.poverty/25:i===6?population.poverty/50:0))
  let n=Math.random()*weights.reduce((a,b)=>a+b)
  return menu[weights.findIndex(w=>(n-=w)<0)]??menu[0]
 }
@@ -374,33 +401,38 @@ function select(i){
  if(signature(i))$('mood').selectedIndex=tasks[i][5]
  
  $('list').open=false
- $('chosen').textContent='Agenda · '+label(i)
+ $('chosen').textContent=i<0?'Pilih agenda hari ini':'Agenda · '+label(i)
  $('config').textContent=moods[$('mood').selectedIndex]+' · Kamera '+($('camera').checked?'ON':'OFF')
  const z=$('base').selectedIndex
  $('alert').textContent='Hari '+(prior===z?stay+1:1)+' di basis'+(block<0?' · Dukungan tumbuh sampai hari 4':' · '+candidates[enemy][1]+' menggelar acara tandingan di '+(block?'kota':'desa')+'. Ikuti isu warga agar tidak kehilangan perhatian.')
  selected=i;emotion=$('mood').selectedIndex
  banner.write('PILIH '+candidates[candidate][1].toUpperCase()+' ★',candidates[candidate][4])
- $('place').textContent=tasks[i][3].toUpperCase()
+ $('place').textContent=i<0?'KOTA SAGARA':tasks[i][3].toUpperCase()
  draw()
  Array.from($('actions').querySelectorAll('button')).forEach((b,j)=>{
   b.innerHTML=tasks[j][0]+'<small>'+(price(j)?rp(price(j)):'Gratis')+' · '+(counts[j]?'Sudah '+counts[j]+'×':'Baru')+'</small>'
   b.classList.toggle('selected',i===j);b.disabled=price(j)>money;b.hidden=signature(j)
  })
+ if(i<0){
+  $('act').disabled=true;$('act').textContent='Pilih agenda atau skill'
+  $('effect').textContent='Tentukan sendiri tanggapanmu terhadap laporan warga.'
+  return
+ }
  $('act').disabled=bill()>money
  $('act').textContent=bill()>money?'Dana kurang':'Jalankan aksi · '+(bill()?rp(bill()):'Gratis')
- $('effect').textContent=(i>=8?tasks[i][3]+' · ':'')+tasks[i][4]+(counts[i]?' Warga mulai bosan.':'')+(emotion&&emotion===lastMood?' Akting berulang kurang meyakinkan.':'')
+ $('effect').textContent=(i>=8?tasks[i][3]+' · ':'')+(i===4?'Jowi ingin mencari letak sumbatan yang tidak terlihat dari jalan. '+(relevant(4)?'':'Ini laporan terpisah dari Saluran Timur.'):tasks[i][4])+(counts[i]?' Warga mulai bosan.':'')+(emotion&&emotion===lastMood?' Akting berulang kurang meyakinkan.':'')
 }
 function office(){
  panel('office');stats()
  enemy=(candidate+1+day%2)%3;block=day%3===0?Math.floor(Math.random()*2):-1
  skillMenu();pressMorning()
- const menu=pools(candidate).filter(allowed)
+ const menu=cases.map((_,id)=>id).filter(id=>id!==history.at(-1)?.topic)
  topic=issue(menu)
- $('kicker').textContent='Warga ingin melihat';$('title').textContent=tasks[topic][0]
+ $('kicker').textContent='Laporan warga · Hari '+day;$('title').textContent=cases[topic][0];$('problem').textContent=cases[topic][1]
  $('budget').textContent='Survei hari '+day
  $('camera').checked=false;$('mood').selectedIndex=0
  litter.forEach(o=>o.visible=true)
- select(price(topic)<=money?topic:8)
+ select(-1)
 }
 function start(){
  pressCash=[16,16,16]
@@ -410,7 +442,7 @@ function start(){
  office()
 }
 function shoot(){
- if(state!=='office'||!allowed(selected)||bill()>money)return
+ if(state!=='office'||selected<0||!allowed(selected)||bill()>money)return
  pressPlan=readPlan();money-=bill();recording=$('camera').checked;frames=[];posted=advertised=false
  unlock();spoken=-1;storyboard=sceneText();beat=0
  panel('shoot');stats();started=performance.now();angle=0
@@ -455,7 +487,7 @@ function citizenVoices(actions){
   let comment=reasons[action][(day+k+action)%2]
   if(i===candidate&&emotion&&lastMood===emotion)comment='Kemarin juga begitu. Saya mulai ragu ekspresinya tulus.'
   else if(i===candidate&&counts[action]>1)comment='Saya masih mendukung, tapi ingin lihat kegiatan lain juga.'
-  else if(relevant(action))comment='Ini yang kami minta. '+reasons[action][0]
+  else if(relevant(action))comment=cases[topic][2][action]
   return {name,support:candidates[i][1],comment}
  })
 }
@@ -470,7 +502,8 @@ function settle(){
  stay=prior===z?stay+1:1;prior=z
  const passive=.8*Math.min(stay,4)
  const incident=candidate===2?wowiDay():null
- const detail=(incident?incident+' · ':'')+(event?event.note+' · ':'')+(z?'Kota':'Desa')+' +'+passive.toFixed(1)+' pasif'+(block>=0?' · Acara tandingan '+(block?'kota':'desa'):'')
+ const response=cases[topic][2][selected]||(selected===4?'Sumbatan di Saluran Timur ditemukan, tetapi keluhan utama belum ditangani.':'Warga masih menunggu tanggapan atas laporan mereka.')
+ const detail=cases[topic][0]+' — '+response+' · '+(incident?incident+' · ':'')+(event?event.note+' · ':'')+(z?'Kota':'Desa')+' +'+passive.toFixed(1)+' pasif'+(block>=0?' · Acara tandingan '+(block?'kota':'desa'):'')
  for(let k=0;k<2;k++){
   const local=selected===17?([ -1,0,1 ][role()]):[7,8,9,12,13,14].includes(selected)?0:[1,3,4,5,10,11].includes(selected)?1:-1
   zones[k][candidate]+=gain*(local<0?1:k===local?1.35:.65)*(k===block&&!relevant(selected)&&!(selected===17&&role()===0)?.52:1)+(k===z?passive:0)
@@ -657,7 +690,7 @@ function proof(target,issue){
  const recent=history.slice(-3)
  const ids=recent.map(e=>e.actions[target])
  const repeat=ids.find((a,i)=>ids.indexOf(a)!==i)
- const misses=recent.filter(e=>localIssue(e.actions[target])!==localIssue(e.topic))
+ const misses=recent.filter(e=>!relevant(e.actions[target],e.topic))
  const publicity=ids.filter(i=>[0,1,16,17,18,19,20].includes(i))
  return [
   repeat!==undefined?tasks[repeat][0]+' dilakukan berulang':'',
