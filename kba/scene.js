@@ -88,7 +88,7 @@ K.jalan=function(c,R,i,o){o=o||{};const u=ukur(c),B=c.bones,w=R.amt[i],rn=R.lari
 
 const T=THREE,scene=new T.Scene(),cam=new T.PerspectiveCamera(41,1,.04,60),renderer=new T.WebGLRenderer({antialias:true}),main=document.querySelector('main')
 main.prepend(renderer.domElement);renderer.outputEncoding=T.sRGBEncoding
-function resize(){let x=main.clientWidth,y=main.clientHeight;renderer.setPixelRatio(Math.min(devicePixelRatio,1.4));renderer.setSize(x,y,false);cam.aspect=x/y;cam.updateProjectionMatrix()}
+function resize(){let x=main.clientWidth,y=main.clientHeight;renderer.setPixelRatio(Math.min(devicePixelRatio,1.2));renderer.setSize(x,y,false);cam.aspect=x/y;cam.updateProjectionMatrix()}
 resize();window.onresize=resize
 scene.background=new T.Color(0x224449);scene.fog=new T.FogExp2(0x224449,.11)
 const sky=new T.HemisphereLight(0xc9eeff,0x826958,1.1),lamp=new T.PointLight(0xffac57,2.5,6),rim=new T.DirectionalLight(0xa7edff,1.8)
@@ -121,7 +121,7 @@ for(let j=0;j<18;j++){let x=j*.2-1.7;part(grave,0x3d3021,x,3.5,-2,.03,1.5+Math.s
 const ring=part(grave,0xffcb43,.38,.18,.4,1,1,1,new T.TorusGeometry(.085,.017,8,32),true)
 let models={},current=-1,focus=1.32,dist=2.5,cut=0
 window.deliver=async(name,data)=>{
-const bytes=await new Response(new Blob([Uint8Array.from(atob(data),c=>c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
+const bytes=await new Response(new Blob([Uint8Array.fromBase64?Uint8Array.fromBase64(data):Uint8Array.from(atob(data),c=>c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
 new GLTFLoader().parse(bytes,'',({scene:g})=>{
 let root=new T.Group(),box=new T.Box3().setFromObject(g,true),mid=box.getCenter(new T.Vector3()),bones={},rest={}
 g.scale.setScalar(1.78/(box.max.y-box.min.y));g.position.set(-mid.x,-box.min.y,-mid.z).multiplyScalar(g.scale.x);root.add(g)
@@ -167,7 +167,7 @@ function fetchActor(i){
  if(i<0||models[i])return
  models[i]={}
  const script=document.createElement('script')
- script.src=cast[i]+'.js'
+ script.src='lite_'+cast[i]+'.js'
  script.onerror=()=>{delete models[i]}
  document.head.append(script)
 }
@@ -197,8 +197,8 @@ function show(ch,who,id,n='intro'){
  if(turn!==token)return
  const elapsed=performance.now()-start
  const loaded=models[current]?.root&&(partner<0||models[partner]?.root)
- if((!loaded&&elapsed<12000)||(caption&&elapsed<850)){
- if(elapsed>900&&!caption&&change)veil.textContent='Menyiapkan adegan…'
+ if((!loaded&&elapsed<45000)||(caption&&elapsed<850)){
+ if(elapsed>900&&!caption)veil.textContent='Menyiapkan adegan…'
  return setTimeout(wait,45)
  }
  if(!models[current]?.root){veil.textContent='Ketuk untuk memuat ulang adegan';veil.onclick=()=>{veil.onclick=null;delete models[current];show(ch,who,id,n)};return}
@@ -241,7 +241,8 @@ if(beat==='self'){current=0;action='pickup'}
 if(beat==='debt'||beat===314){current=8;partner=6}
 if(beat==='lost'){current=0;partner=6}
 if(beat==='song'){current=0;partner=1;action='walk'}
-if(id===104||id===209||id===207)fetchActor(id===104?2:6)
+if(id===104)fetchActor(2)
+if(id===207&&state.n==='grave')fetchActor(6)
 if(id===112||id===307){fetchActor(7);fetchActor(8)}
 fetchActor(current);fetchActor(partner)
 focus=id&&who!=='narator'?1.38:1.13;dist=id&&who!=='narator'?1.72:2.85;cut=performance.now()

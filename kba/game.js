@@ -23,11 +23,25 @@ const visits=[
 ['Gatot',[],'Kamu menemani Gatot memperbaiki senter. “Kalau aku mulai panik, tarik tanganku, Win.”',1,0],
 ['Siti',[],'Siti mengikat kain di sepanjang jalur pulang. Ia pernah melihat Harun meninggalkan cincin di sana.',0,1]]
 function button(label,fn){const b=document.createElement('button');b.textContent=label;b.onclick=()=>{if(!el('veil').classList.contains('busy'))fn()};el('opts').append(b)}
-function play(id){audio.pause();if(id){audio.src=id+'.wav';if(!muted)audio.play().catch(()=>{})}else audio.removeAttribute('src')}
+function play(id){audio.pause();if(id){audio.src=id+'.mp3';if(!muted)audio.play().catch(()=>{})}else audio.removeAttribute('src')}
 el('sound').onclick=()=>{muted=!muted;el('sound').textContent=muted?'Suara OFF':'Suara ON';if(muted)audio.pause();else if(audio.hasAttribute('src'))audio.play().catch(()=>{})}
 function persist(){try{localStorage.setItem(key,JSON.stringify(state))}catch{}}
 function go(n,msg='',g=0,p=0){state.g+=g;state.p+=p;state.n=n==='check'?(state.g>=2&&state.p>=2&&state.v.includes(2)?'safe':'doubt'):n;state.i=0;state.msg=msg;render()}
+let engine
+function openEngine(){
+ const cover=el('cover'),mask=el('veil')
+ mask.textContent='Memasuki kampung…';mask.classList.add('busy')
+ const files=['dialog.js','three.js','gltfloader.js','scene.js?v=lite4']
+ engine=Promise.all(files.map(src=>new Promise((resolve,reject)=>{
+  const script=document.createElement('script')
+  script.async=false;script.src=src;script.onload=resolve;script.onerror=reject;document.head.append(script)
+ }))).then(()=>{
+  renderer.domElement.onclick=()=>{const b=el('opts').firstElementChild;if(b?.textContent.startsWith('Lanjut '))b.click()}
+  cover.remove();render()
+ }).catch(()=>{mask.textContent='Koneksi terputus · Ketuk untuk mencoba lagi';mask.onclick=()=>location.reload()})
+}
 function render(){
+ if(!engine){persist();openEngine();return}
 persist()
 const {n,i,v,g,p}=state,visit=n.startsWith('v')?visits[+n[1]]:null
 let [ch,seq,body,choices,end]=visit?[3,visit[1],visit[2],[[v.length===2?'Berangkat ke makam':'Pilih kegiatan sore',v.length===2?'grave':'day']]]:nodes[n]
@@ -52,6 +66,4 @@ el('who').textContent='KBA   /   Cerita interaktif'
 el('title').innerHTML='Misteri<br>Pesugihan'
 el('story').textContent='Tiga warga hilang. Kamu adalah Erwin. Bisakah kamu membawa Gatot pulang sebelum penunggu memilih tumbal keempat?'
 try{let old=JSON.parse(localStorage.getItem(key));if(old)button('Lanjutkan cerita',()=>{state=old;render()})}catch{}
-button('Mulai cerita',start);show(0,'gatot')
-
-renderer.domElement.onclick=()=>{const b=el('opts').firstElementChild;if(b?.textContent.startsWith('Lanjut '))b.click()}
+button('Mulai cerita',start)
