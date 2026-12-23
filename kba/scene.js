@@ -140,23 +140,110 @@ models[i]={root,bones,rest,name,sc:g,rot(n,x=0,y=0,z=0){
 root.visible=false;scene.add(root)
 })}
 let shot,partner,action,ready=false
-function show(ch,who,id){
+
+const desk=new T.Group(),book=new T.Group(),leaf=new T.Group(),torch=new T.Group(),cloth=new T.Group()
+scene.add(desk,torch,cloth);desk.add(book);book.add(leaf)
+part(desk,0x522718,0,.97,.42,1.64,.09,.55)
+for(let x of [-.68,.68])part(desk,0x321913,x,.46,.45,.09,.95,.09)
+book.position.set(0,1.065,.39);book.rotation.x=.24
+part(book,0x341710,0,0,0,.69,.045,.4)
+for(let sign of [-1,1]){
+ part(book,0xe3bf81,sign*.16,.032,0,.312,.022,.37)
+ for(let j=0;j<7;j++)part(book,0x543820,sign*.16,.045,j*.038-.12,.21+.035*Math.sin(j),.002,.009)
+}
+part(leaf,0xe3bf81,.158,.05,0,.308,.008,.36)
+for(let j=0;j<6;j++)part(leaf,0x47311d,.16,.056,j*.041-.12,.21,.002,.008)
+const stamp=part(book,0xbf1922,-.15,.052,.032,1,1,1,new T.TorusGeometry(.048,.006,6,28))
+stamp.rotation.x=Math.PI/2
+part(torch,0x252624,0,0,0,.047,.047,.21,orb)
+part(torch,0xffc54d,0,0,.1,.063,.063,.05,orb)
+const beam=part(torch,0xfff4ab,0,0,.14,.05,.05,.024,orb,true)
+part(cloth,0x452619,0,-.39,0,.065,1.46,.065)
+for(let i=0;i<2;i++)part(cloth,0xd33724,.085,i*.045,0,.33,.05,.072).rotation.z=i?.22:-.35
+cloth.position.set(.11,1.2,.38)
+const veil=document.getElementById('veil')
+let beat='',previous=-1,freeze=false,turn=0,deadline=0,wide=false
+function fetchActor(i){
+ if(i<0||models[i])return
+ models[i]={}
+ const script=document.createElement('script')
+ script.src=cast[i]+'.js'
+ script.onerror=()=>{delete models[i]}
+ document.head.append(script)
+}
+function show(ch,who,id,n='intro'){
+ const token=++turn,change=ch!==previous,first=previous<0
+ const caption=change?({1:'Rumah Juragan Harun',2:previous===1?'Keesokan pagi\nBalai Desa · 08.00':'Balai Desa',3:'Kampung Bukit Angker',4:'Tengah malam\nMakam Bukit',5:'Di bawah beringin',6:'Fajar menyingsing\nRumah Harun · 06.10'})[ch]:''
+ previous=ch
+ if(!change&&!first){
+  const still=document.createElement('canvas')
+  still.width=renderer.domElement.width;still.height=renderer.domElement.height
+  renderer.render(scene,cam)
+  still.getContext('2d').drawImage(renderer.domElement,0,0)
+  still.style.zIndex='0'
+  veil.replaceChildren(still)
+ }
+ freeze=true
+ audio.pause()
+ if(change)veil.textContent=caption||''
+ veil.style.transitionDuration=change?'.38s':'0s'
+ veil.classList.add('busy')
+ const delay=first?0:change?390:0
+ setTimeout(()=>{
+ if(turn!==token)return
+ stage(ch,who,id,n)
+ const start=performance.now()
+ function wait(){
+ if(turn!==token)return
+ const elapsed=performance.now()-start
+ const loaded=models[current]?.root&&(partner<0||models[partner]?.root)
+ if((!loaded&&elapsed<12000)||(caption&&elapsed<850)){
+ if(elapsed>900&&!caption&&change)veil.textContent='Menyiapkan adegan…'
+ return setTimeout(wait,45)
+ }
+ if(!models[current]?.root){veil.textContent='Ketuk untuk memuat ulang adegan';veil.onclick=()=>{veil.onclick=null;delete models[current];show(ch,who,id,n)};return}
+ freeze=false;ready=false
+ requestAnimationFrame(()=>{if(token!==turn)return;veil.style.transitionDuration=change?'.5s':'.32s';veil.classList.remove('busy');play(id)})
+ }
+ wait()
+ },delay)
+}
+function stage(ch,who,id,n){
+ beat=id||n
+ desk.visible=[107,108,'siti','chief',201,202,203,'v0','v1'].includes(beat)
+ book.visible=beat!=='v1';torch.visible=beat==='v1';cloth.visible=['v2','safe'].includes(beat)
+ stamp.visible=beat==='chief'||beat===108
+ wide=desk.visible||cloth.visible||['house','grave','tree','ring','doubt','debt',308,314,113,208,307].includes(beat)
+
 shot=id;ready=false
 action=[101,105,207].includes(id)?'walk':[301].includes(id)?'run':id===304?'pickup':'talk'
 
 let morning=[2,3,6].includes(ch)
 hut.visible=[1,2,3,6].includes(ch);grave.visible=[4,5].includes(ch);ring.visible=ch===5
 sky.intensity=morning?2:1;scene.background.setHex(morning?0xd5b486:0x214048);scene.fog.color.copy(scene.background)
-current=({erwin:morning?7:0,gatot:morning?8:1,siti:2,harun:3,haryono:4,mbah:5,pocong:6,lagu:0,narator:ch===6?1:0})[who]
+current=({erwin:morning?7:0,gatot:morning?8:1,siti:2,harun:3,haryono:4,mbah:5,pocong:6,lagu:0,narator:ch===6?8:morning?7:0})[who]
 partner=current===6||!id||id===105||action==='pickup'?-1:current===(morning?7:0)?(morning?8:1):(morning?7:0)
 if(id===105)current=2
 if(action==='run'||id===207)current=id===211?1:0
 if(id===306)partner=1
 if(action==='run'||id===207)partner=1-current
-const lead=current;for(let current of [lead,partner]){
-if(current<0)continue
-if(!models[current]){models[current]={};let s=document.createElement('script');s.src=cast[current]+'.js';document.head.append(s)}
-}
+if([201,202,203,308].includes(id))partner=current===7?8:7
+if(id===201){current=7;partner=8}
+if(beat===106||beat==='siti'){current=2;partner=0;if(id===106){current=0;partner=2}}
+if(beat==='chief'){current=4;partner=0}
+if(beat==='house'||beat===113){current=1;partner=3}
+if(beat==='grave'||beat==='tree'||beat==='ring'||beat==='doubt'){current=1;partner=0}
+if(beat==='warn'||beat==='safe'){current=0;partner=1;action=beat==='warn'?'run':'walk'}
+if(beat==='v2'){hut.visible=false;current=2;partner=7}
+if(beat==='v1'){current=8;partner=7}
+if(beat==='v0'){current=7;partner=5}
+if(beat==='self'){current=0;action='pickup'}
+if(beat==='debt'||beat===314){current=8;partner=6}
+if(beat==='lost'){current=0;partner=6}
+if(beat==='song'){current=0;partner=1;action='walk'}
+if(id===104||id===209||id===207)fetchActor(id===104?2:6)
+if(id===112||id===307){fetchActor(7);fetchActor(8)}
+fetchActor(current);fetchActor(partner)
 focus=id&&who!=='narator'?1.38:1.13;dist=id&&who!=='narator'?1.72:2.85;cut=performance.now()
 }
 
@@ -165,10 +252,10 @@ function plan(c,side){
  const FPS=60,N=361,run=action==='run',move=run||action==='walk'
  const distance=move?(run?5.7:shot===105?2.6:3.3):0
  const duration=run?2.45:3.4
- const x=side*(move?.34:.48),face=move?0:-side*.62
+ const x=side*(move?.34:wide?.355:.48),face=move?0:-side*.62
  const pos=Array.from({length:N},(_,i)=>{
   let u=Math.min(1,i/FPS/duration)
-  return [x,-distance*(1-u+.085*Math.sin(2*Math.PI*u))]})
+  return [x,(beat==='house'&&c.name.startsWith('gatot')?-.34*smooth(i/90):0)-distance*(1-u+.085*Math.sin(2*Math.PI*u))]})
  const hd=Array(N).fill(face)
  const gaya=c.name.startsWith('gatot')?'gatot':c.name.startsWith('erwin')?'erwin':'umum'
  c.track={pos,face,R:KBA.rencanaLangkah(c,{FPS,N,pos,hd,gaya,langkah:shot===105?.8:1,kakiAwal:side>0?1:0})}
@@ -186,10 +273,25 @@ function pose(c,dt,t,lead){
  c.rot('upperarm_r',-.24*j-.48*lift-.42*fear,0,.23*lift)
  c.rot('lowerarm_r',-.12-.12*j-1.14*lift-.85*fear,0,.55*lift)
  c.rot('lowerarm_l',-.2-(talk?.55+.28*Math.sin(t*3):0)-.75*fear)
+ const reach=smooth(dt/.9),pulse=Math.sin(dt*2.4)
+ if(desk.visible||beat==='v2'){
+  const side=face>0?'l':'r'
+  c.rot('head',.35*reach+.04*pulse,.09*pulse)
+  c.rot('spine_02',.16*reach)
+  if(lead)c.rot('upperarm_'+side,-.5*reach,0,face>0?.19:-.19)
+  if(lead)c.rot('lowerarm_'+side,-(.38+.16*pulse)*reach,0,0)
+ }
+ if(lead&&['grave','doubt','debt',314].includes(beat))c.rot('head',.06,beat==='doubt'?.42*Math.sin(dt*5):-.84*reach)
+ if(lead&&['ring','tree',308,307].includes(beat)){
+  c.rot('head',.35*reach,0,0)
+  c.rot('upperarm_r',-.53*reach,0,.16)
+  c.rot('lowerarm_r',beat==='tree'?-.27:-1.17*reach,0,.23)
+ }
  KBA.jalan(c,R,i,{jongkok:.51*j})
  c.root.updateMatrixWorld(true)
 }
 function tick(now){
+ if(freeze){requestAnimationFrame(tick);return}
  const m=models[current],other=models[partner],t=now/1000
  if(!ready&&m?.root){
   ready=true;cut=now
@@ -199,24 +301,31 @@ function tick(now){
  }
  let dt=(now-cut)/1000
  if(ready){
- if(current===6)m.root.position.y=.1*Math.abs(Math.sin(5*t))
+ if(current===6)m.root.position.set(0,.1*Math.abs(Math.sin(5*t)),-1.5+1.5*smooth(dt/2))
  else pose(m,dt,t,true)
- if(other?.root){if(!other.root.visible){plan(other,[1,3,5,8].includes(current)?-1:1);other.root.visible=true}pose(other,dt,t,false)}
+ if(other?.root&&partner===6){other.root.visible=true;other.root.position.set(-.44,.08*Math.abs(Math.sin(t*5)),-2.3+1.45*smooth(dt/3))}
+ else if(other?.root){if(!other.root.visible){plan(other,[1,3,5,8].includes(current)?-1:1);other.root.visible=true}pose(other,dt,t,false)}
+ leaf.rotation.z=3.08*smooth((dt-.5)/1.6)
+ stamp.scale.setScalar(smooth(dt/1.6))
+ cloth.rotation.y=.18*Math.sin(dt*3);cloth.scale.x=beat==='safe'?1:.05+.95*smooth(dt/2)
+ torch.position.set(.12,1.08,.39);torch.rotation.y=.6*Math.sin(dt*2);beam.visible=dt>1.6||Math.sin(dt*18)>0
  const move=action==='walk'||action==='run',pickup=action==='pickup'
  let x=m.root.position.x,z=m.root.position.z
- ring.visible=grave.visible&&[302,303,304,305,306,307].includes(shot)
+ ring.visible=[302,303,304,305,306,307,308,314,"tree","ring","self","debt"].includes(beat)
  ring.position.set(-.18,.075,.43);ring.scale.setScalar(pickup?.38:.33)
- if(pickup||[305,306,307].includes(shot)){
- const hand=models[1]?.bones?.index_01_r
- if(hand&&models[1].root.visible)ring.position.lerp(hand.getWorldPosition(new T.Vector3()),pickup?smooth((dt-.92)/.25):1)
+ if(ring.visible&&![302,303,"tree"].includes(beat)){
+ const owner=models[beat==="self"?0:current===8?8:1],hand=owner?.bones?.index_01_r
+ if(hand&&owner.root.visible)ring.position.lerp(hand.getWorldPosition(new T.Vector3()),pickup?smooth((dt-.92)/.25):1)
  else ring.visible=false
  }
  let dip=pickup?smooth(dt)*(1-smooth((dt-1.2)/1.1)):0
  let cx=move?0:x*.81,cy=move?.52:pickup?.86-.43*dip:focus-.17
- cam.position.set(cx+(pickup?-1.15:.12*Math.sin(t*.36)),move?1.08:1.55-dip*.68,z+(move?4.42:pickup?2.65:dist)+.25*Math.exp(-dt*1.6))
+ let frame=wide&&!move?smooth(dt/2.5):0
+ if(wide&&!move){cx=.07*x*frame;cy=1.07-.085*frame;dist=3.42-.26*frame}
+ cam.position.set(cx+(pickup?-1.15:.12*Math.sin(t*.36)),move?1.08:desk.visible?2.12+.22*frame:1.55-dip*.68,z+(move?4.42:pickup?2.65:dist)+.25*Math.exp(-dt*1.6))
  cam.lookAt(cx,cy,z)
  lamp.position.z=z+1.2
  }
- lamp.intensity=2.45+.13*Math.sin(t*8);ring.rotation.y=t;renderer.render(scene,cam);requestAnimationFrame(tick)
+ lamp.intensity=(desk.visible||cloth.visible?1.05:2.45)+.13*Math.sin(t*8);ring.rotation.y=t;renderer.render(scene,cam);requestAnimationFrame(tick)
 }
 requestAnimationFrame(tick)

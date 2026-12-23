@@ -22,7 +22,7 @@ const visits=[
 ['Mbah Karto',[204,205,206],'Pesan Mbah kamu catat. Jangan menoleh, apa pun yang memanggil.',0,1],
 ['Gatot',[],'Kamu menemani Gatot memperbaiki senter. “Kalau aku mulai panik, tarik tanganku, Win.”',1,0],
 ['Siti',[],'Siti mengikat kain di sepanjang jalur pulang. Ia pernah melihat Harun meninggalkan cincin di sana.',0,1]]
-function button(label,fn){const b=document.createElement('button');b.textContent=label;b.onclick=fn;el('opts').append(b)}
+function button(label,fn){const b=document.createElement('button');b.textContent=label;b.onclick=()=>{if(!el('veil').classList.contains('busy'))fn()};el('opts').append(b)}
 function play(id){audio.pause();if(id){audio.src=id+'.wav';if(!muted)audio.play().catch(()=>{})}else audio.removeAttribute('src')}
 el('sound').onclick=()=>{muted=!muted;el('sound').textContent=muted?'Suara OFF':'Suara ON';if(muted)audio.pause();else if(audio.hasAttribute('src'))audio.play().catch(()=>{})}
 function persist(){try{localStorage.setItem(key,JSON.stringify(state))}catch{}}
@@ -33,14 +33,14 @@ const {n,i,v,g,p}=state,visit=n.startsWith('v')?visits[+n[1]]:null
 let [ch,seq,body,choices,end]=visit?[3,visit[1],visit[2],[[v.length===2?'Berangkat ke makam':'Pilih kegiatan sore',v.length===2?'grave':'day']]]:nodes[n]
 if(!v.includes(0)&&n==='grave')choices=[['Pegang bahu Gatot dan terus maju','warn'],choices[1]]
 if(!v.includes(0)&&n==='warn')seq=[210,211]
-const id=seq[i],speaker=id?lines[id][0]:visit?['mbah','gatot','siti'][+n[1]]:end?'narator':'erwin'
-el('where').textContent=n==='day'&&v.length?chapters[3]:visit&&v.length===1?chapters[2]:chapters[ch]
+const id=seq[i],speaker=id?lines[id][0]:visit?['mbah','gatot','siti'][+n[1]]:'narator'
+el('where').textContent=n==='day'&&v.length&&!id?chapters[3]:visit&&v.length===1?chapters[2]:chapters[ch]
 el('stats').textContent='Kepercayaan Gatot '+g+'  ·  Petunjuk '+p
 el('title').textContent=id?'':end||''
 el('who').textContent=!id&&end?(n==='debt'?'Akhir episode 3':'Akhir alternatif'):({narator:'Kisah KBA',lagu:'Tembang bukit',mbah:'Mbah Karto',pocong:'Penunggu',harun:'Juragan Harun',haryono:'Pak Haryono'})[speaker]||speaker
 el('story').textContent=id?lines[id][1]:body
 el('note').textContent=i===0?state.msg:''
-el('opts').replaceChildren();show(ch,speaker,id);play(id)
+el('opts').replaceChildren();show(ch,speaker,id,n)
 if(id)return button('Lanjut  ›',()=>{state.i++;render()})
 if(end)return button('Main lagi',start)
 if(n==='day'){el('story').textContent=v.length?'Sore tiba. Satu kegiatan lagi sebelum ke makam.':body;visits.forEach(([name,, ,dg,dp],j)=>{if(!v.includes(j))button('Temui '+name,()=>{v.push(j);go('v'+j,dg?'Gatot +1':'Petunjuk +1',dg,dp)})});return}
