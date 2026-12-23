@@ -31,6 +31,42 @@ const visits=[
 ['Siti',[],'Siti menunjukkan pita Nara dan memberi tahu lagu yang membuat anaknya tenang.',0,1]]
 function button(label,fn){const b=document.createElement('button');b.textContent=label;b.onclick=()=>{if(!el('veil').classList.contains('busy'))fn()};el('opts').append(b)}
 // SpeechSynthesis supplies approximate word boundaries, not phoneme timing or audio PCM.
+// Gesture uses only non-controls; direct option taps remain ordinary buttons.
+const gestureMain=document.querySelector('main'),optionBox=el('opts'),gestureHint=el('gestureHint')
+let picked=null,gesture=null,gestureVersion=0,suppressClickUntil=0
+const options=()=>[...optionBox.querySelectorAll('button:not(:disabled)')]
+const interactive=e=>!!e.target.closest?.('button,a,input,select,textarea,label,[contenteditable],.settings')
+const blocked=()=>el('veil').classList.contains('busy')||!!document.querySelector('dialog[open],[aria-modal="true"]')
+function pickOption(btn){
+ const b=options();picked=b.includes(btn)?btn:null
+ optionBox.classList.toggle('multi',b.length>1)
+ for(const v of b){v.classList.toggle('chosen',v===picked);if(b.length>1)v.setAttribute('aria-pressed',String(v===picked));else v.removeAttribute('aria-pressed')}
+ gestureHint.textContent=b.length===1?'Ketuk layar untuk lanjut.':b.length>1?picked?'Dipilih: '+picked.textContent+' • Ketuk layar untuk konfirmasi.':'Geser kiri/kanan untuk memilih; ketuk layar untuk konfirmasi.':''
+}
+new MutationObserver(()=>{gestureVersion++;gesture=null;pickOption(null)}).observe(optionBox,{childList:true})
+gestureMain.addEventListener('pointerdown',e=>{
+ if(!e.isPrimary||e.button!==0||interactive(e)||blocked())return
+ gesture={id:e.pointerId,x:e.clientX,y:e.clientY,time:performance.now(),version:gestureVersion}
+ try{gestureMain.setPointerCapture(e.pointerId)}catch{}
+})
+gestureMain.addEventListener('pointerup',e=>{
+ const p=gesture;if(!p||p.id!==e.pointerId)return;gesture=null
+ if(p.version!==gestureVersion||blocked()||interactive(e))return
+ const dx=e.clientX-p.x,dy=e.clientY-p.y,ax=Math.abs(dx),ay=Math.abs(dy),b=options()
+ if(ax>=40&&ax>ay*1.35&&b.length>1){
+  const prev=b.indexOf(picked),dir=dx>0?1:-1
+  pickOption(b[prev<0?(dir>0?0:b.length-1):(prev+dir+b.length)%b.length])
+  suppressClickUntil=performance.now()+500;e.preventDefault();return
+ }
+ if(ax<13&&ay<13&&performance.now()-p.time<650){
+  const dest=b.length===1?b[0]:b.includes(picked)?picked:null
+  if(dest){e.preventDefault();suppressClickUntil=performance.now()+500;dest.click()}
+ }
+})
+for(const ev of ['pointercancel','lostpointercapture'])gestureMain.addEventListener(ev,()=>{gesture=null})
+window.addEventListener('blur',()=>{gesture=null})
+gestureMain.addEventListener('click',e=>{if(!interactive(e)&&performance.now()<suppressClickUntil){e.preventDefault();e.stopImmediatePropagation()}},true)
+
 let narration=null,voiceCue=null
 const closeMouths=()=>{if(typeof lipsClosed==='function')lipsClosed()}
 function stopSpeech(){
@@ -85,12 +121,11 @@ function openEngine(){
  initAmbient()
  const cover=el('cover'),mask=el('veil')
  mask.textContent='Memasuki kampung…';mask.classList.add('busy')
- const files=['dialog.js','three.js','gltfloader.js','scene.js?v=tm3']
+ const files=['dialog.js','three.js','gltfloader.js','scene.js?v=tm4']
  engine=Promise.all(files.map(src=>new Promise((resolve,reject)=>{
   const script=document.createElement('script')
   script.async=false;script.src=src;script.onload=resolve;script.onerror=reject;document.head.append(script)
  }))).then(()=>{
-  renderer.domElement.onclick=()=>{const b=el('opts').firstElementChild;if(b?.textContent.startsWith('Lanjut '))b.click()}
   cover.remove();render()
  }).catch(()=>{mask.textContent='Koneksi terputus · Ketuk untuk mencoba lagi';mask.onclick=()=>location.reload()})
 }

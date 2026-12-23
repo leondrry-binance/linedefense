@@ -214,7 +214,7 @@ part(cloth,0x452619,0,-.39,0,.065,1.46,.065)
 for(let i=0;i<2;i++)part(cloth,0xd33724,.085,i*.045,0,.33,.05,.072).rotation.z=i?.22:-.35
 cloth.position.set(.11,1.2,.38)
 const veil=document.getElementById('veil')
-let beat='',previous=-1,freeze=false,turn=0,deadline=0,wide=false
+let beat='',previous=-1,freeze=false,turn=0,deadline=0,wide=false,dialoguePair=false
 function fetchActor(i){
  if(i<0||models[i])return
  models[i]={}
@@ -296,6 +296,7 @@ if(beat==='song'){current=0;partner=1;action='walk'}
 if(id===104)fetchActor(2)
 
 if(id===112||id===307){fetchActor(7);fetchActor(8)}
+dialoguePair=!!id&&who!=='narator'&&who!=='lagu'&&current!==6&&partner>=0&&partner!==6&&action==='talk'
 fetchActor(current);fetchActor(partner)
 focus=id&&who!=='narator'?1.38:1.13;dist=id&&who!=='narator'?1.72:2.85;cut=performance.now()
 }
@@ -305,13 +306,13 @@ function plan(c,side){
  const FPS=60,N=361,run=action==='run',move=run||action==='walk'
  const distance=move?(run?5.7:shot===105?2.6:shot===301?1.15:shot===207?1.6:3.3):0
  const duration=run?2.45:3.4
- const x=side*(move?.34:wide?.355:.48),face=move?0:-side*.62
+ const x=side*(move?.34:wide?.355:.48),face=move?0:-side*(dialoguePair?1.18:.62)
  const pos=Array.from({length:N},(_,i)=>{
   let u=Math.min(1,i/FPS/duration)
   return [x,(beat==='house'&&c.name.startsWith('gatot')?-.34*smooth(i/90):0)-distance*(1-u+.085*Math.sin(2*Math.PI*u))]})
  const hd=Array(N).fill(face)
  const gaya=c.name.startsWith('gatot')?'gatot':c.name.startsWith('erwin')?'erwin':'umum'
- c.track={pos,face,R:KBA.rencanaLangkah(c,{FPS,N,pos,hd,gaya,langkah:shot===105?.8:1,kakiAwal:side>0?1:0})}
+ c.track={pos,face,side,R:KBA.rencanaLangkah(c,{FPS,N,pos,hd,gaya,langkah:shot===105?.8:1,kakiAwal:side>0?1:0})}
 }
 function pose(c,dt,t,lead){
  const {pos,face,R}=c.track,i=Math.min(360,Math.floor(dt*60))
@@ -340,6 +341,7 @@ function pose(c,dt,t,lead){
   c.rot('upperarm_r',-.53*reach,0,.16)
   c.rot('lowerarm_r',beat==='tree'?-.27:-1.17*reach,0,.23)
  }
+ if(dialoguePair&&c.track.side){const towards=-c.track.side*(Math.PI/2-1.18);c.rot('head',.035*Math.sin(t*2)+(desk.visible?.10:0),towards,.018*Math.sin(t))}
  KBA.jalan(c,R,i,{jongkok:.51*j})
  c.root.updateMatrixWorld(true)
 }
@@ -375,8 +377,9 @@ function tick(now){
  let cx=move?0:x*.81,cy=move?.52:pickup?.86-.43*dip:focus-.17
  let frame=wide&&!move?smooth(dt/2.5):0
  if(wide&&!move){cx=.07*x*frame;cy=1.07-.085*frame;dist=3.42-.26*frame}
+ if(dialoguePair){const target=new T.Vector3(0,1.11,z);cam.position.set(-x*.65,desk.visible?1.73:1.50,z+3.15+.12*Math.exp(-dt));cam.lookAt(target)}else{
  cam.position.set(cx+(pickup?-1.15:.12*Math.sin(t*.36)),move?1.08:desk.visible?2.12+.22*frame:1.55-dip*.68,z+(move?4.42:pickup?2.65:dist)+.25*Math.exp(-dt*1.6))
- cam.lookAt(cx,cy,z)
+ cam.lookAt(cx,cy,z)}
  lamp.position.z=z+1.2
  }
  updateLips(now);lamp.intensity=(desk.visible||cloth.visible?1.05:2.45)+.13*Math.sin(t*8);ring.rotation.y=t;renderer.render(scene,cam);requestAnimationFrame(tick)
