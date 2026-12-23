@@ -59,7 +59,7 @@ function render(){
  if(!engine){persist();openEngine();return}
 persist()
 const {n,i,v,g,p}=state,visit=n.startsWith('v')?visits[+n[1]]:null
-let [ch,seq,body,choices,end]=visit?[3,visit[1],visit[2],[[v.length===2?'Berangkat ke makam':'Pilih kegiatan sore',v.length===2?'grave':'day']]]:nodes[n]
+let [ch,seq,body,choices,end]=visit?[3,visit[1],visit[2],[[v.length===2?'Berangkat ke rumah 13':'Pilih kegiatan sore',v.length===2?'grave':'day']]]:nodes[n]
 
 
 const id=seq[i],speaker=id?lines[id][0]:visit?['mbah','gatot','siti'][+n[1]]:'narator'

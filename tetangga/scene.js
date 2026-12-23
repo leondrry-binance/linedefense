@@ -216,7 +216,7 @@ function stage(ch,who,id,n){
  wide=desk.visible||cloth.visible||['house','grave','tree','ring','doubt','debt',308,314,113,208,307].includes(beat)
 
 shot=id;ready=false
-action=[101,105,207].includes(id)?'walk':[301].includes(id)?'run':id===304?'pickup':'talk'
+action=[101,105,207].includes(id)?'walk':[301].includes(id)?'run':id===304?'talk':'talk'
 
 let morning=[2,3,6].includes(ch)
 hut.visible=[1,2,3,6].includes(ch);grave.visible=[4,5].includes(ch);ring.visible=ch===5
@@ -233,16 +233,16 @@ if(beat===106||beat==='siti'){current=2;partner=0;if(id===106){current=0;partner
 if(beat==='chief'){current=4;partner=0}
 if(beat==='house'||beat===113){current=1;partner=3}
 if(beat==='grave'||beat==='tree'||beat==='ring'||beat==='doubt'){current=1;partner=0}
-if(beat==='warn'||beat==='safe'){current=0;partner=1;action=beat==='warn'?'run':'walk'}
+if(beat==='warn'||beat==='safe'){current=0;partner=1;action=beat==='warn'?'talk':'walk'}
 if(beat==='v2'){hut.visible=false;current=2;partner=7}
 if(beat==='v1'){current=8;partner=7}
 if(beat==='v0'){current=7;partner=5}
-if(beat==='self'){current=0;action='pickup'}
+if(beat==='self'){current=0;partner=3}
 if(beat==='debt'||beat===314){current=8;partner=2}
 if(beat==='lost'){current=0;partner=1}
 if(beat==='song'){current=0;partner=1;action='walk'}
 if(id===104)fetchActor(2)
-if(id===207&&state.n==='grave')fetchActor(6)
+
 if(id===112||id===307){fetchActor(7);fetchActor(8)}
 fetchActor(current);fetchActor(partner)
 focus=id&&who!=='narator'?1.38:1.13;dist=id&&who!=='narator'?1.72:2.85;cut=performance.now()
@@ -312,7 +312,7 @@ function tick(now){
  torch.position.set(.12,1.08,.39);torch.rotation.y=.6*Math.sin(dt*2);beam.visible=dt>1.6||Math.sin(dt*18)>0
  const move=action==='walk'||action==='run',pickup=action==='pickup'
  let x=m.root.position.x,z=m.root.position.z
- ring.visible=[302,303,304,305,306,307,308,314,"tree","ring","self","debt"].includes(beat)
+ ring.visible=false
  ring.position.set(-.18,.075,.43);ring.scale.setScalar(pickup?.38:.33)
  if(ring.visible&&![302,303,"tree"].includes(beat)){
  const owner=models[beat==="self"?0:current===8?8:1],hand=owner?.bones?.index_01_r
