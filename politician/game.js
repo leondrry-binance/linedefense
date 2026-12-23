@@ -352,18 +352,19 @@ async function pick(i){
  }catch(e){console.error(e);$('notice').textContent='Model gagal dimuat. Tekan nama calon untuk mencoba lagi.'}
 }
 const profiles=[
- {poverty:65,years:6,source:'Krisis fiktif'},
- {poverty:8.47,years:8.85,source:'BPS Indonesia · kemiskinan Maret 2025, pendidikan 2024'}
+ {poverty:68.3,line:'8,30',type:'menengah atas'},
+ {poverty:19.9,line:'4,20',type:'menengah bawah'},
+ {poverty:5.4,line:'3,00',type:'ekstrem'}
 ]
 let population=profiles[0]
 function description(p){
- return p.source+' · '+p.poverty.toLocaleString('id-ID')+'% miskin · rata-rata sekolah usia 25+ '+p.years.toLocaleString('id-ID')+' tahun. Dalam simulasi, kebutuhan pangan dan sekolah memengaruhi frekuensi isu harian.'
+ return 'World Bank · Indonesia 2024. '+p.poverty.toLocaleString('id-ID')+'% di bawah US$'+p.line+' per orang per hari (PPP 2021). '+(p.type==='ekstrem'?'Ambang kemiskinan ekstrem.':'Acuan negara berpendapatan '+p.type+'.')+' Pengaruh pada isu harian adalah simulasi.'
 }
 $('country').onchange=()=>$('profile').textContent=description(profiles[$('country').selectedIndex])
 $('country').onchange()
 function issue(menu){
  // Fictional agenda weights only. No voter intelligence or persuasion scores.
- const weights=menu.map(i=>1+([2,7,9,14].includes(i)?population.poverty/25:[12,13,15].includes(i)?Math.max(0,12-population.years)/3:0))
+ const weights=menu.map(i=>1+([2,7,9,14].includes(i)?population.poverty/25:[12,13,15].includes(i)?population.poverty/50:0))
  let n=Math.random()*weights.reduce((a,b)=>a+b)
  return menu[weights.findIndex(w=>(n-=w)<0)]??menu[0]
 }
