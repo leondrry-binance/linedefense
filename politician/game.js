@@ -795,12 +795,12 @@ function hitArt({chain,fail}){
  const logo=stamp('chainLogo','COMBO',118,79,274,56,'metal')+
   stamp('outcomeLogo',fail?'FAIL!':'SUCCESS!',fail?109:83,151,fail?257:312,65,'heat')+
   stamp('timesLogo','×',402,124,49,57,'metal')+
-  stamp('digitLogo',String(chain),465,56,119,156,'heat')
+  stamp('digitLogo',String(chain),465,56,119,156,'metal')
  const rays=Array.from({length:22},(_,i)=>`<path transform="rotate(${i*137.51} 403 150)" d="M${495+i%5*13} 150l${48+i%4*19} -5 -22 6 10 3Z" fill="${i%2?'white':'var(--flare)'}"/>`).join('')
  return `<svg viewBox="0 0 620 302" aria-hidden="true">
  <defs>${defs.join('')}
  <linearGradient id="heat" x2="0" y2="1"><stop stop-color="white"/><stop offset=".28" stop-color="var(--pale)"/><stop offset=".51" stop-color="var(--flare)"/><stop offset=".52" stop-color="var(--mid)"/><stop offset=".91" stop-color="var(--bottom)"/><stop offset="1" stop-color="var(--pale)"/></linearGradient>
- <linearGradient id="metal" x2="0" y2="1"><stop stop-color="#fff"/><stop offset=".47" stop-color="#fff"/><stop offset=".5" stop-color="#98b5dd"/><stop offset="1" stop-color="#fff"/></linearGradient>
+ <linearGradient id="metal" x2="0" y2="1"><stop stop-color="#fff88c"/><stop offset=".4" stop-color="#ffef00"/><stop offset=".48" stop-color="#fff538"/><stop offset=".5" stop-color="#ffbf00"/><stop offset=".88" stop-color="#ffdf00"/><stop offset="1" stop-color="#fff65a"/></linearGradient>
  <pattern id="dot" width="9" height="9" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r="2.3" fill="#fff" opacity=".3"/></pattern></defs>
  <g fill="var(--edge)"><path d="M0 98L264 103 128 62 375 89 341 25 423 76 490 2 486 78 611 46 548 116 620 119 545 174 596 204 470 210 492 276 367 226 128 262 200 227 0 242 80 179 23 166 112 148Z"/>
  <path fill="url(#dot)" d="M32 107L545 64 609 119 526 207 51 234Z"/></g>
