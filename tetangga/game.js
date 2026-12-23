@@ -1,5 +1,12 @@
 const el=id=>document.getElementById(id),audio=new Audio(),key='tetangga-save-1'
-let state,muted=false
+let state,muted=false,narratorMuted=false
+let quality=matchMedia('(pointer:coarse)').matches||innerWidth<700?'low':'medium'
+try{let saved=JSON.parse(localStorage.getItem('tetangga-settings-1')||'{}');if(['low','medium','high'].includes(saved.quality))quality=saved.quality;muted=!!saved.muted;narratorMuted=!!saved.narratorMuted}catch{}
+function storeSettings(){try{localStorage.setItem('tetangga-settings-1',JSON.stringify({quality,muted,narratorMuted}))}catch{}}
+el('quality').value=quality
+el('quality').onchange=()=>{quality=el('quality').value;storeSettings();if(typeof resize==='function')resize()}
+el('sound').textContent=muted?'Suara OFF':'Suara ON'
+el('narrator').textContent=narratorMuted?'Narasi OFF':'Narasi ON'
 const chapters=['Gang Melati · 21.00','Teras rumah 13 · 22.00','Pos ronda · 08.00','Gang Melati · 16.00','Rumah 13 · 23.12','Ruang belakang · 23.20','Gang Melati · 05.00']
 const nodes={
 start:[0,[101,102,103],'Suara ketukan terdengar lagi. Apa yang kamu lakukan?',[
@@ -25,13 +32,15 @@ const visits=[
 function button(label,fn){const b=document.createElement('button');b.textContent=label;b.onclick=()=>{if(!el('veil').classList.contains('busy'))fn()};el('opts').append(b)}
 let narration=null
 function play(id){
+ if(!window.speechSynthesis)return
  speechSynthesis.cancel()
- if(!id||muted)return
+ if(!id||muted||narratorMuted)return
  let u=new SpeechSynthesisUtterance(lines[id][1]);u.lang='id-ID';u.rate=.92
  let voices=speechSynthesis.getVoices(),v=voices.find(v=>v.lang.toLowerCase().startsWith('id'))
  if(v)u.voice=v;narration=u;speechSynthesis.speak(u)
 }
-el('sound').onclick=()=>{muted=!muted;el('sound').textContent=muted?'Suara OFF':'Suara ON';if(ambience)ambience.gain.gain.value=muted?0:.025;if(muted)speechSynthesis.cancel();else if(typeof shot!=='undefined')play(shot)}
+el('sound').onclick=()=>{muted=!muted;el('sound').textContent=muted?'Suara OFF':'Suara ON';storeSettings();if(ambience)ambience.gain.gain.value=muted?0:.025;if(muted)window.speechSynthesis?.cancel();else if(typeof shot!=='undefined')play(shot)}
+el('narrator').onclick=()=>{narratorMuted=!narratorMuted;el('narrator').textContent=narratorMuted?'Narasi OFF':'Narasi ON';storeSettings();if(narratorMuted)window.speechSynthesis?.cancel();else if(typeof shot!=='undefined')play(shot)}
 function persist(){try{localStorage.setItem(key,JSON.stringify(state))}catch{}}
 function go(n,msg='',g=0,p=0){state.g+=g;state.p+=p;state.n=n==='check'?(state.g>=1&&state.p>=1?'safe':'doubt'):n;state.i=0;state.msg=msg;render()}
 let engine
@@ -39,14 +48,14 @@ let ambience
 function initAmbient(){
  if(ambience)return
  try{const c=new AudioContext(),gain=c.createGain(),o=c.createOscillator(),l=c.createOscillator(),g=c.createGain()
- gain.gain.value=.025;o.type='sine';o.frequency.value=58;l.frequency.value=.11;g.gain.value=.01;l.connect(g);g.connect(gain.gain);o.connect(gain);gain.connect(c.destination);o.start();l.start();ambience={c,gain}
+ gain.gain.value=muted?0:.025;o.type='sine';o.frequency.value=58;l.frequency.value=.11;g.gain.value=.01;l.connect(g);g.connect(gain.gain);o.connect(gain);gain.connect(c.destination);o.start();l.start();ambience={c,gain}
  }catch{}
 }
 function openEngine(){
  initAmbient()
  const cover=el('cover'),mask=el('veil')
  mask.textContent='Memasuki kampung…';mask.classList.add('busy')
- const files=['dialog.js','three.js','gltfloader.js','scene.js?v=lite4']
+ const files=['dialog.js','three.js','gltfloader.js','scene.js?v=tm2']
  engine=Promise.all(files.map(src=>new Promise((resolve,reject)=>{
   const script=document.createElement('script')
   script.async=false;script.src=src;script.onload=resolve;script.onerror=reject;document.head.append(script)

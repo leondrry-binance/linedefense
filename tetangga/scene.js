@@ -88,36 +88,53 @@ K.jalan=function(c,R,i,o){o=o||{};const u=ukur(c),B=c.bones,w=R.amt[i],rn=R.lari
 
 const T=THREE,scene=new T.Scene(),cam=new T.PerspectiveCamera(41,1,.04,60),renderer=new T.WebGLRenderer({antialias:true}),main=document.querySelector('main')
 main.prepend(renderer.domElement);renderer.outputEncoding=T.sRGBEncoding
-function resize(){let x=main.clientWidth,y=main.clientHeight;renderer.setPixelRatio(Math.min(devicePixelRatio,1.2));renderer.setSize(x,y,false);cam.aspect=x/y;cam.updateProjectionMatrix()}
+function resize(){let x=main.clientWidth,y=main.clientHeight;renderer.setPixelRatio(quality==="low"?.7:quality==="medium"?1:Math.max(1.4,Math.min(devicePixelRatio||1.5,1.75)));renderer.setSize(x,y,false);cam.aspect=x/y;cam.updateProjectionMatrix()}
 resize();window.onresize=resize
 scene.background=new T.Color(0x224449);scene.fog=new T.FogExp2(0x224449,.11)
 const sky=new T.HemisphereLight(0xc9eeff,0x826958,1.1),lamp=new T.PointLight(0xffac57,2.5,6),rim=new T.DirectionalLight(0xa7edff,1.8)
 lamp.position.set(-1.6,2,1.2);rim.position.set(3,4,-4);scene.add(lamp,sky,rim)
-const cube=new T.BoxGeometry(),orb=new T.SphereGeometry(1,12,9),hut=new T.Group(),grave=new T.Group()
-scene.add(hut,grave)
+const cube=new T.BoxGeometry(),orb=new T.SphereGeometry(1,12,9),hut=new T.Group(),grave=new T.Group(),outdoors=new T.Group()
+scene.add(hut,grave,outdoors)
 function part(parent,color,x,y,z,u,v,d,geo=cube,glow=false){
 let o=new T.Mesh(geo,glow?new T.MeshBasicMaterial({color}):new T.MeshStandardMaterial({color}));o.position.set(x,y,z);o.scale.set(u,v,d);parent.add(o);return o}
-part(scene,0x273932,0,-.1,-5,40,.2,35)
-part(scene,0x645749,0,.002,-6,2.5,.004,22)
-part(scene,0xffe6aa,1.15,3.45,-6,.48,.48,.48,orb,true).material.fog=false
+part(outdoors,0x273932,0,-.1,-5,40,.2,35)
+part(outdoors,0x645749,0,.002,-6,2.5,.004,22)
+part(outdoors,0xffe6aa,1.15,3.45,-6,.48,.48,.48,orb,true).material.fog=false
 for(let j=0;j<36;j++){
 let x=(j%2?1:-1)*(1.9+Math.random()*5),z=1-Math.random()*16
-part(scene,0x251d1b,x,2,z,.24,5,.24).rotation.z=Math.sin(j)*.14
-part(scene,0x102f24,x,4,z,1.9,1.5,1.8,orb)
-part(scene,0x355640,x,.17,z,.6,.35,.6,orb)}
+part(outdoors,0x251d1b,x,2,z,.24,5,.24).rotation.z=Math.sin(j)*.14
+part(outdoors,0x102f24,x,4,z,1.9,1.5,1.8,orb)
+part(outdoors,0x355640,x,.17,z,.6,.35,.6,orb)}
 for(let j=0;j<8;j++){
 let x=(j%2?1:-1)*1.35,z=-j*1.45-1
-part(scene,0x271c12,x,.71,z,.09,1.42,.09)
-part(scene,0xffbf69,x,1.47,z,.21,.36,.21,cube,true)
-part(scene,0x251810,x,1.68,z,.34,.08,.34)
-part(grave,0x686966,x*.66,.33,z,.32,.66,.18).rotation.z=.09*Math.cos(j)}
+part(outdoors,0x271c12,x,.71,z,.09,1.42,.09)
+part(outdoors,0xffbf69,x,1.47,z,.21,.36,.21,cube,true)
+part(outdoors,0x251810,x,1.68,z,.34,.08,.34)
+}
 part(hut,0x713d28,0,1.45,-3,8,3,.5)
 for(let x of [-2.3,0,2.3]){
 part(hut,0x201910,x,1,-2.7,1.5,2.3,.2)
 for(let k=-2;k<=2;k++)part(hut,0xffab51,x+k*.25,1.6,-2.57,.21,.73,.04,cube,true)}
 part(hut,0x281a18,0,3,-3,9,.25,3).rotation.x=-.28
-part(grave,0x33241e,-1.72,2,-2,.76,4,.76)
-for(let j=0;j<18;j++){let x=j*.2-1.7;part(grave,0x3d3021,x,3.5,-2,.03,1.5+Math.sin(j),.03);part(grave,0x213c2c,x,4,-2,1,.8,1,orb)}
+// Interior ruang belakang rumah 13, sisi depan terbuka bagi kamera.
+part(grave,0x5d5447,0,-.06,-2.3,9,.12,13)
+part(grave,0x625a4d,0,1.65,-3.2,9,3.3,.22)
+part(grave,0x514b43,-4,1.65,-.4,.22,3.3,5.6)
+part(grave,0x514b43,4,1.65,-.4,.22,3.3,5.6)
+part(grave,0x302923,-.5,1.02,-3.03,1.14,2.04,.1)
+part(grave,0x777263,-.5,.99,-2.95,.87,1.88,.09)
+part(grave,0x9c8c69,-.19,1,-2.88,.07,.08,.08)
+const cupboard=new T.Group();grave.add(cupboard)
+part(cupboard,0x453024,0,1.22,0,1.5,2.44,.72)
+for(const x of [-.38,.38]){part(cupboard,0x654835,x,1.22,.4,.71,2.31,.1);part(cupboard,0x201a14,x*.2,1.2,.48,.05,.19,.06)}
+for(const y of [.43,.9,1.38]){part(grave,0x725945,2.69,y,-2.62,1.18,.08,.74);part(grave,0x382d25,2.53,y+.18,-2.6,.36,.28,.49)}
+part(grave,0x82796b,-2.5,.25,-2.53,.95,.5,.65)
+part(grave,0x423b35,1.1,.1,-.5,.7,.2,.51)
+part(grave,0x9e956b,0,2.87,-2.96,.61,.08,.08,cube,true)
+const ribbon=part(grave,0xbe1928,.38,.02,.44,.15,.025,.065);ribbon.rotation.y=.5
+const houseNo=part(hut,0xf8dcb1,1.2,1.95,-2.43,.3,.21,.05)
+const signCanvas=document.createElement('canvas');signCanvas.width=128;signCanvas.height=96;const signCtx=signCanvas.getContext('2d');signCtx.fillStyle='#ddb985';signCtx.fillRect(0,0,128,96);signCtx.font='bold 64px sans-serif';signCtx.textAlign='center';signCtx.fillStyle='#291e18';signCtx.fillText('13',64,70);houseNo.material=new T.MeshBasicMaterial({map:new T.CanvasTexture(signCanvas)});
+
 const ring=part(grave,0xffcb43,.38,.18,.4,1,1,1,new T.TorusGeometry(.085,.017,8,32),true)
 let models={},current=-1,focus=1.32,dist=2.5,cut=0
 window.deliver=async(name,data)=>{
@@ -184,7 +201,7 @@ function show(ch,who,id,n='intro'){
   veil.replaceChildren(still)
  }
  freeze=true
- speechSynthesis.cancel()
+ window.speechSynthesis?.cancel()
  if(change)veil.textContent=caption||''
  veil.style.transitionDuration=change?'.38s':'0s'
  veil.classList.add('busy')
@@ -211,22 +228,22 @@ function show(ch,who,id,n='intro'){
 function stage(ch,who,id,n){
  beat=id||n
  desk.visible=[107,108,'siti','chief',201,202,203,'v0','v1'].includes(beat)
- book.visible=beat!=='v1';torch.visible=beat==='v1';cloth.visible=['v2','safe'].includes(beat)
+ book.visible=beat!=='v1';torch.visible=beat==='v1'||beat===302;cloth.visible=['v2'].includes(beat)
  stamp.visible=beat==='chief'||beat===108
  wide=desk.visible||cloth.visible||['house','grave','tree','ring','doubt','debt',308,314,113,208,307].includes(beat)
 
 shot=id;ready=false
-action=[101,105,207].includes(id)?'walk':[301].includes(id)?'run':id===304?'talk':'talk'
+action=[101,105,207,301].includes(id)?'walk':'talk'
 
 let morning=[2,3,6].includes(ch)
-hut.visible=[1,2,3,6].includes(ch);grave.visible=[4,5].includes(ch);ring.visible=ch===5
+hut.visible=[0,1,2,3,6].includes(ch);houseNo.visible=ch===0||ch===1;grave.visible=[4,5].includes(ch);outdoors.visible=!grave.visible;ring.visible=false;ribbon.visible=ch===5&&[301,302,'tree'].includes(beat);cupboard.position.set(ch===4?-.5:1.2,0,-2.61)
 sky.intensity=morning?2:1;scene.background.setHex(morning?0xd5b486:0x214048);scene.fog.color.copy(scene.background)
 current=({erwin:morning?7:0,gatot:morning?8:1,siti:2,harun:3,haryono:4,mbah:5,pocong:6,lagu:0,narator:ch===6?8:morning?7:0})[who]
 partner=current===6||!id||id===105||action==='pickup'?-1:current===(morning?7:0)?(morning?8:1):(morning?7:0)
 if(id===105)current=2
-if(action==='run'||id===207)current=id===211?1:0
+if(id===301||id===207)current=0
 if(id===306)partner=1
-if(action==='run'||id===207)partner=1-current
+if(id===301||id===207)partner=1-current
 if([201,202,203,308].includes(id))partner=current===7?8:7
 if(id===201){current=7;partner=8}
 if(beat===106||beat==='siti'){current=2;partner=0;if(id===106){current=0;partner=2}}
@@ -251,7 +268,7 @@ focus=id&&who!=='narator'?1.38:1.13;dist=id&&who!=='narator'?1.72:2.85;cut=perfo
 const smooth=x=>T.MathUtils.smoothstep(x,0,1)
 function plan(c,side){
  const FPS=60,N=361,run=action==='run',move=run||action==='walk'
- const distance=move?(run?5.7:shot===105?2.6:3.3):0
+ const distance=move?(run?5.7:shot===105?2.6:shot===301?1.15:shot===207?1.6:3.3):0
  const duration=run?2.45:3.4
  const x=side*(move?.34:wide?.355:.48),face=move?0:-side*.62
  const pos=Array.from({length:N},(_,i)=>{
@@ -265,7 +282,7 @@ function pose(c,dt,t,lead){
  const {pos,face,R}=c.track,i=Math.min(360,Math.floor(dt*60))
  c.root.position.set(pos[i][0],0,pos[i][1]);c.root.rotation.y=face
  for(let n in c.rest){let b=c.bones[n];b.quaternion.copy(c.rest[n].L);b.position.copy(c.rest[n].P)}
- const talk=action!=='pickup'&&lead&&speechSynthesis.speaking&&shot!==101&&shot!==207&&shot!==301
+ const talk=action!=='pickup'&&lead&&window.speechSynthesis?.speaking&&!muted&&!narratorMuted&&lines[shot]?.[0]!=='narator'
  const j=action==='pickup'?smooth(dt/.95)*(1-smooth((dt-1.2)/1.1)):0
  const lift=action==='pickup'?smooth((dt-1.2)/1.1):0
  const fear=[113,208,307,314].includes(shot)&&lead?smooth(dt*2):0
@@ -309,7 +326,7 @@ function tick(now){
  leaf.rotation.z=3.08*smooth((dt-.5)/1.6)
  stamp.scale.setScalar(smooth(dt/1.6))
  cloth.rotation.y=.18*Math.sin(dt*3);cloth.scale.x=beat==='safe'?1:.05+.95*smooth(dt/2)
- torch.position.set(.12,1.08,.39);torch.rotation.y=.6*Math.sin(dt*2);beam.visible=dt>1.6||Math.sin(dt*18)>0
+ torch.position.set(.12,beat===302?.075:1.08,.39);torch.rotation.y=beat===302?1.3:.6*Math.sin(dt*2);beam.visible=beat!==302&&(dt>1.6||Math.sin(dt*18)>0);if(beat===304)cupboard.position.x=1.2+smooth(dt/2)*.55
  const move=action==='walk'||action==='run',pickup=action==='pickup'
  let x=m.root.position.x,z=m.root.position.z
  ring.visible=false
