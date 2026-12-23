@@ -309,7 +309,7 @@ $('info').onclick=()=>{
 }
 $('base').onchange=()=>select(selected)
 const price=i=>Math.max(0,tasks[i][1]-(candidate===0&&i>=4&&i<16?1:0))
-const bill=()=>price(selected)+Number($('camera').checked)
+const bill=()=>price(selected)+readPlan().cost+Number($('camera').checked)
 const panel=s=>{
  stopVoice();$('caption').hidden=true
  state=s
@@ -393,7 +393,7 @@ function select(i){
 function office(){
  panel('office');stats()
  enemy=(candidate+1+day%2)%3;block=day%3===0?Math.floor(Math.random()*2):-1
- skillMenu()
+ skillMenu();pressMorning()
  const menu=pools(candidate).filter(allowed)
  topic=issue(menu)
  $('kicker').textContent='Warga ingin melihat';$('title').textContent=tasks[topic][0]
@@ -403,6 +403,7 @@ function office(){
  select(price(topic)<=money?topic:8)
 }
 function start(){
+ pressCash=[16,16,16]
 
  patriot=0;errors=[];lastUse.clear();zones=[[32,32,32],[32,32,32]];stay=0;prior=-1;$('base').selectedIndex=0
  day=1;money=60;likes=0;ratings=[32,32,32];history=[];counts=tasks.map(()=>0);lastMood=-1
@@ -410,7 +411,7 @@ function start(){
 }
 function shoot(){
  if(state!=='office'||!allowed(selected)||bill()>money)return
- money-=bill();recording=$('camera').checked;frames=[];posted=advertised=false
+ pressPlan=readPlan();money-=bill();recording=$('camera').checked;frames=[];posted=advertised=false
  unlock();spoken=-1;storyboard=sceneText();beat=0
  panel('shoot');stats();started=performance.now();angle=0
  $('rec').hidden=!recording;$('shootName').textContent=label(selected)
@@ -484,10 +485,11 @@ function settle(){
   actions[i]=j
   zones.forEach((row,k)=>row[i]+=points+(k===(i+day)%2?1.6:0)+(enemy===i&&block===k?2:0));opponents.push(c[1]+' · '+tasks[j][0])
  })
+ const reports=pressRound(actions)
  const voices=citizenVoices(actions)
  if(event?.reaction)voices[0].comment=event.reaction
  counts[selected]++;lastMood=emotion
- history.push({id:selected,actions,detail,day,name:label(selected),mood:moods[emotion],cost:price(selected)+Number(recording),opponents,voices,views:0})
+ history.push({id:selected,actions,topic,reports,detail:detail+(reports.length?" · "+reports.join(" / "):""),day,name:label(selected),mood:moods[emotion],cost:price(selected)+Number(recording)+pressPlan.cost,opponents,voices,views:0})
  $('voices').innerHTML='<strong>Suara warga</strong>'+voices.map(v=>'<div style="margin-top:6px"><b>'+v.name+' · Pendukung '+v.support+'</b><br>“'+v.comment+'”</div>').join('')
  panel('review');stats()
  $('result').textContent='Hari '+day+' · '+name+' · '+(gain>=0?'+':'')+gain.toFixed(1)+' aktif · '+detail
@@ -643,5 +645,80 @@ function narrate(seconds){
  return (i===0?'Narator':i===3?'Warga':candidates[candidate][1])+' · '+line
 }
 const filmLength=()=>emotion===1?14500:8800
+
+
+// Sagara's fictional press round. Only completed days can substantiate a claim.
+const channels=['Tanpa kritik','Kritik terbuka','Buzzer Sagara']
+const pressCost=[0,1,4]
+const claims=['Mengulang agenda','Mengabaikan isu warga','Sibuk pencitraan']
+const who=i=>candidates[i][1]
+let incoming=[],pressPlan,pressCash
+function proof(target,issue){
+ const recent=history.slice(-3)
+ const ids=recent.map(e=>e.actions[target])
+ const repeat=ids.find((a,i)=>ids.indexOf(a)!==i)
+ const misses=recent.filter(e=>localIssue(e.actions[target])!==localIssue(e.topic))
+ const publicity=ids.filter(i=>[0,1,16,17,18,19,20].includes(i))
+ return [
+  repeat!==undefined?tasks[repeat][0]+' dilakukan berulang':'',
+  misses.length>=2?misses.length+' agenda melewatkan isu warga':'',
+  publicity.length>=2?publicity.length+' agenda pencitraan':''
+ ][issue]
+}
+function readPlan(){
+ const mode=+$('channel').value,target=+$('criticTarget').value,issue=+$('claim').value
+ return {from:candidate,target,issue,mode,cost:pressCost[mode]}
+}
+function previewPress(){
+ const p=readPlan()
+ $('pressLabel').textContent=p.mode?channels[p.mode]+' → '+who(p.target)+' · '+rp(p.cost):'Kritik & buzzer'
+ $('proof').textContent=proof(p.target,p.issue)||'Belum ada bukti dalam 3 hari terakhir. Kritik bisa berbalik.'
+ $('pressOptions').hidden=!p.mode
+}
+function pressMorning(){
+ $('press').open=false
+ $('channel').value='0'
+ $('criticTarget').innerHTML=candidates.map((c,i)=>i===candidate?'':'<option value="'+i+'">'+c[1]+'</option>').join('')
+ $('claim').selectedIndex=0
+ incoming=[]
+ if(day>1){
+  const rank=survey()
+  for(const from of [enemy,3-candidate-enemy]){
+   if(pressCash[from]<1||Math.random()>(day%3===0?.86:.53))continue
+   const options=candidates.map((_,i)=>i).filter(i=>i!==from)
+   const score=i=>rank[i]+(claims.some((_,j)=>proof(i,j))?13:0)+Math.random()*12
+   const target=score(options[0])>=score(options[1])?options[0]:options[1]
+   const issue=claims.findIndex((_,i)=>proof(target,i))
+   if(issue<0&&Math.random()<.7)continue
+   const mode=pressCash[from]>=4&&Math.random()<.45?2:1
+   incoming.push({from,target,mode,issue:issue<0?1:issue})
+  }
+ }
+ $('warning').hidden=!incoming.length
+ $('warning').textContent=incoming.map(a=>who(a.from)+' → '+who(a.target)+' · '+channels[a.mode]+' · '+claims[a.issue]).join(' / ')+(incoming.some(a=>a.target===candidate)?' — Ikuti isu hari ini untuk meredam kritik.':'')
+ previewPress()
+}
+function pressRound(actions){
+ const reports=[]
+ const attacks=pressPlan.mode?[pressPlan,...incoming]:incoming
+ for(const a of attacks){
+  const {from,target,mode,issue}=a
+  if(from!==candidate)pressCash[from]-=pressCost[mode]
+  const evidence=proof(target,issue)
+  const exposed=mode===2&&Math.random()<.28
+  const counter=!!evidence&&relevant(actions[target])
+  const victim=!evidence||exposed?from:target
+  const loss=victim===from?(mode===2?5:2):(mode===2?6:3)*(counter?.4:1)
+  const before=survey()[victim]
+  for(const row of zones)row[victim]=Math.max(4,row[victim]-Math.min(loss,Math.max(0,row[victim]-4)))
+  const delta=survey()[victim]-before
+  const verdict=exposed?'Buzzer terbongkar':!evidence?'Kritik tanpa bukti':evidence+(counter?' · Diredam aksi hari ini':'')
+  reports.push(who(from)+' → '+who(target)+' · '+channels[mode]+' · “'+claims[issue]+'” — '+verdict+'. Survei '+who(victim)+' '+delta.toFixed(2)+' poin persentase.')
+ }
+ $('pressNews').hidden=!reports.length
+ $('pressNews').textContent=reports.join('\n\n')
+ return reports
+}
+for(const id of ['channel','criticTarget','claim'])$(id).onchange=()=>{previewPress();select(selected)}
 
 home();requestAnimationFrame(frame)
