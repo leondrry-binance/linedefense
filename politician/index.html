@@ -7,13 +7,13 @@
 @media(max-width:819px){#stage{height:clamp(205px,34dvh,350px)}body.intro #stage{height:clamp(255px,46dvh,450px)}body.filming #stage{height:52dvh}section{padding:12px;gap:10px}#actions button{padding:8px;font-size:13px}#stats{padding:8px 12px}header{padding:9px 12px}}
 summary{cursor:pointer;font-weight:750;padding:10px;background:#ece5cf;border-radius:8px}details[open] summary{margin-bottom:9px}#story{font-size:18px}#office{gap:7px}#numbers{white-space:pre-line}#stage #title{font-size:25px}@media(max-width:819px){body:not(.intro) #stage{height:48dvh}#office{padding:9px}#plan{display:none}}
 #special button{background:#f5dfad;font-size:14px;margin-bottom:6px}#role,#rival{font:inherit;padding:8px;background:#fff;border:1px solid #bbb;border-radius:6px}#actions button[hidden]{display:none!important}
-</style>
+#story{line-height:1.35;font-size:17px}#sound{white-space:nowrap;font-size:12px;color:#ffdc82}header{font-size:12px}#caption{position:absolute;bottom:12px;left:5%;width:90%;text-align:center;padding:8px;background:#0b202cda;color:white;border-radius:6px;font-size:15px}</style>
 <body class=intro><main>
-<header><div><span>★</span> POLITICIAN SIMULATOR · 1.9</div><button id=guide>Panduan</button></header>
+<header><div><span>★</span> POLITICIAN SIMULATOR · 2.0</div><button id=sound aria-label="Musik dan narasi">♫ ON</button><button id=guide>Panduan</button></header>
 <div id=layout><div id=stage>
 <canvas id=screen></canvas><canvas id=player hidden></canvas>
 <div id=place>KOTA SAGARA</div><div id=rec hidden>● REC</div>
-<div id=sceneTitle><small id=kicker>PEMILIHAN WALI KOTA</small><h1 id=title>Rebut suara warga</h1></div><div id=filmbar></div>
+<div id=sceneTitle><small id=kicker>PEMILIHAN WALI KOTA</small><h1 id=title>Rebut suara warga</h1></div><div id=caption hidden></div><div id=filmbar></div>
 </div><div>
 <div id=stats hidden><div><small>Hari</small><span id=day></span></div><div><small>Dana</small><span id=money></span></div><div><small>Popularitas</small><span id=pop></span></div><div><small>Interaksi</small><span id=likes></span></div></div>
 <section id=home>

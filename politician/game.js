@@ -195,11 +195,11 @@ function pose(a,m,active,phase,side=0,talk=false){
  const bend=bending?.67*arc:active&&[6,12,13,14,15].includes(selected)?.29*arc:0
  root.rotation.y=0
  rot('spine_03',bend+(m===1?.18+.026*Math.sin(phase*19):m===2?.13:m===4?.14:.015)+.017*breathe,.052*Math.sin(phase*2)+(active&&selected===20?.31*arc:0),.025*Math.sin(phase*1.7))
- rot('head',m===1?.28:m===2?.26:m===4?.08+.14*wave:-.04+.04*breathe,m===3?.43*wave:side*.4+.1*Math.sin(phase),m===2?.17:0)
+ rot('head',m===1?.14+.12*Math.cos(phase*1.09):m===2?.26:m===4?.08+.14*wave:-.04+.04*breathe,m===3?.43*wave:side*.4+.1*Math.sin(phase),m===2?.17:0)
  for(const s of [-1,1]){
   const suffix=s>0?'_l':'_r'
   let shoulder=-.12+.07*breathe*s,fore=-.39+.11*wave,lateral=s*(a.name==='wowi'?.3:.1)
-  if(m===1&&s===1){shoulder=-.82;fore=-2.53;lateral=-.19}
+  if(m===1&&s===1){shoulder=-.82;fore=-2.46+.14*Math.cos(phase*2);lateral=-.19+.07*Math.sin(phase*2)}
   if(m===3){shoulder=-.36;fore=-1.28;lateral=s*.53}
   if(m===4&&s===-1){shoulder=-1.14+.46*wave;fore=-1.98+.63*wave;lateral=-.22}
   if(m===2){shoulder=.05;fore=-.05}
@@ -220,11 +220,11 @@ function pose(a,m,active,phase,side=0,talk=false){
  }
  for(const o of faces){
   const dict=o.morphTargetDictionary
-  for(const [key,value] of Object.entries({blink:m===1?.87:(phase%3.3<.12?1:0),jawOpen:talk?.28+.22*Math.sin(phase*17):0,mouthFrown:m?.9:0,mouthSmile:m?0:.42,mouthPress:m===3?.7:0})){
+  for(const [key,value] of Object.entries({blink:m===1?.52+.4*Math.cos(phase*2):(phase%3.3<.12?1:0),jawOpen:talk?.28+.22*Math.sin(phase*17):0,mouthFrown:m?.9:0,mouthSmile:m?0:.42,mouthPress:m===3?.7:0})){
    if(dict[key]!==undefined)o.morphTargetInfluences[dict[key]]=value
   }
  }
- for(const {tear,origin} of tears){tear.visible=m===1;tear.position.copy(origin);tear.position.y-=(phase*1.8%1)*.054}
+ for(const {tear,origin} of tears){tear.visible=m===1;tear.position.copy(origin);tear.position.y-=(phase*.62%1)*.054}
  root.rotation.y=side*.48
 }
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
@@ -246,11 +246,11 @@ function draw(){
  const a=actors.get(candidates[candidate][0])
  const sec=(performance.now()-started)/1000
  animateProps(active,active?sec:time)
- const reply=active&&sec>=5.6&&arrivals.length>0
- const speak=active&&sec>=2.6&&!reply
+ const reply=active&&sec>=(emotion===1?10.6:5.6)&&arrivals.length>0
+ const speak=active&&sec>=(emotion===1?3:2.6)&&!reply&&(emotion!==1||sec<10.6)
  if(active){
  const line=signature(selected)?[speech(),reasons[selected][1]]:selected===3?['Mobil lokal harus membuka pekerjaan di Sagara.','Bengkel kecil bisa ikut memasok suku cadang?']:selected===14?['Dapur warga akan memasak makan siang gratis.','Bagaimana menjaga kualitas makanan setiap hari?']:selected===15?['Kelas ini gratis, tanpa uang pendaftaran.','Kalau seragam dan buku, siapa yang menanggung?']:['Hari ini saya turun langsung. '+tasks[selected][4],reasons[selected][1]]
- $('story').textContent=reply?'Warga · '+line[1]:speak?candidates[candidate][1]+' · '+line[0]:tasks[selected][4]
+ $('story').textContent=emotion===1?narrate(sec):reply?'Warga · '+line[1]:speak?candidates[candidate][1]+' · '+line[0]:tasks[selected][4]
  }
  for(const actor of actors.values())actor.root.visible=false
  groups.forEach((o,i)=>o.visible=!home&&i===selected)
@@ -289,8 +289,9 @@ function draw(){
   const actor=reply?arrivals[0]:a
   const h=actor.root.position.clone();h.y=reply?1.51:1.62
   if(actor.rig.head)actor.rig.head.o.getWorldPosition(h)
-  cam.position.set(h.x+(reply?.44:-.19),h.y+.07,h.z+(signature(selected)?1.37:1.25))
-  cam.lookAt(h.x,h.y-.13,h.z)
+  const zoom=emotion===1&&speak?Math.min(1,(sec-3)/4.8):0
+  cam.position.set(h.x+(reply?.44:-.19),h.y+.07,h.z+(emotion===1&&speak?1.08-.39*zoom:signature(selected)?1.37:1.25))
+  cam.lookAt(h.x,h.y-(emotion===1&&speak?.065-.045*zoom:.13),h.z)
  }else if(state==='office'){
   cam.position.set(xpos+.16,1.43,2.86);cam.lookAt(xpos,.99,0)
  }
@@ -310,6 +311,7 @@ $('base').onchange=()=>select(selected)
 const price=i=>Math.max(0,tasks[i][1]-(candidate===0&&i>=4&&i<16?1:0))
 const bill=()=>price(selected)+Number($('camera').checked)
 const panel=s=>{
+ stopVoice();$('caption').hidden=true
  state=s
  for(const id of ['home','office','shoot','review','end'])$(id).hidden=id!==s
  $('stats').hidden=s==='home'
@@ -409,6 +411,7 @@ function start(){
 function shoot(){
  if(state!=='office'||!allowed(selected)||bill()>money)return
  money-=bill();recording=$('camera').checked;frames=[];posted=advertised=false
+ unlock();spoken=-1;storyboard=sceneText();beat=0
  panel('shoot');stats();started=performance.now();angle=0
  $('rec').hidden=!recording;$('shootName').textContent=label(selected)
  $('story').textContent=moods[emotion]+' · '+tasks[selected][4]
@@ -533,7 +536,7 @@ $('act').onclick=shoot;$('vote').onclick=()=>{if(confirm('Akhiri kampanye dan hi
 $('post').onclick=()=>publish(false);$('ad').onclick=()=>publish(true)
 $('angle').onclick=()=>{angle=(angle+1)%3;$('angle').textContent=['Kamera utama','Jarak dekat','Sudut lebar'][angle]+' · Ganti sudut'}
 $('next').onclick=()=>{if(state!=='review')return;if(day===12)return election();day++;frames=[];changeCrowd();office()}
-$('replay').onclick=()=>{replayStart=performance.now();$('player').hidden=false}
+$('replay').onclick=()=>{spoken=-1;beat=0;replayStart=performance.now();$('player').hidden=false}
 let last=0
 function frame(now){
  requestAnimationFrame(frame)
@@ -541,19 +544,104 @@ function frame(now){
  last=now;time=now/1000
  if(state==='review'&&!$('player').hidden){
   const index=Math.floor((now-replayStart)/100)
-  if(index<frames.length){$('player').getContext('2d').drawImage(frames[index],0,0);return}
-  $('player').hidden=true
+  if(index<frames.length){
+   if(emotion===1){$('caption').hidden=false;$('caption').textContent=narrate(index/10)}
+   $('player').getContext('2d').drawImage(frames[index],0,0);return}
+  $('caption').hidden=true;stopVoice();$('player').hidden=true
  }
  draw()
  if(state==='shoot'){
-  const t=now-started;$('filmbar').style.width=Math.min(100,t/88)+'%'
-  if(recording&&t>=frames.length*100&&frames.length<88){
+  const t=now-started;$('filmbar').style.width=Math.min(100,100*t/filmLength())+'%'
+  if(recording&&t>=frames.length*100&&frames.length<filmLength()/100){
    const c=document.createElement('canvas');c.width=320;c.height=Math.round(320/cam.aspect)
    c.getContext('2d').drawImage(canvas,0,0,c.width,c.height)
    if(!frames.length){$('player').width=c.width;$('player').height=c.height}
-   frames.push(c)
+   do{frames.push(c)}while(frames.length*100<=t&&frames.length<filmLength()/100)
   }
-  if(t>=8800)settle()
+  if(t>=filmLength())settle()
  }
 }
+
+// Sagara: original pentatonic score. Schedule only a short buffer ahead.
+let sound=true,ac,bus,beat=0,when=0,spoken=-1,storyboard=[]
+const speechEngine=window.speechSynthesis
+function ring(f,at,duration,volume,type='sine',slide=1){
+ const osc=ac.createOscillator(),env=ac.createGain()
+ osc.type=type;osc.frequency.setValueAtTime(f,at)
+ osc.frequency.exponentialRampToValueAtTime(f*slide,at+duration)
+ env.gain.setValueAtTime(.0001,at)
+ env.gain.exponentialRampToValueAtTime(volume,at+.014)
+ env.gain.exponentialRampToValueAtTime(.0001,at+duration)
+ osc.connect(env).connect(bus);osc.start(at);osc.stop(at+duration+.03)
+}
+function score(){
+ if(!sound||!ac||ac.state!=='running'||document.hidden)return
+ const sad=emotion===1&&(state==='shoot'||!$('player').hidden)
+ const scale=[196,220,261.63,293.66,329.63,392,440,523.25]
+ const melody=sad?[5,4,3,-1,2,3,1,-1,3,2,1,-1,0,-1,-1,-1]:
+ [2,3,5,-1,4,3,2,1,0,-1,2,3,1,2,0,-1,3,4,5,7,6,-1,5,3,4,2,3,1,2,-1,0,-1]
+ when=Math.max(when,ac.currentTime+.025)
+ while(when<ac.currentTime+.22){
+  const f=scale[melody[beat%melody.length]]
+  if(f){
+   // Paired metallophone tones and a soft bamboo-flute-like phrase.
+   ring(f,when,1.55,.12);ring(f+2,when,1.12,.054)
+   ring(f*3.87,when,.19,.027)
+   if(beat%4===0)ring(f*2,when+.03,1.6,.04,'triangle',.992)
+  }
+  if(beat%8===0){ring(98,when,3,.19);ring(149,when,2.4,.07)}
+  if(!sad&&[0,3,5,6].includes(beat%8))ring(beat%2?295:164,when,.19,.18,'sine',.46)
+  when+=sad?.48:.316;beat++
+ }
+}
+function unlock(){
+ if(!sound||document.hidden)return
+ const Audio=window.AudioContext||window.webkitAudioContext
+ if(!Audio)return
+ if(!ac){
+  ac=new Audio();bus=ac.createGain();bus.connect(ac.destination);bus.gain.value=.48
+  setInterval(score,85)
+ }
+ if(ac.state!=='running')ac.resume().then(score).catch(()=>{})
+ else score()
+}
+function stopVoice(){if(speechEngine)speechEngine.cancel()}
+$('sound').onclick=()=>{
+ sound=!sound
+ $('sound').textContent=sound?'♫ ON':'♫ OFF'
+ if(!sound){stopVoice();ac?.suspend()}else unlock()
+}
+document.addEventListener('pointerdown',e=>{if(e.target!==$('sound'))unlock()},{passive:true})
+document.addEventListener('keydown',unlock)
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden){stopVoice();ac?.suspend()}else unlock()
+})
+function sceneText(){
+ const scenes=[
+ ['Seusai acara, seorang ibu menitipkan surat.','“Anak saya terpaksa berhenti sekolah.”','Dulu ibu saya juga bingung membayar sekolah.','Kalau terpilih, ingat surat itu, Pak.'],
+ ['Seorang petani menunjukkan padi yang mengering.','Ayah saya pernah kehilangan satu musim panen.','Saya ingat beliau pulang dengan tangan kosong.','Kami butuh air sebelum musim tanam, Pak.'],
+ ['Seorang anak membagi nasinya untuk adiknya.','Saya ingat ibu selalu bilang sudah kenyang.','Ternyata beliau menyisihkan nasi untuk kami.','Bisakah dapur ini tetap buka setelah pemilu?'],
+ ['Di depan wartawan, suara Jowi mulai bergetar.','Dulu saya kerja harian untuk menghidupi ibu.','Sekarang orang bilang semua ini sandiwara.','Kami dengar, Pak. Sekarang tunjukkan hasilnya.'],
+ ['Seorang warga membawa foto rumahnya yang terendam.','Malam itu saya berjanji akan kembali.','Maaf, sampai hari ini air masih masuk rumah.','Besok turun lagi bersama kami, Pak?']
+ ]
+ const i=selected===16?(counts[16]?4:3):[2,14].includes(selected)?2:selected===7?1:[6,8,9].includes(selected)?4:[12,13,15].includes(selected)?0:[0,1,4][day%3]
+ return scenes[i]
+}
+function narrate(seconds){
+ const i=seconds<3?0:seconds<6.7?1:seconds<10.6?2:3
+ const line=storyboard[i]
+ if(i!==spoken){
+  spoken=i
+  const voice=sound&&speechEngine?.getVoices().find(v=>/^id[-_]/i.test(v.lang)&&v.localService)
+  if(voice){
+   stopVoice()
+   const u=new SpeechSynthesisUtterance(line)
+   u.lang='id-ID';u.voice=voice;u.rate=1.08;u.pitch=i===3?1.08:.94
+   speechEngine.speak(u)
+  }
+ }
+ return (i===0?'Narator':i===3?'Warga':candidates[candidate][1])+' · '+line
+}
+const filmLength=()=>emotion===1?14500:8800
+
 home();requestAnimationFrame(frame)
