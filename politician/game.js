@@ -129,42 +129,15 @@ box(studio,-1.5,1.9,-1.32,.3,.5,.04,0xc9a24f);box(studio,1.5,1.9,-1.32,.3,.5,.04
 box(studio,0,.37,.46,2.1,.74,.5,0x8a5a36);box(studio,0,.76,.46,2.2,.04,.56,0x5b3a22)
 for(const s of [-1,1]){cylinder(studio,s*.27,.9,.46,.011,.011,.32,0x222222);ball(studio,s*.27,1.08,.46,.04,.055,.04,0x111111);cylinder(studio,s*.27,.77,.46,.07,.07,.02,0x222222)}
 let podSpeaker=-1,podStart=0,podCamX=0,podLastT=0
-function preloadHosts(){load('host_pria').catch(()=>{});load('host_wanita').catch(()=>{})}
+function preloadHosts(){load('host_pria').catch(()=>{});load('host_b').catch(()=>{})}
 let hostsDressed=false
 function dressHosts(A,B){
- // Rapikan model (ukuran dari profil wajah): rambut, alis, dalam mulut gelap, kerah halus.
- const W=new V()
- for(const o of [A,B]){o.root.position.set(0,0,0);o.root.rotation.set(0,0,0)}
- world.updateMatrixWorld(true)
- const put=(bone,mesh,x,y,z)=>{mesh.position.set(x,y,z);world.add(mesh);world.updateMatrixWorld(true);bone.attach(mesh)}
- const dark=new T.MeshBasicMaterial({color:0x1c1612,side:T.DoubleSide}),mouthMat=new T.MeshBasicMaterial({color:0x2a0d0d})
- const spec=[[A,{front:.036,mouthY:1.487,mouthZ:.034,eyeY:1.556,browZ:.037,top:1.56,cz:-.067}],[B,{front:.07,mouthY:1.485,mouthZ:.072,eyeY:1.56,browZ:.07,top:1.565,cz:-.03}]]
- for(const [o,s] of spec){
-  o.root.traverse(m=>{if(m.name==='Eyebrows'||m.name==='Hair'||m.name==='Peci'||m.name==='Hijab'||m.name==='HijabDrape')m.visible=false})
-  const head=o.rig.head.o
-  for(const sd of [-1,1]){
-   const br=new T.Mesh(new T.BoxGeometry(.034,.0072,.008),dark);br.rotation.z=sd*.09;put(head,br,sd*.03,s.eyeY+.021,s.browZ+.002)
-  }
-  const mouth=new T.Mesh(new T.SphereGeometry(1,14,10),mouthMat);mouth.scale.set(.025,.019,.014);put(head,mouth,0,s.mouthY-.003,s.mouthZ-.011)
- }
- // Rambut Bang Roni: tutup rambut miring ke belakang, garis rambut di dahi dan menyambung ke pelipis.
- const hm=new T.MeshBasicMaterial({color:0x070504}),cap=new T.Mesh(new T.SphereGeometry(1,30,20,0,Math.PI*2,0,1.85),hm)
- cap.scale.set(.083,.11,.108);cap.rotation.x=-.7;put(A.rig.head.o,cap,0,1.567,-.066)
- // Rambut Mbak Sinta: rambut pendek gelap.
- const wh=new T.Mesh(new T.SphereGeometry(1,28,20),hm);wh.scale.set(.106,.116,.11);put(B.rig.head.o,wh,0,1.58,-.045)
- // Kerah halus menutup tepi baju yang bergerigi.
- for(const o of [A,B]){let top=null;o.root.traverse(m=>{if(m.name==='Top')top=m.material})
-  if(!top)continue
-  const ring=new T.Mesh(new T.TorusGeometry(.068,.013,10,28),top);ring.rotation.x=Math.PI/2;ring.scale.set(1,1.05,1)
-  const n=o.rig.neck_01.o.getWorldPosition(new V());put(o.rig.neck_01.o,ring,0,n.y-.028,n.z+.01)}
- // Bahu Mbak Sinta ditutup.
- {let top=null;B.root.traverse(m=>{if(m.name==='Top')top=m.material})
- for(const k of ['_l','_r']){const bone=B.rig['upperarm'+k]?.o;if(!bone||!top)continue
-  const sp=new T.Mesh(new T.SphereGeometry(1,16,12),top);bone.getWorldPosition(W);sp.scale.set(.062,.066,.066);put(bone,sp,W.x,W.y,W.z)}}
+ // Rambut dan alis sama gelapnya dengan para calon; peci dilepas.
+ for(const o of [A,B])o.root.traverse(m=>{if(m.name==='Hair'||m.name==='Eyebrows')m.material.color.set(0x020101);if(m.name==='Peci')m.visible=false})
  hostsDressed=true
 }
 function drawPodcast(){
- const A=actors.get('host_pria'),B=actors.get('host_wanita')
+ const A=actors.get('host_pria'),B=actors.get('host_b')
  $('podcast').classList.toggle('three',!!(A&&B));if(!A||!B)return false
  if(!hostsDressed)dressHosts(A,B)
  for(const a of actors.values())a.root.visible=false
@@ -176,8 +149,8 @@ function drawPodcast(){
  pose(A,0,false,t,1,k===0);pose(B,0,false,t+.7,-1,k===1)
  A.root.rotation.y=.28;B.root.rotation.y=-.28
  const goal=k===0?-.46:k===1?.46:0,now=performance.now(),dt=Math.min(.25,(now-(podLastT||now))/1000);podLastT=now;podCamX+=(goal-podCamX)*(1-Math.exp(-dt*7))
- const close=k>=0,dist=(close?1.05:2.6)*Math.max(1,.79/cam.aspect)
- cam.position.set(podCamX,close?1.42:1.25,dist);cam.lookAt(podCamX,close?1.28:.86,0);r.render(world,cam);return true
+ const close=k>=0,dist=(close?1.55:2.6)*Math.max(1,.79/cam.aspect)
+ cam.position.set(podCamX,close?1.36:1.25,dist);cam.lookAt(podCamX,close?1.14:.86,0);r.render(world,cam);return true
 }
 const groups=tasks.map(()=>group()),flags=[]
 const banner=sign(groups[1],0,2.21,-.9,3.9,.78,'PILIH SAGARA')
@@ -1580,7 +1553,7 @@ function securityCard(from,target,random=Math.random){const fail=isAbsent(target
 const POD_NETIZEN=55
 const podLines={0:['Pak Jowi itu tenang dan kerjanya rapi.','Betul. Programnya jelas, tidak banyak janji.'],1:['Kang Didi turun langsung ke desa, warga merasa dibantu.','Orangnya apa adanya. Warga lembur percaya.'],2:['Wowo paham anak muda dan warga kota.','Idenya segar. Netizen banyak yang setuju.']}
 function podcastRound(){
- if(day>=2&&[0,1,2].some(c=>netizen(c)>=50))preloadHosts()
+ if(day>=3&&[0,1,2].some(c=>netizen(c)>=52))preloadHosts()
  const ok=[0,1,2].filter(c=>day>=3&&day<12&&day>=podLast[c]+4&&!isAbsent(c)&&netizen(c)>=POD_NETIZEN)
  if(!ok.length||Math.random()>.55)return
  ok.sort((a,b)=>netizen(b)-netizen(a));const c=ok[0];podLast[c]=day
@@ -1611,7 +1584,7 @@ function showPodcast(){
  $('pcBtns').replaceChildren();$('podcast').hidden=false
  podStart=performance.now();podSpeaker=-1;preloadHosts()
  const talk=k=>{podSpeaker=k;$('pcA').classList.toggle('talk',k===0);$('pcB').classList.toggle('talk',k===1)}
- lines.forEach(([k,t],i)=>podTimers.push(setTimeout(()=>{if(podNow!==p)return;talk(k);$('pcLine').textContent=(k?'Mbak Sinta: ':'Bang Roni: ')+t;if(sound&&ac?.state==='running')ring(k?330:260,ac.currentTime,.12,.1,'triangle',1)},i*1900)))
+ lines.forEach(([k,t],i)=>podTimers.push(setTimeout(()=>{if(podNow!==p)return;talk(k);$('pcLine').textContent=(k?'Mas Dimas: ':'Bang Roni: ')+t;if(sound&&ac?.state==='running')ring(k?330:260,ac.currentTime,.12,.1,'triangle',1)},i*1900)))
  podTimers.push(setTimeout(()=>{
   if(podNow!==p)return;talk(-1)
   const fin=txt=>{$('pcLine').textContent=txt;$('pcBtns').replaceChildren();const b=document.createElement('button');b.textContent='Lanjut';b.onclick=()=>{podHide();setTimeout(showNotices,120)};$('pcBtns').append(b)}
