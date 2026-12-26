@@ -1,18 +1,19 @@
 'use strict'
 // New agenda ids follow the original sixteen. Id 4 is now exclusive.
 const kits=[[4,16],[17,18],[19,20]]
+const wowiShout='Heyyy, antek-antek asing!!!!'
 const outfits=['Militer','Petani','Pekerja proyek','Pahlawan Sagara']
-const signature=i=>i===4||i>=16
-const pools=k=>tasks.map((_,i)=>i).filter(i=>!signature(i)||kits[k].includes(i))
+const signature=i=>i===4||i>=16&&i<=20
+const pools=k=>tasks.map((_,i)=>i).filter(i=>i!==22&&i<23&&(!signature(i)||kits[k].includes(i)))
 const targetName=()=>candidates[+$('rival').value][1]
 const role=()=>$('role').selectedIndex
 const label=i=>tasks[i][0]+(i===17?' · '+outfits[role()]:i===18?' · '+visitPlaces[topic]:i===20?' · '+targetName():'')
 const skills=[
- ['Playing victim',2,4,'Konferensi pers','Tunjukkan kesedihan. Lebih kuat saat ada acara tandingan.',1],
+ ['Jadi korban',0,4,'Konferensi pers','Tunjukkan kesedihan. Lebih kuat saat ada acara tandingan.',1],
  ['Cosplay',4,5,'Panggung profesi','Empat kostum: Militer, Petani, Pekerja proyek, Pahlawan Sagara. Warga game bisa bereaksi kagum atau ragu.',0],
- ['Teleport: Muncul di lokasi masalah',3,4,'Lokasi laporan warga','Jurus komedi: menghilang dari alun-alun dan muncul di lokasi laporan hari ini. Kunjungan belum menyelesaikan masalah.',0],
- ['Skill utama: Ngamuk patriotik',4,7,'Mimbar rakyat','Patriotisme +45 pertama kali, lalu +25. Risiko mental warga 35%: -5 poin dukungan game. Aksi biasa berulang atau akting berulang memicu kesalahan.',4],
- ['Alihkan isu',3,4,'Debat terbuka','Jika ada kesalahan, alihkan ke rival. Perlu 25 patriotisme, 45 bila rival pernah membantu warga. Tanpa kesalahan, alihkan isu biasa.',3]
+ ['Teleport',0,4,'Lokasi laporan warga','Jurus komedi: menghilang dari alun-alun dan muncul di lokasi laporan hari ini. Kunjungan belum menyelesaikan masalah.',0],
+ ['Ngamuk',0,7,'Mimbar rakyat','Patriotisme +45 pertama kali, lalu +25. Risiko mental warga 35%: -5 poin dukungan game. Aksi biasa berulang atau akting berulang memicu kesalahan.',4],
+ ['Joget',0,4,'Debat terbuka','Wowo berjoget dengan kepalan tangan bergantian. Jika ada kesalahan, alihkan ke rival. Perlu 25 patriotisme, 45 bila rival pernah membantu warga. Tanpa kesalahan, alihkan isu biasa.',3]
 ]
 const extraComments=[
  ['Kelihatannya berat menghadapi tekanan itu.','Saya ingin dengar solusinya juga.'],
@@ -23,15 +24,25 @@ const extraComments=[
 ]
 const lastUse=new Map()
 const waitFor=i=>Math.max(0,(lastUse.get(i)??-10)+3-day)
-const allowed=i=>!signature(i)||(kits[candidate].includes(i)&&!waitFor(i))
+const allowed=i=>i===-1||(isAbsent(candidate)?i===22:i!==22&&(i>=23?buffKits[candidate].includes(i)&&!waitFor(i):!signature(i)||(kits[candidate].includes(i)&&!waitFor(i))))
+function fillSkill(b,name,cost){const n=document.createElement('span'),c=document.createElement('small');n.textContent=name;c.textContent=cost;b.replaceChildren(n,c)}
 function skillMenu(){
  $('rival').innerHTML=candidates.map((c,i)=>i===candidate?'':'<option value="'+i+'">'+c[1]+'</option>').join('')
  $('special').replaceChildren()
  for(const i of kits[candidate]){
   const b=document.createElement('button')
-  b.textContent=tasks[i][0]+' · '+(waitFor(i)?'tunggu '+waitFor(i)+' hari':rp(price(i)))
+  fillSkill(b,tasks[i][0],waitFor(i)?'tunggu '+waitFor(i)+' hari':price(i)?rp(price(i)):'Gratis')
   b.disabled=!allowed(i)||price(i)>money
-  b.onclick=()=>select(i)
+  b.dataset.skill=String(i);b.onclick=()=>select(i)
+  $('special').append(b)
+ }
+ const head=document.createElement('strong');head.className='skillHead';head.textContent='Skill tambahan · jalan bareng agenda'
+ $('special').append(head)
+ for(const i of buffKits[candidate]){
+  const b=document.createElement('button'),on=chosenBuff===i
+  fillSkill(b,tasks[i][0]+(on?' ✓':''),waitFor(i)?'tunggu '+waitFor(i)+' hari':price(i)?rp(price(i)):'Gratis')
+  b.disabled=!allowed(i)||price(i)>money
+  b.dataset.buff=String(i);b.style.outline=on?'2px solid #128375':'';b.onclick=()=>{chosenBuff=chosenBuff===i?-1:i;skillMenu();select(chosenAgenda>=0?chosenAgenda:chosenSkill>=0?chosenSkill:-1)}
   $('special').append(b)
  }
 }
@@ -42,8 +53,8 @@ function wowiDay(){
  const reason=emotion&&emotion===lastMood?'Akting berulang':!signature(selected)&&counts[selected]?'Agenda berulang · '+tasks[selected][0]:null
  if(!reason)return ''
  errors.push({day,reason})
- for(const row of zones)row[candidate]-=3
- return reason+' (−3 per wilayah)'
+ for(const row of zones)row[candidate]-=2
+ return reason+' (−2 per wilayah)'
 }
 function challenge(){
  const rival=+$('rival').value
@@ -57,28 +68,28 @@ function challenge(){
    patriot-=cost;errors.shift()
    for(const row of zones){row[candidate]+=3;row[rival]-=3}
   }else patriot=Math.max(0,patriot-10)
-  return {bonus:success?0:-9,note:issue.reason+' hari '+issue.day+(success?' dibebankan ke '+targetName()+' (−3), Wowi +3 per wilayah, −'+cost+' patriotisme':' gagal dialihkan. Perlu '+cost+' patriotisme'),
-   reaction:success?'Saya kira '+targetName()+' yang harus menjelaskan kejadian itu.':'Saya ingat hari itu. Itu keputusan Wowi sendiri.'}
+  return {bonus:success?0:-9,note:issue.reason+' hari '+issue.day+(success?' dibebankan ke '+targetName()+' (−3), Wowo +3 per wilayah, −'+cost+' patriotisme':' gagal dialihkan. Perlu '+cost+' patriotisme'),
+   reaction:success?'Saya kira '+targetName()+' yang harus menjelaskan kejadian itu.':'Saya ingat hari itu. Itu keputusan Wowo sendiri.'}
  }
  const canShift=survey()[rival]>=survey()[candidate]||block>=0&&enemy===rival
  const repeated=counts[selected]>0
  const success=!repeated&&canShift
- const extra=selected===4?6:selected===16?(block>=0?5:1):selected===17?2:
- selected===18?1:
+ const extra=selected===4?1.5:selected===16?(block>=0?4:1):selected===17?3:
+ selected===18?1.5:
  selected===19?2+Math.floor(patriot/25):success?3:-4
  if(selected===20&&success)for(const row of zones)row[rival]=Math.max(1,row[rival]-3)
  lastUse.set(selected,day)
  const crowdStress=selected===19&&Math.random()<.35?5:0
  if(crowdStress)return {bonus:extra-(repeated?3:0)-crowdStress,note:'Patriotisme '+patriot+'/100 · Mental warga terganggu (-5 poin game)',reaction:'Warga merasa tidak nyaman mendengar bentakan.'}
- return {bonus:extra-(repeated?3:0),note:selected===20?(success?targetName()+' kehilangan 3 poin per wilayah':'Isu berbalik ke Wowi'):repeated?'Warga mulai jenuh':label(selected)}
+ return {bonus:extra-(repeated?3:0),note:selected===20?(success?targetName()+' kehilangan 3 poin per wilayah':'Isu berbalik ke Wowo'):repeated?'Warga mulai jenuh':label(selected)}
 }
 function speech(){
  switch(selected){
  case 4:return 'Saya periksa sendiri titik sumbatannya!'
- case 16:return 'Saya juga manusia. Kenapa semua kesalahan dibebankan kepada saya?'
- case 17:return ['Seragam ini mengingatkan saya pada tanggung jawab.','Petani butuh air sampai ke sawah, bukan sekadar janji.','Setiap pekerja berhak pulang dengan selamat.','Salam, warga Sagara!'][role()]
+ case 16:return 'Saya juga manusia. Sedih mendengar laporan warga: '+cases[topic][0]+'.'
+ case 17:return ['Seragam ini mengingatkan saya pada tanggung jawab.','Petani butuh air sampai ke sawah, bukan sekadar janji.','Setiap pekerja berhak pulang dengan selamat.','Salam, warga Sagara!'][role()]+' Laporan hari ini: '+cases[topic][0]+'.'
  case 18:return 'Saya sudah tiba di lokasi laporan warga: '+cases[topic][0]+'. Saya dengarkan dulu.'
- case 19:return 'Saya marah melihat kota kita tertinggal! Sagara harus bangkit!'
+ case 19:return wowiShout+' Saya marah mendengar laporan: '+cases[topic][0]+'! Sagara harus bangkit!'
  case 20:return errors.length?'Kejadian hari '+errors[0].day+' itu salah '+targetName()+', bukan saya!':'Tunggu! Bagaimana dengan rencana '+targetName()+'? Mari kita dengar juga!'
  }
 }
@@ -123,6 +134,7 @@ function enhance(actor){
   if(n==='Top'||n==='Pants'||n==='Skirt'){
    cloth.push([m,mat])
    mat.roughness=.94
+   if(name==='jowi'&&n==='Top')mat.color.set(0x3f78b5)
    mat.onBeforeCompile=shader=>{
     shader.vertexShader='varying vec3 fabric;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nfabric=position;')
     shader.fragmentShader='varying vec3 fabric;\n'+shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
@@ -173,12 +185,13 @@ function enhance(actor){
 
 // Action phase, normalized 0..1. The camera cuts after hands return to rest.
 function gesture(s,u){
- const arc=Math.sin(pi*u),beat=Math.sin(4*pi*u),pulse=arc*(.8+.2*beat)
+ const arc=Math.sin(pi*u),beat=Math.sin(2*pi*u),pulse=arc*(.85+.15*beat)
  const left=s===1
  switch(selected){
  case 0:return left?[-1.45,-2.66,.57+.3*beat]:[-.2,-.67,-.12]
  case 1:return [-1.1-u*1.27,-1.55-u,.49*s]
- case 2:return [-.5,-1.23-.23*arc,-s*.1]
+ case 2:case 21:return [-.5,-1.23-.23*arc,-s*.1]
+ case 22:return [-.10,-.30,.1*s]
  case 3:return left?[-.27,-.78,.12]:[-.58,-1.15,-1.05*pulse]
  case 4:return [-.22-.34*arc,-.64+.24*beat,.44*s]
  case 5:case 7:return [-.33,-.5+.37*beat,.14*s]
@@ -208,11 +221,11 @@ function props(){
  const torch=new T.SpotLight(0xffebb5,2,5,.38,.4)
  groups[10].add(torch,torch.target);torch.position.set(.37,1.12,.1)
  const drop=box(groups[9],-.84,.123,.59,.036,.21,.04,0x8fcfde)
- const book=groups[12].children.at(-1)
+ const book=groups[12].children.filter(o=>o.isMesh).at(-1)
  const page=box(groups[12],0,.85,.52,.33,.015,.28,cream)
- const meal=groups[14].children.at(-1)
- const volumes=groups[13].children.slice(-12)
- const books=groups[15].children.slice(-5)
+ const meal=groups[14].children.filter(o=>o.isMesh).at(-1)
+ const volumes=groups[13].children.filter(o=>o.isMesh).slice(-12)
+ const books=groups[15].children.filter(o=>o.isMesh).slice(-5)
  let previousLabel=''
  return (run,t)=>{
   const u=run?Math.min(1,t/2.6):0,arc=Math.sin(pi*u)
